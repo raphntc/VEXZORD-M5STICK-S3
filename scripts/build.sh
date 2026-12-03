@@ -47,7 +47,12 @@ arduino-cli lib install M5GFX
 arduino-cli lib install M5PM1 || echo "   (M5PM1 not installed - fine, M5Unified handles power)"
 
 echo "==> Compiling $SKETCH ..."
-arduino-cli compile --fqbn "$FQBN" --warnings all --export-binaries "$SKETCH"
+# --allow-multiple-definition: our ieee80211_raw_frame_sanity_check override
+# (enables deauth / raw-frame injection) collides with the now non-weak symbol
+# in libnet80211.a on the ESP32 core 4.x; this flag keeps our definition.
+arduino-cli compile --fqbn "$FQBN" --warnings all \
+  --build-property "compiler.c.elf.extra_flags=-Wl,--allow-multiple-definition" \
+  --export-binaries "$SKETCH"
 
 BUILD_DIR="$SKETCH_DIR/build/esp32.esp32.esp32s3"
 mkdir -p "$OUT_DIR"

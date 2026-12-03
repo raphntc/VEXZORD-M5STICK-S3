@@ -58,6 +58,17 @@ int previous = -1;          // last count drawn on screen; -1 forces the first r
 // driven active-LOW, exactly like the C Plus port. -1 = no LED present.
 #define LED_PIN (-1)
 
+// ---- Enum types used in function signatures -------------------------------
+// Declared before the first function: the Arduino .ino auto-prototype generator
+// inserts prototypes just above the first function, so any enum used in a
+// function signature must be defined above that point or the build fails with
+// "'Type' does not name a type". The matching state variables stay below, next
+// to the rest of their module.
+enum AppState { ST_MENU_MAIN, ST_MENU_PORTAL, ST_MENU_DUCK, ST_MENU_CONFIG, ST_MENU_SCAN, ST_RUNNING, ST_DUCK_RUNNING, ST_SNIFF,
+                ST_MENU_RECON, ST_PROBE, ST_BEACON, ST_KARMA };
+enum ScanPurpose { SCAN_TWIN, SCAN_SNIFF };
+enum Mood { MOOD_BORED, MOOD_HUNTING, MOOD_HAPPY, MOOD_THRILLED };
+
 inline void ledInit()  { if (LED_PIN >= 0) { pinMode(LED_PIN, OUTPUT); digitalWrite(LED_PIN, HIGH); } }
 inline void ledWrite(bool on) { if (LED_PIN >= 0) digitalWrite(LED_PIN, on ? LOW : HIGH); } // active-LOW
 
@@ -119,9 +130,7 @@ bool dotOn = false;
 // Two selectable projects share this firmware; the main menu picks one and the
 // device runs either the Evil Portal (ST_RUNNING) or the WiFi Duck
 // (ST_DUCK_RUNNING) -- never both at once.
-enum AppState { ST_MENU_MAIN, ST_MENU_PORTAL, ST_MENU_DUCK, ST_MENU_CONFIG, ST_MENU_SCAN, ST_RUNNING, ST_DUCK_RUNNING, ST_SNIFF,
-                ST_MENU_RECON, ST_PROBE, ST_BEACON, ST_KARMA };
-AppState appState = ST_MENU_MAIN;
+AppState appState = ST_MENU_MAIN;   // enum AppState defined near the top
 int menuSel = 0;              // highlighted row in the current menu
 
 enum Project { PROJ_PORTAL, PROJ_DUCK };
@@ -235,8 +244,7 @@ File          pcapFile;
 
 // Evil Twin and WPA capture both reach a target through the scanner; this says
 // which one the chosen entry should start.
-enum ScanPurpose { SCAN_TWIN, SCAN_SNIFF };
-ScanPurpose scanPurpose = SCAN_TWIN;
+ScanPurpose scanPurpose = SCAN_TWIN;   // enum ScanPurpose defined near the top
 
 // The ESP32 core normally refuses to transmit frames whose source MAC isn't its
 // own. Overriding this (weak) sanity check lets us inject spoofed deauth frames.
@@ -1495,8 +1503,7 @@ void bootScreen() {
 // The boot skull lives on as a little creature on the dashboard: bored when no
 // one is connected, hunting when clients join, and cackling on each capture.
 // On the WPA-capture screen its eyes flare when a handshake lands.
-enum Mood { MOOD_BORED, MOOD_HUNTING, MOOD_HAPPY, MOOD_THRILLED };
-Mood          mascotMood      = MOOD_BORED;   // current event mood (timed)
+Mood          mascotMood      = MOOD_BORED;   // current event mood (timed); enum Mood near top
 unsigned long mascotMoodUntil = 0;            // event moods expire back to base
 int           mascotShown     = -1;           // last drawn mood (to repick phrase)
 int           mascotFrame     = 0;            // animation tick (blink / jaw)
