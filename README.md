@@ -357,8 +357,7 @@ Other smaller ideas: Karma that answers probes with probe-responses (true KARMA)
 ## <a id="credits"></a>🙌 Credits
 
 - [raphntc](https://github.com/raphntc) — author and developer
-- Captive-portal templates adapted from [bigbrodude6119/flipper-zero-evil-portal](https://github.com/bigbrodude6119/flipper-zero-evil-portal) (`/portals`).
-
+  
 ---
 
 <div align="center">
