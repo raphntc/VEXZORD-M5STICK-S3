@@ -4,7 +4,7 @@
 
 # ⚡ Portal Evil HUEBR — M5StickS3 Edition
 
-### Two educational Wi-Fi offensive-security tools in one firmware for the **M5StickS3** (ESP32-S3) — an **Evil Portal** (captive-portal honeypot) and a **WiFi Duck** (Wi-Fi-triggered USB keyboard / BadUSB)
+### A multi-tool Wi-Fi offensive-security firmware for the **M5StickS3** (ESP32-S3) — an **Evil Portal** (captive-portal honeypot, with an **Evil Twin**, **WPA handshake capture** and a **recon suite**) and a **WiFi Duck** (Wi-Fi-triggered USB keyboard / BadUSB)
 
 _Built for Wi-Fi security awareness, live demos, and research._
 
@@ -48,6 +48,7 @@ Este projeto **não é afiliado, endossado ou suportado pelo Facebook/Meta** nem
 - [📖 About](#about)
 - [🧰 The two projects](#projects)
 - [✨ Highlights](#highlights)
+- [🛰️ Recon suite](#recon)
 - [🔁 What changed vs. the M5StickC Plus](#changes)
 - [✨ Full feature list](#features)
 - [🔐 Admin access — default login](#login)
@@ -58,6 +59,7 @@ Este projeto **não é afiliado, endossado ou suportado pelo Facebook/Meta** nem
 - [🐤 WiFi Duck (BadUSB)](#wifiduck)
 - [⚙️ Configuration](#config)
 - [✅ Not yet verified on hardware](#unverified)
+- [🗺️ Roadmap / planned](#roadmap)
 - [🙌 Credits](#credits)
 
 ---
@@ -81,7 +83,7 @@ This port also adds a **second project**: a **WiFi Duck** (BadUSB). The ESP32-S3
 | Teaches | How honeypots phish credentials and how to spot them | How BadUSB / HID-injection attacks work and why unlocked machines + untrusted USB are dangerous |
 | Needs USB host | No (Wi-Fi only) | Yes — plug the Stick into the target's USB port |
 
-Pick one from the **main menu** → `Evil Portal` or `WiFi Duck`. `Configuration` and `Exit` round out the menu.
+Pick one from the **main menu** → `Evil Portal` or `WiFi Duck`. `Recon`, `Configuration` and `Exit` round out the menu.
 
 ---
 
@@ -92,6 +94,9 @@ Pick one from the **main menu** → `Evil Portal` or `WiFi Duck`. `Configuration
 
 ### 🎣 Evil Portal
 - **Evil Twin (auto-clone):** `Evil Portal → Evil Twin` scans the nearby 2.4 GHz APs, lets you pick a target on the device screen, then brings the captive portal up on an **open AP cloning the target's exact SSID and channel** while sending deauth/disassoc frames at the real AP so its clients roam to the clone. The victim-facing page is a **router "security update"** that asks for the Wi-Fi password and shows the network name to build trust; a successful capture plays the evil laugh. *Deauth injection relies on the Arduino-ESP32 core exposing `ieee80211_raw_frame_sanity_check` + `esp_wifi_80211_tx` — verify on your core version.*
+- **WPA handshake / PMKID capture:** `Evil Portal → Capture WPA` reuses the scanner to pick a target, **locks onto its channel, deauths its clients, and sniffs the EAPOL key frames** (plus a target beacon) to a `.pcap` on flash. Download it from the dashboard (**`/capture.pcap`**) and crack it offline with `hcxpcapngtool` + `hashcat -m 22000`.
+- **Selectable captive-portal templates:** choose the victim login page from `/settings` — the built-in **Facebook**, ready-made **Google / Microsoft / Starlink / Amazon** (adapted from the Flipper evil-portal collection), and an **Instagram** page whose *"Log in with Facebook"* button reuses the existing Facebook page. They all submit to the same `/post` capture path.
+- **Reactive mascot:** the boot skull lives on as a little creature on the dashboard — **bored** with no one connected, **hunting** when devices join, **cackling** on each capture, and its **eyes flare** when a handshake lands on the WPA-capture screen.
 - **On-screen QR loot retrieval:** on the live dashboard, tap the **front button (BtnA)** to show a QR code for the admin panel (`/admin`) and the capture export (`/export.csv`). Join the AP, scan, and pull the loot to a phone. The web server keeps serving while the QR is shown.
 - Login-protected dashboard, CSV/JSON export, persistent captures across reboots (unchanged).
 
@@ -100,6 +105,19 @@ Pick one from the **main menu** → `Evil Portal` or `WiFi Duck`. `Configuration
 - **Import / Export:** download every saved payload as one `.duck` bundle and restore it later (`/duck/export`, `/duck/import`).
 - **DuckyScript 3.0-lite:** `DEFINE #NAME value` constants, `VAR $x = value` variables (substituted inside `STRING`/`STRINGLN`), and randomized `DELAY 200-800` timing — on top of the existing `STRING`, `STRINGLN`, `DEFAULTDELAY`, `REPEAT`, modifiers and combos.
 - **On-device arming (Bash Bunny-style):** **tap the side button (BtnB)** to cycle the armed saved payload (shown on the LCD), **front button (BtnA)** to fire it, **hold the side button** to exit.
+
+---
+
+## <a id="recon"></a>🛰️ Recon suite
+
+A dedicated **Recon** entry on the main menu opens a small Wi-Fi recon toolkit (menus now scroll, so the longer lists fit):
+
+- **Probe Sniffer** — passively listens (promiscuous mode + channel hopping) for the **probe requests** nearby phones broadcast, and lists the **SSIDs they are looking for** with a hit count. Great for picking a believable Evil Twin / Karma name.
+- **Karma** — the same probe scan, but tap **BtnA** to instantly **clone the most-requested SSID** into an open captive portal, luring the device that was searching for it.
+- **Beacon Flood** — sprays beacon frames for a list of junk SSIDs across channels, so nearby devices see a crowd of fake networks. Noisy and disruptive — a lab/demo toy.
+
+> [!CAUTION]
+> Probe sniffing, Karma and the beacon flood transmit/overhear real 802.11 traffic. Use them only where you are **authorized** to. The beacon flood and deauth frames are disruptive by design.
 
 ---
 
@@ -135,7 +153,7 @@ The display is the same 135×240 panel, so all of the on-screen UI (skull, menus
 - ⏳ Animated “validating access” page after submission (pure CSS/JS, works offline).
 - 💀 Laughing-skull boot animation (~5 s), vector-drawn, now with a **real synthesized evil cackle** played through the speaker (falls back to beeps if RAM is tight).
 - 🐤 **WiFi Duck (BadUSB) project** — native USB-HID keyboard on the ESP32-S3, triggered over Wi-Fi. WPA2 access point + a full web control panel: write **DuckyScript**, save/load/delete named payloads, **Run** / **Stop** / **Run saved**, one-click templates, an **Auto-exec on start** toggle, a built-in command reference, and a live run-status readout. A non-blocking interpreter keeps the panel responsive; `BtnA` on the device fires the default payload as a physical trigger.
-- 🎛️ **Animated on-device menu** (Evil Portal / WiFi Duck / Configuration / Exit): gradient header + background, raised cards with drop shadows and bevels (depth), colored icons, a glowing selected row, rows that **slide in** when you open a menu and a **pop** when the highlight moves. Neither project auto-starts — you pick one.
+- 🎛️ **Animated on-device menu** (Evil Portal / WiFi Duck / Recon / Configuration / Exit): gradient header + background, raised cards with drop shadows and bevels (depth), colored icons, a glowing selected row, rows that **slide in** when you open a menu and a **pop** when the highlight moves, and **scrolling** for longer submenus. Neither project auto-starts — you pick one.
 - 🖥️ Live LCD: SSID, admin URL (`http://172.0.0.1/admin`), battery gauge, and victim count.
 - 🔊 Speaker feedback: a beep on capture/boot and a **synthesized evil laugh on every new capture** — both toggleable in settings.
 - 📋 Operator dashboard at `/admin` — six stat tiles, AP info bar, search filter, configurable auto-refresh.
@@ -143,6 +161,13 @@ The display is the same 135×240 panel, so all of the on-screen UI (skull, menus
 - ⬇️ Export captures as **CSV** (`/export.csv`) or **JSON** (`/export.json`).
 - 🧰 Web settings page (`/settings`) — organized into sections (Portal / Display / Audio / Security) with SSID, auto-refresh, brightness, **screen flip 180°**, beep, **evil laugh on capture**, **speaker volume slider**, LED, and login; a **show-password** toggle; and a read-only **Device status** panel (battery, uptime, free heap, flash used, lifetime captures). All live, no reflashing.
 - 💾 Persistent settings saved to flash (NVS) and restored on boot.
+- 🎭 **Selectable captive-portal templates** (Facebook / Google / Microsoft / Starlink / Amazon / Instagram), chosen from `/settings`; the Instagram page's *"Log in with Facebook"* reuses the built-in Facebook page (`/facebook`).
+- 🔑 **WPA handshake / PMKID capture** — deauth-and-sniff a chosen target's EAPOL frames to a `.pcap` on flash, downloadable at `/capture.pcap` for offline cracking.
+- 🛰️ **Recon suite** — Probe Sniffer (list the SSIDs nearby phones seek), Karma (one-tap clone of the most-wanted SSID), and Beacon Flood (spam junk SSIDs).
+- 💀 **Reactive mascot** on the dashboard — the boot skull with moods (bored / hunting / cackling / thrilled on a handshake).
+- 🧭 **Scrolling menus** so longer submenus fit the 135 px screen.
+- 🧪 **GitHub Actions CI** compiles the firmware on every push (see [`.github/workflows/build.yml`](.github/workflows/build.yml)).
+- 🧱 Reliability fixes: captured credentials are now **stored raw** (CSV/JSON exports carry the true value, not HTML-escaped), the flash capture log is **size-bounded** (auto-rotated), and the AP keeps its `172.0.0.1` gateway after an SSID change.
 
 ---
 
@@ -222,12 +247,14 @@ The build writes to the **`firmware/`** folder:
 
 | Path | Audience | Description |
 | --- | --- | --- |
-| `/` | 🎣 Victim | Fake sign-in page (any unknown URL redirects here) |
+| `/` | 🎣 Victim | Selected login page (any unknown URL redirects here) |
+| `/facebook` | 🎣 Victim | Facebook login page (used by the Instagram template's "Log in with Facebook") |
 | `/post` | 🎣 Victim | Receives the form, stores the entry, returns the “validating” page |
 | `/admin` | 🛡️ Operator 🔑 | Dashboard: stat tiles, AP info, searchable capture table |
 | `/settings` | 🛡️ Operator 🔑 | Web config form (GET) / apply + persist (POST) |
 | `/export.csv` | 🛡️ Operator 🔑 | Download all captures as CSV |
 | `/export.json` | 🛡️ Operator 🔑 | Download all captures as JSON |
+| `/capture.pcap` | 🛡️ Operator 🔑 | Download captured WPA handshake(s) as a `.pcap` (empty until `Capture WPA` runs) |
 | `/clear` | 🛡️ Operator 🔑 | Clears all stored entries |
 
 > [!NOTE]
@@ -305,12 +332,32 @@ This port was adapted from the C Plus source using M5Stack's M5StickS3 documenta
 - **Boot laugh** — the synthesized cackle uses `M5.Speaker.playRaw()`; confirm the signature/playback on the device and tweak the `buildLaugh()` parameters to taste.
 - **Menu animation timing** — the slide-in/pop delays (~16–45 ms) are tuned by eye; adjust if they feel sluggish or too fast on real hardware.
 - **WiFi Duck USB-HID** — the device enumerating as a USB keyboard and typing depends on the `USBMode=default` (TinyUSB) build and the ESP32 core's `USBHIDKeyboard`. Confirm the host sees a keyboard and that `DuckKbd.begin()` + `USB.begin()` bring it up alongside CDC serial on real hardware.
+- **Promiscuous capture & frame injection** — WPA handshake sniffing, probe-request sniffing, and deauth / beacon-flood transmission all use `esp_wifi_set_promiscuous` / `esp_wifi_80211_tx`. Confirm frames are actually captured and transmitted on your core version — **especially STA-mode injection during the WPA capture**, which some IDF versions restrict.
+- **`.pcap` output** — confirm `/capture.pcap` opens in Wireshark and converts with `hcxpcapngtool` (link type 105 / IEEE 802.11).
+- **Captive-portal templates** — confirm the Google / Microsoft / Starlink / Amazon / Instagram pages render correctly on the victim device.
+- **Scrolling menus** — the submenus now scroll; confirm the Evil Portal (6 rows) and main (5 rows) menus look right and feel responsive.
+- **CI build** — none of the recent additions have been compiled locally; the new GitHub Actions workflow is the first real compile. Fix anything it flags.
+
+---
+
+## <a id="roadmap"></a>🗺️ Roadmap / planned improvements
+
+Ideas discussed but **not yet implemented**, roughly in priority order. Contributions welcome — all for authorized testing / education only.
+
+- **🗂️ Web file manager (LittleFS)** — browse, download and delete captures, saved Duck payloads, portal templates and the `.pcap` straight from the dashboard.
+- **📡 STA uplink + webhook exfil** — join an upstream Wi-Fi (simultaneous AP+STA) and POST each new capture to a webhook (Telegram / Discord / your server) so loot arrives remotely in real time.
+- **⬆️ OTA updates** — flash new firmware over Wi-Fi from the browser, no USB cable.
+- **🔵 BLE scanner** — list nearby Bluetooth LE devices (name / MAC / RSSI) using the S3's BLE radio.
+- **⌨️ WiFi Duck over BLE** — pair as a Bluetooth keyboard and inject the same DuckyScript wirelessly, no USB cable.
+
+Other smaller ideas: Karma that answers probes with probe-responses (true KARMA), onboard PMKID extraction with an on-screen QR, and a "deauth detector" blue-team mode.
 
 ---
 
 ## <a id="credits"></a>🙌 Credits
 
 - [raphntc](https://github.com/raphntc) — author and developer
+- Captive-portal templates adapted from [bigbrodude6119/flipper-zero-evil-portal](https://github.com/bigbrodude6119/flipper-zero-evil-portal) (`/portals`).
 
 ---
 
