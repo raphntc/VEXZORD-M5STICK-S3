@@ -1490,6 +1490,84 @@ void bootScreen() {
   delay(250);
 }
 
+// -------- Reactive mascot (Pwnagotchi-style skull with moods) --------
+// The boot skull lives on as a little creature on the dashboard: bored when no
+// one is connected, hunting when clients join, and cackling on each capture.
+// On the WPA-capture screen its eyes flare when a handshake lands.
+enum Mood { MOOD_BORED, MOOD_HUNTING, MOOD_HAPPY, MOOD_THRILLED };
+Mood          mascotMood      = MOOD_BORED;   // current event mood (timed)
+unsigned long mascotMoodUntil = 0;            // event moods expire back to base
+int           mascotShown     = -1;           // last drawn mood (to repick phrase)
+int           mascotFrame     = 0;            // animation tick (blink / jaw)
+String        mascotPhrase    = "";
+
+// Fire a timed event mood (e.g. HAPPY for a few seconds after a capture).
+void mascotEvent(Mood m, unsigned long ms) { mascotMood = m; mascotMoodUntil = millis() + ms; }
+
+// Effective mood right now: a live event mood, else derived from the state.
+Mood mascotEffectiveMood() {
+  if (millis() < mascotMoodUntil) return mascotMood;
+  int clients = portalStarted ? WiFi.softAPgetStationNum() : 0;
+  return clients > 0 ? MOOD_HUNTING : MOOD_BORED;
+}
+
+// A short taunt for the given mood (pt-br, kept <=14 chars to fit the card).
+const char* mascotPickPhrase(Mood m) {
+  switch (m) {
+    case MOOD_HAPPY:    { static const char* P[] = {"peguei!", "mais um!", "MUAHAHA!", "delicia", "obrigado ;)"}; return P[random(5)]; }
+    case MOOD_THRILLED: { static const char* P[] = {"HANDSHAKE!", "que delicia", "pego!"};                       return P[random(3)]; }
+    case MOOD_HUNTING:  { static const char* P[] = {"farejando...", "chega mais", "quase la", "to de olho"};      return P[random(4)]; }
+    default:            { static const char* P[] = {"tudo quieto", "cade voces?", "que tedio", "zzz...", "com fome"}; return P[random(5)]; }
+  }
+}
+
+// A compact shaded skull (~24px) for the mascot. `open` drops the jaw, `blink`
+// closes the eyes, `eyeCol` tints the glow. Drawn over the card background.
+void drawMascotSkull(int cx, int cy, bool open, uint16_t eyeCol, bool blink) {
+  int jd = open ? 3 : 0;
+  M5.Lcd.fillRoundRect(cx - 8, cy + 4 + jd, 16, 9, 3, C_BONE_SH);   // jaw shadow
+  M5.Lcd.fillRoundRect(cx - 8, cy + 3 + jd, 16, 8, 3, C_BONE);      // jaw
+  M5.Lcd.fillCircle(cx + 1, cy + 1, 12, C_BONE_SH);                 // cranium shadow
+  M5.Lcd.fillCircle(cx, cy, 12, C_BONE);                            // cranium
+  int ex = 5;
+  M5.Lcd.fillCircle(cx - ex, cy - 1, 4, C_SOCKET);                  // eye sockets
+  M5.Lcd.fillCircle(cx + ex, cy - 1, 4, C_SOCKET);
+  if (blink) {
+    M5.Lcd.drawFastHLine(cx - ex - 2, cy - 1, 5, eyeCol);           // closed eyes
+    M5.Lcd.drawFastHLine(cx + ex - 2, cy - 1, 5, eyeCol);
+  } else {
+    M5.Lcd.fillCircle(cx - ex, cy - 1, 2, eyeCol);                  // glowing eyes
+    M5.Lcd.fillCircle(cx + ex, cy - 1, 2, eyeCol);
+  }
+  M5.Lcd.fillTriangle(cx - 2, cy + 3, cx + 2, cy + 3, cx, cy + 6, C_SOCKET);  // nose
+  for (int tx = cx - 6; tx <= cx + 6; tx += 3)                      // teeth gaps
+    M5.Lcd.drawFastVLine(tx, cy + 4 + jd, open ? 5 : 4, C_BONE_SH2);
+}
+
+// Draw the mascot + mood phrase into the left of the victim card (on C_CARD).
+void drawMascot() {
+  Mood m = mascotEffectiveMood();
+  if ((int)m != mascotShown) { mascotShown = m; mascotPhrase = mascotPickPhrase(m); mascotFrame = 0; }
+  mascotFrame++;
+
+  bool blink, open; uint16_t eyeCol; uint16_t pc;
+  switch (m) {
+    case MOOD_HAPPY:
+    case MOOD_THRILLED: open = (mascotFrame & 1); blink = false;                eyeCol = C_EYE;    pc = C_COUNT;   break;
+    case MOOD_HUNTING:  open = false;             blink = (mascotFrame % 6 == 0); eyeCol = C_EYE;    pc = C_ACCENT2; break;
+    default:            open = false;             blink = (mascotFrame % 3 == 0); eyeCol = C_EYEDIM; pc = C_MUTED;   break;
+  }
+
+  M5.Lcd.fillRect(8, 99, 126, 30, C_CARD);          // clear mascot + label + phrase area
+  drawMascotSkull(26, 114, open, eyeCol, blink);
+  M5.Lcd.setTextDatum(TL_DATUM);
+  M5.Lcd.setTextSize(1);
+  M5.Lcd.setTextColor(C_MUTED, C_CARD);
+  M5.Lcd.drawString("VICTIMS", 46, 104);
+  M5.Lcd.setTextColor(pc, C_CARD);
+  M5.Lcd.drawString(mascotPhrase, 46, 117);
+}
+
 // Full dashboard repaint: header, SSID, gateway, and the victim-count card.
 void drawMainScreen() {
   M5.Lcd.fillScreen(C_BG);
@@ -1529,16 +1607,13 @@ void drawMainScreen() {
   M5.Lcd.setTextColor(C_MUTED, C_BG);   M5.Lcd.drawString("Admin", 8, 83);
   M5.Lcd.setTextColor(C_ACCENT2, C_BG); M5.Lcd.drawString("http://" + ip + "/admin", 56, 83);
 
-  // Victim-count card
+  // Victim-count card: reactive mascot (left) + the live count (right)
   M5.Lcd.fillRoundRect(3, 96, 234, 36, 8, C_CARD);
-  M5.Lcd.setTextDatum(ML_DATUM);
-  M5.Lcd.setTextSize(1);
-  M5.Lcd.setTextColor(C_MUTED, C_CARD);
-  M5.Lcd.drawString("VICTIMS CAPTURED", 14, 114);
   M5.Lcd.setTextDatum(MR_DATUM);
   M5.Lcd.setTextSize(4);
   M5.Lcd.setTextColor(C_COUNT, C_CARD);
-  M5.Lcd.drawString(String(capcount), 226, 114);
+  M5.Lcd.drawString(String(capcount), 232, 114);
+  drawMascot();       // the little skull + its current mood
 
   drawBloodFrame();   // blood running down the screen
 }
@@ -2598,6 +2673,16 @@ void drawSniffStatus() {
   M5.Lcd.drawString("beacons " + String(sniffBeacons), 224, 98);
   M5.Lcd.drawString("deauth " + String(twinDeauthCount), 224, 112);
   M5.Lcd.setTextDatum(TL_DATUM);
+
+  // Reactive mascot: eyes flare and the jaw drops when a fresh handshake lands.
+  static unsigned long prevEapol = 0;
+  static int sframe = 0; sframe++;
+  bool thrilled = (sniffEapol > prevEapol);
+  prevEapol = sniffEapol;
+  drawMascotSkull(118, 112, thrilled,
+                  (thrilled || sniffEapol) ? C_EYE : C_EYEDIM,
+                  !thrilled && (sframe % 4 == 0));
+
   drawBatteryAt(206, 6, TFT_WHITE, C_HDR_TOP);
 }
 
@@ -3244,6 +3329,7 @@ void loop() {
       lastTick = millis();
       if (capcount != previous) {
         previous = capcount;
+        mascotEvent(MOOD_HAPPY, 4000);   // the mascot cackles over the fresh victim
         bloodSplat();       // horror splatter flash on a fresh capture
         drawMainScreen();   // full repaint with the new count
         dotOn = true;
@@ -3251,6 +3337,7 @@ void loop() {
         dotOn = !dotOn;     // idle heartbeat: blink the "active" dot
         drawStatusDot(dotOn);
         drawBattery();      // keep the battery reading current
+        drawMascot();       // animate the mascot (blink / mood)
       }
     }
     updateBlink();
