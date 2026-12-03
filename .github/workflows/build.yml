@@ -1,0 +1,44 @@
+name: build
+
+# Compiles the Portal Evil firmware for the M5StickS3 on every push / PR so we
+# catch build breaks without hardware. Mirrors scripts/build.ps1 / build.sh.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    env:
+      ESP32_URL: https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
+      FQBN: esp32:esp32:esp32s3:PSRAM=opi,FlashSize=8M,PartitionScheme=default_8MB,CDCOnBoot=cdc,USBMode=default
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install arduino-cli
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sh -s
+          echo "$GITHUB_WORKSPACE/bin" >> "$GITHUB_PATH"
+
+      - name: Install ESP32 core + M5Unified/M5GFX
+        run: |
+          arduino-cli core update-index --additional-urls "$ESP32_URL"
+          arduino-cli core install esp32:esp32 --additional-urls "$ESP32_URL"
+          arduino-cli lib install M5Unified
+          arduino-cli lib install M5GFX
+
+      - name: Compile
+        run: |
+          arduino-cli compile --fqbn "$FQBN" --warnings all \
+            --export-binaries portal-evil-sticks3/portal-evil-sticks3.ino
+
+      - name: Upload firmware artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: portal-evil-sticks3-firmware
+          path: |
+            portal-evil-sticks3/build/**/*.merged.bin
+            portal-evil-sticks3/build/**/*.ino.bin
+          if-no-files-found: ignore
