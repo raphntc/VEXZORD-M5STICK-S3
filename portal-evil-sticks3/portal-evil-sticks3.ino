@@ -198,6 +198,7 @@ bool    macRandomize = false;         // randomize AP MAC on each portal start
 
 // ---- BLE spam state ----
 enum BleSpamMode { SPAM_APPLE, SPAM_SAMSUNG, SPAM_GOOGLE, SPAM_WINDOWS, SPAM_ALL, SPAM_MODE_COUNT };
+static const char *SPAM_MODE_NAMES[] = {"Apple","Samsung","Google","Windows","All"};
 BleSpamMode spamMode = SPAM_ALL;
 unsigned long spamCount = 0;
 unsigned long lastSpam = 0;
@@ -226,6 +227,7 @@ int        cloneSel  = 0;
 int        cloneTop  = 0;
 int        cloneLogCount = 0;
 bool       cloneAdvertising = false;
+int        bleCount = 0;
 
 // ---- WiFi Duck execution state (non-blocking DuckyScript interpreter) ----
 String   duckScript;                   // the script text currently being run
@@ -759,45 +761,57 @@ String header(String t) {
   return h;
 }
  
-// Operator dashboard served at /creds. Self-contained dark-theme page:
-// stat tiles, a table of captures (newest first), and action buttons.
 String creds() {
   String css =
-    ":root{--bg:#0d0708;--card:#1a1012;--line:#3a1c1e;--txt:#e9e2e2;--mut:#b09a9a;--accent:#c01818;--danger:#e5484d}"
+    ":root{--bg:#0d0708;--card:#1a1012;--line:#3a1c1e;--txt:#e9e2e2;--mut:#b09a9a;--accent:#c01818;--danger:#e5484d;--ok:#30a36c}"
     "*{box-sizing:border-box}"
     "body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;line-height:1.5}"
-    ".top{background:linear-gradient(90deg,#3a0607,#b11212);padding:18px 20px;position:relative;border-bottom:3px solid #6e0a0a}"
+    ".top{background:linear-gradient(90deg,#1a0304,#3a0607 30%,#b11212 70%,#3a0607);padding:18px 20px;position:relative;border-bottom:3px solid #6e0a0a}"
     ".top::after{content:'';position:absolute;left:0;right:0;top:100%;height:16px;z-index:5;background:radial-gradient(10px 15px at 14px 0,#9e0f0f 58%,transparent 60%) repeat-x;background-size:46px 16px}"
-    ".top h1{margin:0;font-size:20px;letter-spacing:.3px}"
-    ".top p{margin:3px 0 0;color:#f0c9c9;font-size:13px}"
-    ".wrap{max-width:900px;margin:0 auto;padding:16px}"
-    ".stats{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0}"
-    ".tile{flex:1;min-width:140px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}"
-    ".tile .k{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.5px}"
-    ".tile .v{font-size:26px;font-weight:700;margin-top:4px}"
+    ".top h1{margin:0;font-size:22px;letter-spacing:3px;font-weight:900}.top p{margin:3px 0 0;color:#f0c9c9;font-size:12px}"
+    ".wrap{max-width:960px;margin:0 auto;padding:16px}"
+    ".grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 14px}@media(max-width:700px){.grid{grid-template-columns:1fr}}"
+    ".card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}"
+    ".card h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:#ff8a8a;border-bottom:1px solid var(--line);padding:0 0 8px}"
+    ".row{display:flex;justify-content:space-between;padding:4px 0;font-size:13px}"
+    ".row .l{color:var(--mut)}.row .r{font-weight:600}"
+    ".on{color:var(--ok)}.off{color:#ff6b6b}"
+    ".warn{color:#ffa94d}"
+    ".stats{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 14px}"
+    ".tile{flex:1;min-width:90px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-align:center}"
+    ".tile .k{color:var(--mut);font-size:10px;text-transform:uppercase;letter-spacing:.5px}"
+    ".tile .v{font-size:22px;font-weight:700;margin-top:2px}"
     ".tile .v.accent{color:#ff8a8a}"
-    ".bar{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 16px}"
-    ".btn{display:inline-block;padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--txt);text-decoration:none;font-size:14px;cursor:pointer}"
+    ".bar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px}"
+    ".btn{display:inline-block;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--txt);text-decoration:none;font-size:13px;cursor:pointer}"
     ".btn:hover{border-color:var(--accent)}"
     ".btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}"
-    ".btn.danger{background:transparent;border-color:var(--danger);color:#ff9a9d}"
-    ".btn.danger:hover{background:var(--danger);color:#fff}"
+    ".btn.danger{border-color:var(--danger);color:#ff9a9d}.btn.danger:hover{background:var(--danger);color:#fff}"
+    ".btn.sm{padding:5px 10px;font-size:11px}"
     "table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}"
-    "thead th{background:#10131a;color:var(--mut);text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.5px;padding:10px 12px;border-bottom:1px solid var(--line)}"
-    "tbody td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top;word-break:break-word}"
+    "thead th{background:#10131a;color:var(--mut);text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px;padding:8px 10px;border-bottom:1px solid var(--line)}"
+    "tbody td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top;word-break:break-word;font-size:13px}"
     "tbody tr:last-child td{border-bottom:none}"
     "tbody tr:nth-child(even){background:rgba(255,255,255,.02)}"
-    ".idx{color:var(--mut);width:42px}"
-    ".pass code{background:#0c0f14;border:1px solid var(--line);border-radius:6px;padding:2px 6px;color:#7ee2b8;font-family:ui-monospace,Menlo,Consolas,monospace}"
+    ".idx{color:var(--mut);width:36px}"
+    ".pass code{background:#0c0f14;border:1px solid var(--line);border-radius:6px;padding:2px 6px;color:#7ee2b8;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}"
     ".time{color:var(--mut);white-space:nowrap}"
-    ".empty{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:44px 20px;text-align:center;color:var(--mut)}"
-    ".note{color:var(--mut);font-size:12px;margin:14px 0 30px;text-align:center}";
+    ".empty{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:30px 20px;text-align:center;color:var(--mut);font-size:13px}"
+    ".note{color:var(--mut);font-size:11px;margin:10px 0 20px;text-align:center}"
+    ".filter{width:100%;padding:8px 12px;margin:0 0 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-size:13px}"
+    "#nlog{max-height:200px;overflow-y:auto;font-family:monospace;font-size:11px;background:#0c0f14;border:1px solid var(--line);border-radius:8px;padding:8px;margin:6px 0 0;color:var(--mut)}"
+    ".ntbl{width:100%;font-size:12px;border-collapse:collapse}"
+    ".ntbl td{padding:3px 6px;border-bottom:1px solid var(--line)}";
 
-  // Build the capture table (newest first) from the ring buffer, with a
-  // client-side text filter.
-  String body;
+  int clients = WiFi.softAPgetStationNum();
+  int bat = getBatteryPct();
+  size_t fsUsed = LittleFS.usedBytes();
+  size_t fsTot  = LittleFS.totalBytes();
+  String fsStr = fsTot ? (String((unsigned long)(fsUsed / 1024)) + "/" + String((unsigned long)(fsTot / 1024)) + "KB") : "n/a";
+
+  String capBody;
   if (storedCount == 0) {
-    body = "<div class=\"empty\">No credentials captured yet.<br>They will appear here as devices submit the portal form.</div>";
+    capBody = "<div class=\"empty\">No credentials captured yet.</div>";
   } else {
     String rows;
     for (int i = 0; i < storedCount; i++) {
@@ -807,63 +821,147 @@ String creds() {
               "<td class=\"pass\"><code>" + attrEsc(c.pass) + "</code></td>"
               "<td class=\"time\">" + fmtUptime(c.ts) + "</td></tr>";
     }
-    body = "<input id=\"f\" class=\"filter\" placeholder=\"Filter by email or password...\" oninput=\"flt()\">"
-           "<table id=\"t\"><thead><tr><th class=\"idx\">#</th><th>Email</th><th>Password</th>"
-           "<th class=\"time\">Captured (uptime)</th></tr></thead><tbody>" + rows + "</tbody></table>"
-           "<script>function flt(){var q=document.getElementById('f').value.toLowerCase();"
-           "document.querySelectorAll('#t tbody tr').forEach(function(x){"
-           "x.style.display=x.innerText.toLowerCase().indexOf(q)<0?'none':'';});}</script>";
+    capBody = "<input id=\"f\" class=\"filter\" placeholder=\"Filter captures...\" oninput=\"flt()\">"
+              "<table id=\"t\"><thead><tr><th class=\"idx\">#</th><th>Email</th><th>Password</th>"
+              "<th class=\"time\">Time</th></tr></thead><tbody>" + rows + "</tbody></table>"
+              "<script>function flt(){var q=document.getElementById('f').value.toLowerCase();"
+              "document.querySelectorAll('#t tbody tr').forEach(function(x){"
+              "x.style.display=x.innerText.toLowerCase().indexOf(q)<0?'none':'';});}</script>";
   }
 
   String refreshMeta = autoRefresh > 0
     ? "<meta http-equiv=\"refresh\" content=\"" + String(autoRefresh) + "\">" : "";
-  String refreshNote = autoRefresh > 0
-    ? "Auto-refreshes every " + String(autoRefresh) + " s." : "Auto-refresh off.";
-  int clients = WiFi.softAPgetStationNum();
 
   return
     "<!DOCTYPE html><html lang=\"en\"><head>"
-    "<meta charset=\"UTF-8\">"
-    "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">"
+    "<meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1.0\">"
     + refreshMeta +
-    "<title>" + attrEsc(cfgSsid) + " :: " + PASS_TITLE + "</title>"
-    "<style>" + css +
-    ".apinfo{display:flex;flex-wrap:wrap;gap:8px 22px;background:var(--card);border:1px solid var(--line);"
-    "border-radius:12px;padding:12px 16px;margin:0 0 16px;font-size:13px;color:var(--mut)}"
-    ".apinfo b{color:var(--txt);font-weight:600}"
-    ".filter{width:100%;padding:10px 12px;margin:0 0 12px;border-radius:10px;border:1px solid var(--line);"
-    "background:var(--card);color:var(--txt);font-size:14px}"
-    "</style></head><body>"
-    "<div class=\"top\"><h1>VEXZORD</h1><p>Operator dashboard</p></div>"
+    "<title>VEXZORD Dashboard</title><style>" + css + "</style></head><body>"
+
+    "<div class=\"top\"><h1>VEXZORD</h1>"
+    "<p>M5StickS3 &middot; Multi-tool offensive security firmware</p></div>"
     "<div class=\"wrap\">"
+
+    // --- Top stats row ---
     "<div class=\"stats\">"
-    "<div class=\"tile\"><div class=\"k\">Stored</div><div class=\"v accent\">" + String(storedCount) + "</div></div>"
-    "<div class=\"tile\"><div class=\"k\">Lifetime</div><div class=\"v\">" + String(capcount) + "</div></div>"
-    "<div class=\"tile\"><div class=\"k\">Unique emails</div><div class=\"v\">" + String(uniqueEmails()) + "</div></div>"
-    "<div class=\"tile\"><div class=\"k\">Clients online</div><div class=\"v\">" + String(clients) + "</div></div>"
+    "<div class=\"tile\"><div class=\"k\">Captures</div><div class=\"v accent\">" + String(capcount) + "</div></div>"
+    "<div class=\"tile\"><div class=\"k\">Stored</div><div class=\"v\">" + String(storedCount) + "</div></div>"
+    "<div class=\"tile\"><div class=\"k\">Clients</div><div class=\"v\">" + String(clients) + "</div></div>"
+    "<div class=\"tile\"><div class=\"k\">Battery</div><div class=\"v" + String(bat < 20 ? " off" : "") + "\">" + String(bat) + "%</div></div>"
     "<div class=\"tile\"><div class=\"k\">Uptime</div><div class=\"v\">" + fmtUptime(millis()) + "</div></div>"
-    "<div class=\"tile\"><div class=\"k\">Free heap</div><div class=\"v\">" + String(ESP.getFreeHeap() / 1024) + " KB</div></div>"
+    "<div class=\"tile\"><div class=\"k\">Heap</div><div class=\"v\">" + String(ESP.getFreeHeap() / 1024) + "K</div></div>"
     "</div>"
-    "<div class=\"apinfo\">"
-    "<span>SSID <b>" + attrEsc(cfgSsid) + "</b></span>"
-    "<span>Gateway <b>" + APIP.toString() + "</b></span>"
-    "<span>Channel <b>" + String(WiFi.channel()) + "</b></span>"
-    "<span>AP MAC <b>" + WiFi.softAPmacAddress() + "</b></span>"
-    "<span>Buffer <b>" + String(storedCount) + "/" + String(MAX_CAPTURES) + "</b></span>"
-    "</div>"
+
+    // --- Quick actions ---
     "<div class=\"bar\">"
     "<a class=\"btn primary\" href=\"/admin\">&#8635; Refresh</a>"
-    "<a class=\"btn\" href=\"/settings\">&#9881;&#65039; Settings</a>"
-    "<a class=\"btn\" href=\"/export.csv\">&#8681; CSV</a>"
-    "<a class=\"btn\" href=\"/export.json\">&#8681; JSON</a>"
-    "<a class=\"btn\" href=\"/capture.pcap\">&#8681; PCAP</a>"
-    "<a class=\"btn\" href=\"/files\">&#128193; Files</a>"
-    "<a class=\"btn\" href=\"/ota\">&#11014;&#65039; OTA</a>"
-    "<a class=\"btn danger\" href=\"/clear\" onclick=\"return confirm('Clear all captured credentials? This cannot be undone.')\">Clear all</a>"
-    "<a class=\"btn\" href=\"/\">Portal</a>"
+    "<a class=\"btn\" href=\"/settings\">&#9881; Settings</a>"
+    "<a class=\"btn\" href=\"/export.csv\">CSV</a>"
+    "<a class=\"btn\" href=\"/export.json\">JSON</a>"
+    "<a class=\"btn\" href=\"/capture.pcap\">PCAP</a>"
+    "<a class=\"btn\" href=\"/files\">Files</a>"
+    "<a class=\"btn\" href=\"/ota\">OTA</a>"
+    "<a class=\"btn danger\" href=\"/clear\" onclick=\"return confirm('Clear all?')\">Clear</a>"
     "</div>"
-    + body +
-    "<p class=\"note\">Live table shows the newest " + String(MAX_CAPTURES) + " (RAM). The full history is saved to flash and survives reboots &mdash; download everything via CSV / JSON. " + refreshNote + "</p>"
+
+    // --- Module cards grid ---
+    "<div class=\"grid\">"
+
+    // Evil Portal card
+    "<div class=\"card\">"
+    "<h2>&#127866; Evil Portal</h2>"
+    "<div class=\"row\"><span class=\"l\">Status</span><span class=\"r " + String(portalStarted ? "on" : "off") + "\">" + String(portalStarted ? "ACTIVE" : "OFF") + "</span></div>"
+    "<div class=\"row\"><span class=\"l\">SSID</span><span class=\"r\">" + attrEsc(twinActive ? twinSSID : cfgSsid) + "</span></div>"
+    + String(twinActive ? "<div class=\"row\"><span class=\"l\">Evil Twin</span><span class=\"r on\">ch" + String((int)twinChannel) + "</span></div>" : "") +
+    "<div class=\"row\"><span class=\"l\">Channel</span><span class=\"r\">" + String(WiFi.channel()) + "</span></div>"
+    "<div class=\"row\"><span class=\"l\">AP MAC</span><span class=\"r\">" + WiFi.softAPmacAddress() + "</span></div>"
+    "<div class=\"row\"><span class=\"l\">Gateway</span><span class=\"r\">" + APIP.toString() + "</span></div>"
+    "<div class=\"row\"><span class=\"l\">Unique emails</span><span class=\"r\">" + String(uniqueEmails()) + "</span></div>"
+    "<div class=\"row\"><span class=\"l\">Buffer</span><span class=\"r\">" + String(storedCount) + "/" + String(MAX_CAPTURES) + "</span></div>"
+    "</div>"
+
+    // WiFi Duck card
+    "<div class=\"card\">"
+    "<h2>&#128038; WiFi Duck</h2>"
+    "<div class=\"row\"><span class=\"l\">Status</span><span class=\"r " + String(duckUp ? "on" : "off") + "\">" + String(duckUp ? "ACTIVE" : "OFF") + "</span></div>"
+    "<div class=\"row\"><span class=\"l\">Script</span><span class=\"r " + String(duckBusy ? "warn" : "") + "\">" + (duckBusy ? "RUNNING " + String(duckLinesDone) + "/" + String(duckLinesTotal) : "Idle") + "</span></div>"
+    "<div class=\"row\"><span class=\"l\">Duck SSID</span><span class=\"r\">" + attrEsc(duckSsid) + "</span></div>"
+    "<div class=\"row\"><span class=\"l\">BLE Duck</span><span class=\"r\">" + String(duckBle ? "ON" : "OFF") + "</span></div>"
+    "<div class=\"row\"><span class=\"l\">Payloads saved</span><span class=\"r\">" + String(duckSlotCount) + "</span></div>"
+    "<div class=\"row\"><span class=\"l\">Auto-exec</span><span class=\"r\">" + String(duckAutorun ? "ON" : "OFF") + "</span></div>"
+    "</div>"
+
+    // BLE Spam card
+    "<div class=\"card\">"
+    "<h2>&#128225; BLE Spam</h2>"
+    "<div class=\"row\"><span class=\"l\">Status</span><span class=\"r " + String(spamActive ? "on" : "off") + "\">" + String(spamActive ? "FLOODING" : "OFF") + "</span></div>"
+    "<div class=\"row\"><span class=\"l\">Mode</span><span class=\"r\">" + String(SPAM_MODE_NAMES[spamMode]) + "</span></div>"
+    "<div class=\"row\"><span class=\"l\">Adverts sent</span><span class=\"r\">" + String(spamCount) + "</span></div>"
+    "<div class=\"row\"><span class=\"l\">BLE devices seen</span><span class=\"r\">" + String(bleCount) + "</span></div>"
+    "<p style=\"color:var(--mut);font-size:11px;margin:8px 0 0\">Control via device buttons (Recon &gt; BLE Spam)</p>"
+    "</div>"
+
+    // BLE Clone card
+    "<div class=\"card\">"
+    "<h2>&#128126; BLE GATT Clone</h2>"
+    "<div class=\"row\"><span class=\"l\">Status</span><span class=\"r " + String(cloneAdvertising ? "on" : "off") + "\">" + String(cloneAdvertising ? "CLONING" : "OFF") + "</span></div>"
+    + String(cloneProfile.valid ?
+      "<div class=\"row\"><span class=\"l\">Target</span><span class=\"r\">" + (cloneProfile.name.length() ? attrEsc(cloneProfile.name) : cloneProfile.addr) + "</span></div>"
+      "<div class=\"row\"><span class=\"l\">Services</span><span class=\"r\">" + String(cloneProfile.svcCount) + "</span></div>"
+      : "<div class=\"row\"><span class=\"l\">Profile</span><span class=\"r off\">None</span></div>") +
+    "<p style=\"color:var(--mut);font-size:11px;margin:8px 0 0\">Control via device buttons (Recon &gt; BLE Clone)</p>"
+    "</div>"
+
+    // Network Scanner card
+    "<div class=\"card\">"
+    "<h2>&#127760; Network Scanner</h2>"
+    "<div class=\"row\"><span class=\"l\">STA Uplink</span><span class=\"r " + String(staConnected ? "on" : "off") + "\">" + String(staConnected ? "Connected" : "Disconnected") + "</span></div>"
+    "<div class=\"row\"><span class=\"l\">Devices found</span><span class=\"r\">" + String(netDevCount) + "</span></div>"
+    + String(staConnected ?
+      "<div style=\"margin:8px 0 0\"><a class=\"btn sm\" onclick=\"doScan()\" href=\"#\" id=\"sb\">&#128270; Scan network</a></div>"
+      "<div id=\"nlog\" style=\"display:none\"></div>"
+      : "<p style=\"color:var(--mut);font-size:11px;margin:8px 0 0\">Enable STA uplink in Settings &gt; Webhook to scan</p>") +
+    "</div>"
+
+    // System card
+    "<div class=\"card\">"
+    "<h2>&#9881; System</h2>"
+    "<div class=\"row\"><span class=\"l\">Board</span><span class=\"r\">M5StickS3</span></div>"
+    "<div class=\"row\"><span class=\"l\">Flash</span><span class=\"r\">" + fsStr + "</span></div>"
+    "<div class=\"row\"><span class=\"l\">MAC Randomizer</span><span class=\"r " + String(macRandomize ? "on" : "off") + "\">" + String(macRandomize ? "ON" : "OFF") + "</span></div>"
+    "<div class=\"row\"><span class=\"l\">Webhook</span><span class=\"r " + String(webhookOn ? "on" : "off") + "\">" + String(webhookOn ? "ON" : "OFF") + "</span></div>"
+    "<div class=\"row\"><span class=\"l\">Auth</span><span class=\"r\">" + String(authOn ? "ON" : "OFF") + "</span></div>"
+    "<div class=\"row\"><span class=\"l\">Template</span><span class=\"r\">" + String(PORTAL_TPL_NAMES[portalTemplate]) + "</span></div>"
+    "<div class=\"row\"><span class=\"l\">Sound</span><span class=\"r\">" + String(soundOn ? "ON" : "OFF") + "</span></div>"
+    "<div class=\"row\"><span class=\"l\">Volume</span><span class=\"r\">" + String(spkVol) + "%</span></div>"
+    "</div>"
+
+    "</div>" // end grid
+
+    // --- Captures section ---
+    "<div class=\"card\" style=\"margin-top:0\">"
+    "<h2>&#128274; Captured Credentials</h2>"
+    + capBody +
+    "<p class=\"note\">Shows newest " + String(MAX_CAPTURES) + " in RAM. Full history on flash &mdash; download via CSV/JSON." +
+    String(autoRefresh > 0 ? " Auto-refresh " + String(autoRefresh) + "s." : "") + "</p>"
+    "</div>"
+
+    // --- Network scan JS ---
+    "<script>"
+    "function doScan(){"
+    "var b=document.getElementById('sb'),l=document.getElementById('nlog');"
+    "b.textContent='Scanning...';"
+    "l.style.display='block';l.innerHTML='Sending ARP probes...';"
+    "fetch('/api/netscan').then(r=>r.json()).then(d=>{"
+    "if(!d.ok){l.innerHTML='Error: '+d.err;b.textContent='Scan network';return;}"
+    "var h='<table class=ntbl><tr><td><b>IP</b></td><td><b>MAC</b></td><td><b>Vendor</b></td></tr>';"
+    "d.devs.forEach(x=>{h+='<tr><td>'+x.ip+'</td><td>'+x.mac+'</td><td>'+x.vendor+'</td></tr>';});"
+    "h+='</table>';l.innerHTML=d.count+' devices found<br>'+h;"
+    "b.textContent='Scan network';"
+    "}).catch(e=>{l.innerHTML='Fetch error';b.textContent='Scan network';});"
+    "return false;}"
+    "</script>"
+
     "</div></body></html>";
 }
 
@@ -2833,6 +2931,60 @@ void registerRoutes() {
       ",\"msg\":"   + jsonStr(duckStatusMsg) + "}");
   });
 
+  webServer.on("/api/status", []() {
+    if (!requireAuth()) return;
+    String j = "{";
+    j += "\"bat\":" + String(getBatteryPct());
+    j += ",\"heap\":" + String(ESP.getFreeHeap());
+    j += ",\"up\":" + String(millis() / 1000);
+    j += ",\"flash_used\":" + String((unsigned long)LittleFS.usedBytes());
+    j += ",\"flash_total\":" + String((unsigned long)LittleFS.totalBytes());
+    j += ",\"captures\":" + String(capcount);
+    j += ",\"stored\":" + String(storedCount);
+    j += ",\"unique\":" + String(uniqueEmails());
+    j += ",\"clients\":" + String(WiFi.softAPgetStationNum());
+    j += ",\"ssid\":" + jsonStr(cfgSsid);
+    j += ",\"ch\":" + String(WiFi.channel());
+    j += ",\"mac\":\"" + WiFi.softAPmacAddress() + "\"";
+    j += ",\"portal\":" + String(portalStarted ? "true" : "false");
+    j += ",\"twin\":" + String(twinActive ? "true" : "false");
+    j += ",\"duck\":" + String(duckUp ? "true" : "false");
+    j += ",\"duck_busy\":" + String(duckBusy ? "true" : "false");
+    j += ",\"spam\":" + String(spamActive ? "true" : "false");
+    j += ",\"spam_count\":" + String(spamCount);
+    j += ",\"spam_mode\":" + String((int)spamMode);
+    j += ",\"clone\":" + String(cloneAdvertising ? "true" : "false");
+    j += ",\"clone_name\":" + jsonStr(cloneProfile.valid ? cloneProfile.name : "");
+    j += ",\"net_devs\":" + String(netDevCount);
+    j += ",\"mac_rand\":" + String(macRandomize ? "true" : "false");
+    j += ",\"sta\":" + String(staConnected ? "true" : "false");
+    j += ",\"webhook\":" + String(webhookOn ? "true" : "false");
+    j += ",\"ble_count\":" + String(bleCount);
+    j += "}";
+    webServer.send(HTTP_CODE, "application/json", j);
+  });
+
+  webServer.on("/api/netscan", []() {
+    if (!requireAuth()) return;
+    if (WiFi.status() != WL_CONNECTED) {
+      webServer.send(HTTP_CODE, "application/json", "{\"ok\":false,\"err\":\"No STA uplink\"}");
+      return;
+    }
+    netScanRun();
+    String j = "{\"ok\":true,\"count\":" + String(netDevCount) + ",\"devs\":[";
+    for (int i = 0; i < netDevCount; i++) {
+      if (i) j += ",";
+      uint8_t *b = (uint8_t *)&netDevs[i].ip;
+      char ip[16]; snprintf(ip, sizeof(ip), "%d.%d.%d.%d", b[0], b[1], b[2], b[3]);
+      char mac[18]; snprintf(mac, sizeof(mac), "%02X:%02X:%02X:%02X:%02X:%02X",
+        netDevs[i].mac[0], netDevs[i].mac[1], netDevs[i].mac[2],
+        netDevs[i].mac[3], netDevs[i].mac[4], netDevs[i].mac[5]);
+      j += "{\"ip\":\"" + String(ip) + "\",\"mac\":\"" + String(mac) + "\",\"vendor\":\"" + String(ouiLookup(netDevs[i].mac)) + "\"}";
+    }
+    j += "]}";
+    webServer.send(HTTP_CODE, "application/json", j);
+  });
+
   // Everything else: the WiFi Duck panel while the Duck is active, otherwise
   // the captive-portal login page.
   webServer.onNotFound([]() {
@@ -3467,7 +3619,6 @@ struct BleDevice {
   unsigned long seen;
 };
 BleDevice bleDevices[BLE_MAX];
-int        bleCount = 0;
 bool       bleScanning = false;
 unsigned long bleLastRedraw = 0;
 
@@ -3556,8 +3707,6 @@ static const uint32_t FASTPAIR_MODELS[] = {
   0xF52494, 0x718FA4, 0x1E89A7, 0xD5B5A3, 0x92BBBD
 };
 #define FASTPAIR_N (sizeof(FASTPAIR_MODELS)/sizeof(FASTPAIR_MODELS[0]))
-
-static const char *SPAM_MODE_NAMES[] = {"Apple","Samsung","Google","Windows","All"};
 
 void bleSpamApple() {
   int idx = random(APPLE_MODEL_N);
