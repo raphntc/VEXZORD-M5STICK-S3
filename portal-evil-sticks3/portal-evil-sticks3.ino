@@ -725,6 +725,7 @@ String creds() {
     "<a class=\"btn\" href=\"/export.csv\">&#8681; CSV</a>"
     "<a class=\"btn\" href=\"/export.json\">&#8681; JSON</a>"
     "<a class=\"btn\" href=\"/capture.pcap\">&#8681; PCAP</a>"
+    "<a class=\"btn\" href=\"/files\">&#128193; Files</a>"
     "<a class=\"btn danger\" href=\"/clear\" onclick=\"return confirm('Clear all captured credentials? This cannot be undone.')\">Clear all</a>"
     "<a class=\"btn\" href=\"/\">Portal</a>"
     "</div>"
@@ -2350,6 +2351,21 @@ void registerRoutes() {
     if (!requireAuth()) return;
     sendPcap();        // WPA handshake/PMKID capture (empty until Capture WPA runs)
   });
+  webServer.on("/files", []() {
+    if (!requireAuth()) return;
+    webServer.send(HTTP_CODE, "text/html", filesPage());
+  });
+  webServer.on("/fs/get", []() {
+    if (!requireAuth()) return;
+    sendFileGet();
+  });
+  webServer.on("/fs/del", []() {
+    if (!requireAuth()) return;
+    String path = webServer.arg("path");
+    if (path.length() && path[0] == '/') LittleFS.remove(path);
+    webServer.sendHeader("Location", "/files");
+    webServer.send(303, "text/plain", "");
+  });
   webServer.on("/settings", HTTP_GET, []() {
     if (!requireAuth()) return;
     webServer.send(HTTP_CODE, "text/html", settingsPage(false));
@@ -2772,6 +2788,70 @@ void sendPcap() {
   }
   webServer.sendHeader("Content-Disposition", "attachment; filename=handshake.pcap");
   webServer.streamFile(f, "application/vnd.tcpdump.pcap");
+  f.close();
+}
+
+// -------- Web file manager (LittleFS) --------
+// Operator-only page to browse / download / delete everything on the flash FS
+// (captures, saved Duck payloads, the handshake pcap, ...).
+
+static void fsRows(const String &dirPath, String &rows) {
+  File dir = LittleFS.open(dirPath);
+  if (!dir || !dir.isDirectory()) return;
+  for (File e = dir.openNextFile(); e; e = dir.openNextFile()) {
+    String full = String(e.name());
+    if (!full.startsWith("/")) full = (dirPath == "/" ? String("/") : dirPath + "/") + full;
+    if (e.isDirectory()) { fsRows(full, rows); continue; }       // recurse one level (e.g. /duck)
+    rows += "<tr><td class=\"p\">" + attrEsc(full) + "</td>"
+            "<td class=\"s\">" + String((unsigned long)e.size()) + "</td>"
+            "<td class=\"a\"><a class=\"btn\" href=\"/fs/get?path=" + full + "\">&#8681;</a> "
+            "<a class=\"btn del\" href=\"/fs/del?path=" + full +
+            "\" onclick=\"return confirm('Delete " + full + " ?')\">&#10006;</a></td></tr>";
+  }
+}
+
+String filesPage() {
+  String rows;
+  fsRows("/", rows);
+  size_t used = LittleFS.usedBytes(), tot = LittleFS.totalBytes();
+  String css =
+    ":root{--bg:#0d0708;--card:#1a1012;--line:#3a1c1e;--txt:#e9e2e2;--mut:#b09a9a;--accent:#c01818;--danger:#e5484d}"
+    "*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;line-height:1.5}"
+    ".top{background:linear-gradient(90deg,#3a0607,#b11212);padding:18px 20px;border-bottom:3px solid #6e0a0a}"
+    ".top h1{margin:0;font-size:20px}.top p{margin:3px 0 0;color:#f0c9c9;font-size:13px}"
+    ".wrap{max-width:900px;margin:0 auto;padding:16px}"
+    "table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}"
+    "th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}"
+    "tbody tr:last-child td{border-bottom:none}"
+    "thead th{background:#10131a;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.5px}"
+    "td.s{color:var(--mut);white-space:nowrap}td.a{white-space:nowrap;text-align:right}"
+    ".p{word-break:break-all;font-family:ui-monospace,Menlo,Consolas,monospace}"
+    ".btn{display:inline-block;padding:5px 10px;border-radius:8px;border:1px solid var(--line);color:var(--txt);text-decoration:none}"
+    ".btn.del{border-color:var(--danger);color:#ff9a9d}"
+    ".bar{margin:0 0 14px}.bar a{color:#ff8a8a;text-decoration:none;font-size:14px}"
+    ".note{color:var(--mut);font-size:12px;margin:12px 0}";
+  return
+    "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"UTF-8\">"
+    "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">"
+    "<title>" + attrEsc(cfgSsid) + " :: Files</title><style>" + css + "</style></head><body>"
+    "<div class=\"top\"><h1>&#128193; Flash files</h1><p>LittleFS &middot; " +
+    String((unsigned long)(used / 1024)) + " / " + String((unsigned long)(tot / 1024)) + " KB used</p></div>"
+    "<div class=\"wrap\"><div class=\"bar\"><a href=\"/admin\">&#8592; Back to dashboard</a></div>"
+    "<table><thead><tr><th>Path</th><th>Size</th><th></th></tr></thead><tbody>" +
+    (rows.length() ? rows : String("<tr><td colspan=\"3\" class=\"note\">Filesystem is empty.</td></tr>")) +
+    "</tbody></table>"
+    "<p class=\"note\">Download pulls the raw file; delete is permanent. Removing /captures.log or /handshake.pcap also clears that loot.</p>"
+    "</div></body></html>";
+}
+
+void sendFileGet() {
+  String path = webServer.arg("path");
+  if (path.length() == 0 || path[0] != '/') { webServer.send(400, "text/plain", "bad path"); return; }
+  File f = LittleFS.open(path, FILE_READ);
+  if (!f || f.isDirectory()) { if (f) f.close(); webServer.send(404, "text/plain", "not found"); return; }
+  String base = path.substring(path.lastIndexOf('/') + 1);
+  webServer.sendHeader("Content-Disposition", "attachment; filename=" + base);
+  webServer.streamFile(f, "application/octet-stream");
   f.close();
 }
 
