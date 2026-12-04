@@ -4,7 +4,7 @@
 
 # ⚡ Portal Evil HUEBR — M5StickS3 Edition
 
-### A multi-tool Wi-Fi offensive-security firmware for the **M5StickS3** (ESP32-S3) — an **Evil Portal** (captive-portal honeypot, with an **Evil Twin**, **WPA handshake capture** and a **recon suite**) and a **WiFi Duck** (Wi-Fi-triggered USB keyboard / BadUSB)
+### A multi-tool Wi-Fi + BLE offensive-security firmware for the **M5StickS3** (ESP32-S3) — an **Evil Portal** (captive-portal honeypot, with an **Evil Twin**, **WPA handshake capture**, a **recon suite** and **webhook exfil**), a **WiFi Duck** (USB / BLE keyboard injection), **BLE scanner**, and **OTA updates**
 
 _Built for Wi-Fi security awareness, live demos, and research._
 
@@ -105,6 +105,15 @@ Pick one from the **main menu** → `Evil Portal` or `WiFi Duck`. `Recon`, `Conf
 - **Import / Export:** download every saved payload as one `.duck` bundle and restore it later (`/duck/export`, `/duck/import`).
 - **DuckyScript 3.0-lite:** `DEFINE #NAME value` constants, `VAR $x = value` variables (substituted inside `STRING`/`STRINGLN`), and randomized `DELAY 200-800` timing — on top of the existing `STRING`, `STRINGLN`, `DEFAULTDELAY`, `REPEAT`, modifiers and combos.
 - **On-device arming (Bash Bunny-style):** **tap the side button (BtnB)** to cycle the armed saved payload (shown on the LCD), **front button (BtnA)** to fire it, **hold the side button** to exit.
+- **BLE Duck (Bluetooth keyboard injection):** `WiFi Duck → BLE Duck` advertises the device as a **Bluetooth keyboard** (BLE HID). Once a target pairs, the same DuckyScript payloads are delivered **wirelessly** — no USB cable needed. The control panel stays on Wi-Fi.
+
+### 📡 Webhook exfil (STA uplink)
+- **Simultaneous AP+STA:** the portal AP stays up for victims while the ESP32 connects to an upstream Wi-Fi as a station.
+- **Remote loot delivery:** every new captured credential is **POSTed as JSON** to a configured webhook URL (Discord / Telegram / your server) in real time.
+- Configure the upstream SSID, password, and webhook URL from `/settings`. Enable/disable with one checkbox.
+
+### ⬆️ OTA updates
+- Navigate to `/ota` on the dashboard and **upload a new firmware .bin** to flash the device over Wi-Fi — no USB cable, no M5Burner. The device reboots automatically after a successful flash.
 
 ---
 
@@ -115,6 +124,7 @@ A dedicated **Recon** entry on the main menu opens a small Wi-Fi recon toolkit (
 - **Probe Sniffer** — passively listens (promiscuous mode + channel hopping) for the **probe requests** nearby phones broadcast, and lists the **SSIDs they are looking for** with a hit count. Great for picking a believable Evil Twin / Karma name.
 - **Karma** — the same probe scan, but tap **BtnA** to instantly **clone the most-requested SSID** into an open captive portal, luring the device that was searching for it.
 - **Beacon Flood** — sprays beacon frames for a list of junk SSIDs across channels, so nearby devices see a crowd of fake networks. Noisy and disruptive — a lab/demo toy.
+- **BLE Scanner** — switches the S3's radio to BLE and lists nearby **Bluetooth Low Energy devices** (name / MAC / RSSI), refreshing in real time. Useful for situational awareness and target enumeration before a BLE attack.
 
 > [!CAUTION]
 > Probe sniffing, Karma and the beacon flood transmit/overhear real 802.11 traffic. Use them only where you are **authorized** to. The beacon flood and deauth frames are disruptive by design.
@@ -167,6 +177,11 @@ The display is the same 135×240 panel, so all of the on-screen UI (skull, menus
 - 💀 **Reactive mascot** on the dashboard — the boot skull with moods (bored / hunting / cackling / thrilled on a handshake).
 - 🧭 **Scrolling menus** so longer submenus fit the 135 px screen.
 - 🧪 **GitHub Actions CI** compiles the firmware on every push (see [`.github/workflows/build.yml`](.github/workflows/build.yml)).
+- 🗂️ **Web file manager** (`/files`) — browse, download, and delete every file on the LittleFS flash (captures, Duck payloads, pcap, ...).
+- 📡 **Webhook exfil (STA uplink)** — AP+STA simultaneous mode: the portal stays up while the ESP32 connects to an upstream Wi-Fi and POSTs each new capture to a webhook (Discord / Telegram / custom URL) in real time. Configured from `/settings`.
+- ⬆️ **OTA firmware update** (`/ota`) — upload a `.bin` from the browser to flash new firmware over Wi-Fi. The device reboots automatically after a successful write.
+- 🔵 **BLE scanner** — lists nearby Bluetooth LE devices (name / MAC / RSSI) using the S3's BLE radio, in real time.
+- ⌨️ **BLE Duck (Bluetooth keyboard)** — advertises as a BLE HID keyboard; once a target pairs, the same DuckyScript payloads are injected wirelessly. The control panel stays on Wi-Fi.
 - 🧱 Reliability fixes: captured credentials are now **stored raw** (CSV/JSON exports carry the true value, not HTML-escaped), the flash capture log is **size-bounded** (auto-rotated), and the AP keeps its `172.0.0.1` gateway after an SSID change.
 
 ---
@@ -255,6 +270,8 @@ The build writes to the **`firmware/`** folder:
 | `/export.csv` | 🛡️ Operator 🔑 | Download all captures as CSV |
 | `/export.json` | 🛡️ Operator 🔑 | Download all captures as JSON |
 | `/capture.pcap` | 🛡️ Operator 🔑 | Download captured WPA handshake(s) as a `.pcap` (empty until `Capture WPA` runs) |
+| `/files` | 🛡️ Operator 🔑 | LittleFS file manager — browse, download, delete any file on flash |
+| `/ota` | 🛡️ Operator 🔑 | OTA firmware update — upload a `.bin` to flash new firmware over Wi-Fi |
 | `/clear` | 🛡️ Operator 🔑 | Clears all stored entries |
 
 > [!NOTE]
@@ -336,21 +353,23 @@ This port was adapted from the C Plus source using M5Stack's M5StickS3 documenta
 - **`.pcap` output** — confirm `/capture.pcap` opens in Wireshark and converts with `hcxpcapngtool` (link type 105 / IEEE 802.11).
 - **Captive-portal templates** — confirm the Google / Microsoft / Starlink / Amazon / Instagram pages render correctly on the victim device.
 - **Scrolling menus** — the submenus now scroll; confirm the Evil Portal (6 rows) and main (5 rows) menus look right and feel responsive.
-- **CI build** — none of the recent additions have been compiled locally; the new GitHub Actions workflow is the first real compile. Fix anything it flags.
+- **CI build** — the GitHub Actions workflow compiles the firmware; fix anything it flags.
+- **Webhook exfil (AP+STA)** — confirm the ESP32 sustains simultaneous AP (portal) + STA (upstream) in `WIFI_AP_STA` mode without dropping the DNS captive. Confirm the HTTPS POST to Discord / Telegram arrives.
+- **OTA update** — confirm `/ota` accepts a `.bin` upload over the captive AP and reboots into the new firmware. Test with a file ≤ OTA partition size.
+- **BLE scanner** — confirm `BLE.begin()` / `BLE.getScan()` returns real nearby devices on the S3.
+- **BLE Duck (BLE HID)** — confirm the device advertises as a Bluetooth keyboard, pairs, and delivers keystrokes. Test on Windows / macOS / Android targets.
 
 ---
 
 ## <a id="roadmap"></a>🗺️ Roadmap / planned improvements
 
-Ideas discussed but **not yet implemented**, roughly in priority order. Contributions welcome — all for authorized testing / education only.
+All the original roadmap items have been implemented. Smaller ideas for future work:
 
-- **🗂️ Web file manager (LittleFS)** — browse, download and delete captures, saved Duck payloads, portal templates and the `.pcap` straight from the dashboard.
-- **📡 STA uplink + webhook exfil** — join an upstream Wi-Fi (simultaneous AP+STA) and POST each new capture to a webhook (Telegram / Discord / your server) so loot arrives remotely in real time.
-- **⬆️ OTA updates** — flash new firmware over Wi-Fi from the browser, no USB cable.
-- **🔵 BLE scanner** — list nearby Bluetooth LE devices (name / MAC / RSSI) using the S3's BLE radio.
-- **⌨️ WiFi Duck over BLE** — pair as a Bluetooth keyboard and inject the same DuckyScript wirelessly, no USB cable.
-
-Other smaller ideas: Karma that answers probes with probe-responses (true KARMA), onboard PMKID extraction with an on-screen QR, and a "deauth detector" blue-team mode.
+- Karma that answers probes with probe-responses (true KARMA)
+- Onboard PMKID extraction with an on-screen QR
+- "Deauth detector" blue-team mode
+- Telegram bot integration (bidirectional control, not just webhook)
+- Web-based BLE GATT explorer (read/write characteristics)
 
 ---
 
