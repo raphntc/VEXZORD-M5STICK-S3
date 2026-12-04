@@ -1,10 +1,10 @@
 <div align="center">
 
-<img src="logo.png" alt="Portal Evil HUEBR logo" width="640">
+<img src="logo.png" alt="VEXZORD logo" width="640">
 
-# ⚡ Portal Evil HUEBR — M5StickS3 Edition
+# VEXZORD — M5StickS3 Edition
 
-### A multi-tool Wi-Fi + BLE offensive-security firmware for the **M5StickS3** (ESP32-S3) — an **Evil Portal** (captive-portal honeypot, with an **Evil Twin**, **WPA handshake capture**, a **recon suite** and **webhook exfil**), a **WiFi Duck** (USB / BLE keyboard injection), **BLE scanner**, and **OTA updates**
+### A multi-tool Wi-Fi + BLE offensive-security firmware for the **M5StickS3** (ESP32-S3) — **Evil Portal**, **Evil Twin**, **WPA capture**, **WiFi Duck**, **BLE Spam**, **BLE GATT Clone**, **Network Scanner**, **Recon suite**, **MAC Randomizer**, and **OTA updates**
 
 _Built for Wi-Fi security awareness, live demos, and research._
 
@@ -14,7 +14,7 @@ _Built for Wi-Fi security awareness, live demos, and research._
   <img src="https://img.shields.io/badge/Board-M5StickS3-E60012?style=for-the-badge" alt="Board: M5StickS3">
   <img src="https://img.shields.io/badge/Built%20with-Arduino-00979D?style=for-the-badge&logo=arduino&logoColor=white" alt="Built with Arduino">
   <img src="https://img.shields.io/badge/Purpose-Educational-2ea44f?style=for-the-badge" alt="Purpose: Educational">
-  <img src="https://img.shields.io/badge/Projects-Evil%20Portal%20%2B%20WiFi%20Duck-8b0000?style=for-the-badge" alt="Projects: Evil Portal + WiFi Duck">
+  <img src="https://img.shields.io/badge/Firmware-VEXZORD-8b0000?style=for-the-badge" alt="Firmware: VEXZORD">
   <img src="https://img.shields.io/badge/Theme-Horror%20%2F%20Blood-b11212?style=for-the-badge" alt="Theme: Horror / Blood">
 </p>
 
@@ -66,11 +66,11 @@ Este projeto **não é afiliado, endossado ou suportado pelo Facebook/Meta** nem
 
 ## <a id="about"></a>📖 About
 
-This is the **M5StickS3 port** of [Portal Evil HUEBR](https://github.com/raphntc/Portal-Evil-M5STICK-C-PLUS), originally written for the M5StickC Plus. Wi-Fi honeypots are deceptive wireless networks that masquerade as legitimate hotspots: they lure users with free internet, then present a fake “sign-in” page to harvest data. This project recreates that scenario on cheap, pocket-sized hardware so students, educators, and security professionals can **see the technique in action** and learn to recognize and defend against it.
+**VEXZORD** is a multi-tool offensive-security firmware for the **M5StickS3** (ESP32-S3). It packs an **Evil Portal** (captive-portal honeypot), **WiFi Duck** (USB/BLE keyboard injection), **BLE Spam** (Apple/Samsung/Google/Windows popup flood), **Evil BLE GATT Clone** (scan, dump, and replay any BLE device), **Network Scanner** (ARP recon with vendor identification), **WPA handshake capture**, and a full **Recon suite** — all in a pocket-sized device with a horror-themed UI.
 
-The user experience is identical to the C Plus build — the same laughing-skull boot animation, on-device menu, live LCD dashboard, login-protected web dashboard, CSV/JSON export, and persistent settings — but the firmware is rebuilt on the **M5Unified** driver stack for the ESP32-S3.
+Built on the **M5Unified** driver stack for the ESP32-S3. The cinematic boot sequence features letter-by-letter glitch text reveal, blood drips, opacity pulsing, and a laughing skull.
 
-This port also adds a **second project**: a **WiFi Duck** (BadUSB). The ESP32-S3 has a native USB peripheral, so the device can enumerate as a real USB keyboard and *type* a [DuckyScript](https://docs.spacehuhn.com/wifiduck/) payload into whatever host it is plugged into — triggered remotely over Wi-Fi from a web panel (like Dstike / SpaceHuhn's WiFi Duck). The **main menu now lets you pick which project to run** — Evil Portal or WiFi Duck — and the two never run at the same time.
+The main menu lets you pick which tool to run — **Evil Portal**, **WiFi Duck**, or any of the **Recon** gadgets. A **MAC Randomizer** in the config menu randomizes your AP address on every portal start.
 
 ---
 
@@ -119,15 +119,18 @@ Pick one from the **main menu** → `Evil Portal` or `WiFi Duck`. `Recon`, `Conf
 
 ## <a id="recon"></a>🛰️ Recon suite
 
-A dedicated **Recon** entry on the main menu opens a small Wi-Fi recon toolkit (menus now scroll, so the longer lists fit):
+A dedicated **Recon** entry on the main menu opens the full toolkit (menus scroll):
 
-- **Probe Sniffer** — passively listens (promiscuous mode + channel hopping) for the **probe requests** nearby phones broadcast, and lists the **SSIDs they are looking for** with a hit count. Great for picking a believable Evil Twin / Karma name.
-- **Karma** — the same probe scan, but tap **BtnA** to instantly **clone the most-requested SSID** into an open captive portal, luring the device that was searching for it.
-- **Beacon Flood** — sprays beacon frames for a list of junk SSIDs across channels, so nearby devices see a crowd of fake networks. Noisy and disruptive — a lab/demo toy.
-- **BLE Scanner** — switches the S3's radio to BLE and lists nearby **Bluetooth Low Energy devices** (name / MAC / RSSI), refreshing in real time. Useful for situational awareness and target enumeration before a BLE attack.
+- **Probe Sniffer** — passively listens (promiscuous mode + channel hopping) for the **probe requests** nearby phones broadcast, listing the **SSIDs they seek** with a hit count.
+- **Karma** — the same probe scan, but tap **BtnA** to instantly **clone the most-requested SSID** into an open captive portal.
+- **Beacon Flood** — sprays beacon frames for junk SSIDs across channels, flooding nearby device lists.
+- **BLE Scanner** — lists nearby **Bluetooth Low Energy devices** (name / MAC / RSSI), refreshing in real time.
+- **BLE Spam** — floods nearby phones with fake BLE advertisement popups: **Apple** (AirPods/Beats proximity pairing), **Samsung** (Easy Setup), **Google** (Fast Pair), **Microsoft** (Swift Pair), or **All** at once. Cycle modes with BtnA.
+- **Network Scanner** — ARP-based subnet scan that discovers all devices on the connected network with **OUI vendor identification** (Apple, Samsung, Google, Espressif, Raspberry Pi, Cisco, Intel, and more).
+- **Evil BLE GATT Clone** — scan for BLE targets, pick one, **connect and dump all GATT services/characteristics/values**, then **replay as a clone BLE server** advertising with the original device's name and full service profile.
 
 > [!CAUTION]
-> Probe sniffing, Karma and the beacon flood transmit/overhear real 802.11 traffic. Use them only where you are **authorized** to. The beacon flood and deauth frames are disruptive by design.
+> Probe sniffing, Karma, beacon flood, and BLE spam transmit/overhear real wireless traffic. Use them only where you are **authorized** to. The beacon flood, BLE spam, and deauth frames are disruptive by design.
 
 ---
 
@@ -161,7 +164,7 @@ The display is the same 135×240 panel, so all of the on-screen UI (skull, menus
 - 🔐 Customizable fake sign-in page; submissions HTML-escaped on capture.
 - 💾 **Captures persisted to flash (LittleFS)** — every submission is appended to a history file on the 8 MB flash and reloaded on boot, so nothing is lost if the battery dies or the device reboots. A 50-entry RAM ring feeds the live LCD/dashboard; the CSV/JSON exports stream the **full** history from flash.
 - ⏳ Animated “validating access” page after submission (pure CSS/JS, works offline).
-- 💀 Laughing-skull boot animation (~5 s), vector-drawn, now with a **real synthesized evil cackle** played through the speaker (falls back to beeps if RAM is tight).
+- 💀 **Cinematic VEXZORD boot sequence** (~6 s): letter-by-letter glitch text reveal with scan lines, blood drips cascading from the title, opacity pulse fade, then a rising skull with a **synthesized evil cackle** (falls back to beeps if RAM is tight).
 - 🐤 **WiFi Duck (BadUSB) project** — native USB-HID keyboard on the ESP32-S3, triggered over Wi-Fi. WPA2 access point + a full web control panel: write **DuckyScript**, save/load/delete named payloads, **Run** / **Stop** / **Run saved**, one-click templates, an **Auto-exec on start** toggle, a built-in command reference, and a live run-status readout. A non-blocking interpreter keeps the panel responsive; `BtnA` on the device fires the default payload as a physical trigger.
 - 🎛️ **Animated on-device menu** (Evil Portal / WiFi Duck / Recon / Configuration / Exit): gradient header + background, raised cards with drop shadows and bevels (depth), colored icons, a glowing selected row, rows that **slide in** when you open a menu and a **pop** when the highlight moves, and **scrolling** for longer submenus. Neither project auto-starts — you pick one.
 - 🖥️ Live LCD: SSID, admin URL (`http://172.0.0.1/admin`), battery gauge, and victim count.
@@ -182,6 +185,10 @@ The display is the same 135×240 panel, so all of the on-screen UI (skull, menus
 - ⬆️ **OTA firmware update** (`/ota`) — upload a `.bin` from the browser to flash new firmware over Wi-Fi. The device reboots automatically after a successful write.
 - 🔵 **BLE scanner** — lists nearby Bluetooth LE devices (name / MAC / RSSI) using the S3's BLE radio, in real time.
 - ⌨️ **BLE Duck (Bluetooth keyboard)** — advertises as a BLE HID keyboard; once a target pairs, the same DuckyScript payloads are injected wirelessly. The control panel stays on Wi-Fi.
+- 📡 **BLE Spam** — flood nearby devices with fake BLE popups (Apple AirPods, Samsung Easy Setup, Google Fast Pair, Microsoft Swift Pair). Cycle modes or spam all at once.
+- 🔮 **Evil BLE GATT Clone** — connect to any BLE device, dump its entire GATT profile (services, characteristics, values), then replay as a perfect clone server.
+- 🌐 **Network Scanner** — ARP-based local network discovery with OUI vendor identification for 20+ manufacturers.
+- 🎭 **MAC Randomizer** — toggle in config menu; generates a random locally-administered MAC on every portal start.
 - 🧱 Reliability fixes: captured credentials are now **stored raw** (CSV/JSON exports carry the true value, not HTML-escaped), the flash capture log is **size-bounded** (auto-rotated), and the AP keeps its `172.0.0.1` gateway after an SSID change.
 
 ---
@@ -283,7 +290,7 @@ The build writes to the **`firmware/`** folder:
 
 The WiFi Duck turns the Stick into a **Wi-Fi-triggered USB keyboard**. Plug the device into the target computer's USB port, then drive it remotely from your phone/laptop.
 
-1. From the **main menu** choose **WiFi Duck → Start Duck**. The device brings up a **WPA2 access point** (default SSID `WiFiDuck-HUEBR`, password `quack1234`) and shows the SSID / password / panel URL on the LCD.
+1. From the **main menu** choose **WiFi Duck → Start Duck**. The device brings up a **WPA2 access point** (default SSID `VexDuck`, password `quack1234`) and shows the SSID / password / panel URL on the LCD.
 2. Join that network and open **`http://172.0.0.1/`** (or just let the captive-portal prompt open it). Log in with the operator login (`admin` / `huebr`).
 3. In the **control panel** you can:
    - Write **DuckyScript** in the editor and hit **▶ Run** (or **■ Stop** to abort).

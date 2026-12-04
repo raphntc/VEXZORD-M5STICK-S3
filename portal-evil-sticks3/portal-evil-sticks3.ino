@@ -50,7 +50,7 @@
 #define CLEAR_TITLE "Cleared"
 #define ADMIN_USER_DEF "admin"      // default dashboard login user
 #define ADMIN_PASS_DEF "huebr"      // default dashboard login password
-#define DUCK_SSID_DEF "WiFiDuck-HUEBR"  // default WiFi Duck AP name (WPA2)
+#define DUCK_SSID_DEF "VexDuck"  // default WiFi Duck AP name (WPA2)
 #define DUCK_PASS_DEF "quack1234"       // default WiFi Duck AP password (>=8 chars)
 
 int capcount = 0;           // lifetime captures (shown on the LCD)
@@ -555,7 +555,7 @@ void webhookPost(const String &email, const String &pass) {
   String safePass  = pass;  safePass.replace("\\", "\\\\");  safePass.replace("\"", "\\\"");
   String safeSsid  = cfgSsid; safeSsid.replace("\\", "\\\\"); safeSsid.replace("\"", "\\\"");
   String json = "{\"content\":\"";
-  json += "\\ud83c\\udf1f **Portal Evil HUEBR** \\u2014 new capture\\n";
+  json += "\\ud83c\\udf1f **VEXZORD** \\u2014 new capture\\n";
   json += "**User:** " + safeEmail + "\\n";
   json += "**Pass:** " + safePass + "\\n";
   json += "**SSID:** " + safeSsid + "\\n";
@@ -643,7 +643,7 @@ void saveSettings() {
 bool requireAuth() {
   if (!authOn) return true;
   if (!webServer.authenticate(adminUser.c_str(), adminPass.c_str())) {
-    webServer.requestAuthentication(BASIC_AUTH, "Portal Evil HUEBR", "Login required");
+    webServer.requestAuthentication(BASIC_AUTH, "VEXZORD", "Login required");
     return false;
   }
   return true;
@@ -834,7 +834,7 @@ String creds() {
     ".filter{width:100%;padding:10px 12px;margin:0 0 12px;border-radius:10px;border:1px solid var(--line);"
     "background:var(--card);color:var(--txt);font-size:14px}"
     "</style></head><body>"
-    "<div class=\"top\"><h1>Portal Evil HUEBR</h1><p>Operator dashboard</p></div>"
+    "<div class=\"top\"><h1>VEXZORD</h1><p>Operator dashboard</p></div>"
     "<div class=\"wrap\">"
     "<div class=\"stats\">"
     "<div class=\"tile\"><div class=\"k\">Stored</div><div class=\"v accent\">" + String(storedCount) + "</div></div>"
@@ -917,7 +917,7 @@ String settingsPage(bool saved) {
     "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"UTF-8\">"
     "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">"
     "<title>" + attrEsc(cfgSsid) + " :: Settings</title><style>" + css + "</style></head><body>"
-    "<div class=\"top\"><h1>&#9881;&#65039; Settings</h1><p>Portal Evil HUEBR &middot; M5StickS3 configuration</p></div>"
+    "<div class=\"top\"><h1>&#9881;&#65039; Settings</h1><p>VEXZORD &middot; M5StickS3 configuration</p></div>"
     "<div class=\"wrap\">"
     + String(saved ? "<div class=\"saved\">\xE2\x9C\x93 Settings saved.</div>" : "") +
     "<form method=\"POST\" action=\"/settings\">"
@@ -1589,29 +1589,94 @@ void bloodWash(int durMs) {
   }
 }
 
-// Boot splash: a smooth vector skull that laughs (jaw drops open/shut, pulsing
-// red eyes, slight head bob) with a "HA HA HA!" burst and a progress bar, now
-// synced to a real synthesized cackle on the speaker. Runs ~5 seconds.
-void bootScreen() {
-  M5.Lcd.fillScreen(C_BG);
+uint16_t blendRGB565(uint16_t fg, uint16_t bg, uint8_t alpha) {
+  uint8_t fr = (fg >> 11) & 0x1F, fg5 = (fg >> 5) & 0x3F, fb = fg & 0x1F;
+  uint8_t br = (bg >> 11) & 0x1F, bg6 = (bg >> 5) & 0x3F, bb = bg & 0x1F;
+  uint8_t r = (fr * alpha + br * (255 - alpha)) / 255;
+  uint8_t g = (fg5 * alpha + bg6 * (255 - alpha)) / 255;
+  uint8_t b = (fb * alpha + bb * (255 - alpha)) / 255;
+  return (r << 11) | (g << 5) | b;
+}
 
-  // Static elements (drawn once): caption + progress-bar outline.
+void bootScreen() {
+  M5.Lcd.fillScreen(TFT_BLACK);
+  const char *NAME = "VEXZORD";
+  const int NLEN = 7;
+  const int charW = 24;
+  const int textX = (240 - NLEN * charW) / 2;
+  const int textY = 30;
+
+  // --- Phase 1: Letter-by-letter reveal with glitch + scan line (~2s) ---
+  M5.Lcd.setTextDatum(TL_DATUM);
+  M5.Lcd.setTextSize(3);
+
+  for (int i = 0; i < NLEN; i++) {
+    // Glitch: flash 2 random chars before the real letter
+    for (int g = 0; g < 2; g++) {
+      char fake = 'A' + random(26);
+      int gx = textX + i * charW + random(-3, 4);
+      int gy = textY + random(-2, 3);
+      uint16_t gc = blendRGB565(C_EYE, C_BG, 80 + random(100));
+      M5.Lcd.setTextColor(gc, TFT_BLACK);
+      M5.Lcd.drawChar(fake, gx, gy);
+      if (soundOn) M5.Speaker.tone(800 + random(1200), 15);
+      delay(35);
+      M5.Lcd.fillRect(textX + i * charW - 4, textY - 3, charW + 8, 30, TFT_BLACK);
+    }
+
+    // Real letter burns in
+    M5.Lcd.setTextColor(C_EYE, TFT_BLACK);
+    char ch[2] = { NAME[i], 0 };
+    M5.Lcd.drawString(ch, textX + i * charW, textY);
+
+    // Horizontal scan line sweeps past the new letter
+    for (int s = 0; s < 10; s++) {
+      int sy = textY - 4 + s * 3;
+      M5.Lcd.drawFastHLine(0, sy, 240, blendRGB565(C_ACCENT2, TFT_BLACK, 160 - s * 15));
+      delay(6);
+      M5.Lcd.drawFastHLine(0, sy, 240, TFT_BLACK);
+    }
+    // Redraw all revealed letters (scan line may have clipped them)
+    M5.Lcd.setTextColor(C_EYE, TFT_BLACK);
+    for (int j = 0; j <= i; j++) {
+      char c2[2] = { NAME[j], 0 };
+      M5.Lcd.drawString(c2, textX + j * charW, textY);
+    }
+    delay(60);
+  }
+
+  // Subtitle fades in
   M5.Lcd.setTextDatum(MC_DATUM);
   M5.Lcd.setTextSize(1);
-  M5.Lcd.setTextColor(C_MUTED, C_BG);
-  M5.Lcd.drawString("PORTAL EVIL HUEBR  -  loading", 120, 114);
-  const int bx = 40, by = 124, bw = 160, bh = 7;
-  M5.Lcd.drawRoundRect(bx, by, bw, bh, 3, C_MUTED);
+  for (int a = 0; a <= 255; a += 25) {
+    uint16_t c = blendRGB565(C_MUTED, TFT_BLACK, a);
+    M5.Lcd.setTextColor(c, TFT_BLACK);
+    M5.Lcd.drawString("multi-tool  //  m5stickS3", 120, 62);
+    delay(20);
+  }
+  delay(300);
 
-  const int cx = 120;               // skull centre X
-  const int cyBase = 38;            // cranium centre Y
-  const unsigned long DURATION = 5000;  // ~5 seconds
-  unsigned long start = millis();
-  bool open = false;
+  // --- Phase 2: Blood drips from each letter (~1.5s) ---
+  int dripX[NLEN]; int dripTarget[NLEN];
+  for (int i = 0; i < NLEN; i++) {
+    dripX[i] = textX + i * charW + charW / 2;
+    dripTarget[i] = 30 + random(40);
+  }
+  unsigned long dStart = millis();
+  while (millis() - dStart < 1500) {
+    float t = (millis() - dStart) / 1500.0f;
+    for (int i = 0; i < NLEN; i++) {
+      float st = i * 0.08f;
+      float p = (t - st) / (1.0f - st);
+      if (p < 0) p = 0; if (p > 1) p = 1;
+      drawBloodDrip(dripX[i], textY + 22, (int)(p * dripTarget[i]));
+    }
+    int pool = (int)(t * 20);
+    if (pool > 0) fillVGrad(0, 135 - pool, 240, pool, C_BLOOD_DK, C_BLOOD);
+    delay(25);
+  }
 
-  // Kick off the real synthesized cackle once; it plays (twice) asynchronously
-  // while the skull animates. Falls back to the old square-wave beeps if the
-  // PCM buffer couldn't be allocated.
+  // --- Phase 3: Title opacity pulse + skull emerges with laugh (~2.5s) ---
   bool laughing = false;
   if (soundOn) {
     buildLaugh();
@@ -1621,53 +1686,81 @@ void bootScreen() {
     }
   }
 
-  while (millis() - start < DURATION) {
-    unsigned long el = millis() - start;
+  const int bx = 40, by = 124, bw = 160, bh = 7;
+  const int cx = 120, cyBase = 38;
+  unsigned long p3Start = millis();
+  const unsigned long P3DUR = 2500;
+  bool open = false;
+  int pulseDir = -1;
+  int alpha = 255;
+
+  while (millis() - p3Start < P3DUR) {
+    unsigned long el = millis() - p3Start;
+    float t = el / (float)P3DUR;
     open = !open;
-    int bob = open ? 1 : 0;  // slight head bob
 
-    // Clear the skull + laugh-text band, then redraw this frame.
-    M5.Lcd.fillRect(0, 0, 240, 110, C_BG);
-    drawSkull(cx, cyBase + bob, open, open ? C_EYE : C_EYEDIM);
+    // Title fades out with pulsing opacity
+    alpha += pulseDir * 30;
+    if (alpha <= 40) { alpha = 40; pulseDir = 1; }
+    if (alpha >= 255) { alpha = 255; pulseDir = -1; }
 
-    // Blood weeping from the eye sockets, growing as the animation runs.
-    int tearLen = (int)(el / 150);
-    if (tearLen > 2) {
-      int ey = cyBase + bob + 2;
-      drawBloodDrip(cx - 18, ey + 6, min(tearLen, 46));
-      drawBloodDrip(cx + 18, ey + 6, min(tearLen, 46));
+    M5.Lcd.fillRect(0, 0, 240, 110, TFT_BLACK);
+
+    // Draw title with current alpha
+    if (alpha > 20 && t < 0.7f) {
+      uint16_t tc = blendRGB565(C_EYE, TFT_BLACK, alpha);
+      M5.Lcd.setTextDatum(TL_DATUM);
+      M5.Lcd.setTextSize(3);
+      M5.Lcd.setTextColor(tc, TFT_BLACK);
+      for (int j = 0; j < NLEN; j++) {
+        char c2[2] = { NAME[j], 0 };
+        M5.Lcd.drawString(c2, textX + j * charW, textY);
+      }
     }
 
-    // "HA HA HA!" burst on the open-jaw frames.
-    if (open) {
+    // Skull rises from below (Y offset decreasing)
+    int skullOff = (int)((1.0f - t) * 30);
+    if (skullOff < 0) skullOff = 0;
+    int bob = open ? 1 : 0;
+    drawSkull(cx, cyBase + bob + skullOff, open, open ? C_EYE : C_EYEDIM);
+
+    // Eye tears
+    int tearLen = (int)(el / 180);
+    if (tearLen > 2) {
+      int ey = cyBase + bob + skullOff + 2;
+      drawBloodDrip(cx - 18, ey + 6, min(tearLen, 36));
+      drawBloodDrip(cx + 18, ey + 6, min(tearLen, 36));
+    }
+
+    if (open && t > 0.3f) {
       M5.Lcd.setTextDatum(MC_DATUM);
       M5.Lcd.setTextSize(2);
-      M5.Lcd.setTextColor(C_EYE, C_BG);
+      M5.Lcd.setTextColor(C_EYE, TFT_BLACK);
       M5.Lcd.drawString("HA HA HA!", 120, 101);
     }
 
-    // Progress bar tracks elapsed time.
-    int w = (int)((long)(bw - 6) * el / DURATION);
+    // Progress bar
+    M5.Lcd.setTextDatum(MC_DATUM);
+    M5.Lcd.setTextSize(1);
+    M5.Lcd.setTextColor(C_MUTED, TFT_BLACK);
+    M5.Lcd.drawString("VEXZORD  -  loading", 120, 114);
+    M5.Lcd.drawRoundRect(bx, by, bw, bh, 3, C_MUTED);
+    int w = (int)((long)(bw - 6) * el / P3DUR);
     if (w > bw - 6) w = bw - 6;
     M5.Lcd.fillRoundRect(bx + 3, by + 3, w, bh - 6, 2, C_ACCENT);
 
-    // Fallback only: if the PCM laugh couldn't allocate, beep per open frame.
     if (soundOn && open && !laughing) {
-      M5.Speaker.tone(1500, 45);
-      delay(45);
+      M5.Speaker.tone(1500, 45); delay(45);
       M5.Speaker.tone(1100, 45);
     }
-
-    delay(180);
+    delay(160);
   }
 
-  // Ensure the bar reads full before leaving.
   M5.Lcd.fillRoundRect(bx + 3, by + 3, bw - 6, bh - 6, 2, C_ACCENT);
   delay(150);
 
-  // Horror finale: blood pours down the screen and pools at the bottom.
-  bloodWash(1400);
-  delay(250);
+  bloodWash(1200);
+  delay(200);
 }
 
 // -------- Reactive mascot (Pwnagotchi-style skull with moods) --------
@@ -1756,7 +1849,7 @@ void drawMainScreen() {
   M5.Lcd.setTextDatum(MC_DATUM);
   M5.Lcd.setTextSize(2);
   M5.Lcd.setTextColor(TFT_WHITE);
-  M5.Lcd.drawString("PORTAL EVIL HUEBR", 112, 13);
+  M5.Lcd.drawString("VEXZORD", 112, 13);
   drawStatusDot(true);
 
   // SSID
@@ -2198,7 +2291,7 @@ void sendDuckLibrary() {
       "REM Linux terminal demo\nDELAY 500\nCTRL ALT t\n");
   // --- Text / awareness ---
   LIB("Text", "Type a message", "Type a line of text into the focused field.",
-      "REM Type some text\nDELAY 500\nSTRING Hello from Portal Evil HUEBR - WiFi Duck!\nENTER\n");
+      "REM Type some text\nDELAY 500\nSTRING Hello from VEXZORD - WiFi Duck!\nENTER\n");
   LIB("Awareness", "BadUSB demo note", "Opens Notepad and explains what just happened -- a safe awareness demo.",
       "REM Security-awareness demo: show the risk, do no harm\nDELAY 500\nGUI r\nDELAY 300\nSTRING notepad\nENTER\nDELAY 900\n"
       "STRINGLN A USB device just typed this by itself.\nSTRINGLN Never leave a machine unlocked with untrusted USB plugged in.\n");
@@ -2345,7 +2438,7 @@ String duckPanel() {
     "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"UTF-8\">"
     "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">"
     "<title>" + attrEsc(duckSsid) + " :: WiFi Duck</title><style>" + css + "</style></head><body>"
-    "<div class=\"top\"><h1>&#128038; WiFi Duck &mdash; Portal Evil HUEBR</h1><p>DuckyScript over Wi-Fi &middot; US keyboard layout</p></div>"
+    "<div class=\"top\"><h1>&#128038; WiFi Duck &mdash; VEXZORD</h1><p>DuckyScript over Wi-Fi &middot; US keyboard layout</p></div>"
     "<div class=\"wrap\">"
     + warn +
     "<div class=\"card\">"
@@ -2561,7 +2654,7 @@ String otaPage(const char *msg = nullptr) {
     "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"UTF-8\">"
     "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">"
     "<title>" + attrEsc(cfgSsid) + " :: OTA Update</title><style>" + css + "</style></head><body>"
-    "<div class=\"top\"><h1>&#11014;&#65039; OTA Update</h1><p>Portal Evil HUEBR &middot; flash new firmware over Wi-Fi</p></div>"
+    "<div class=\"top\"><h1>&#11014;&#65039; OTA Update</h1><p>VEXZORD &middot; flash new firmware over Wi-Fi</p></div>"
     "<div class=\"wrap\">";
   if (msg) body += "<div class=\"msg " + String(Update.hasError() ? "err" : "ok") + "\">" + String(msg) + "</div>";
   body +=
@@ -3351,7 +3444,7 @@ void drawBeaconScreen() {
 
 void startBeaconFlood() {
   WiFi.mode(WIFI_AP);
-  WiFi.softAP("portal-evil");            // bring the AP interface up for injection
+  WiFi.softAP("vexzord");                // bring the AP interface up for injection
   reconChannel = 1;
   esp_wifi_set_channel(reconChannel, WIFI_SECOND_CHAN_NONE);
   beaconSent = 0; lastBeacon = 0;
@@ -4030,10 +4123,10 @@ void bleKbdPrint(const String &s) {
 }
 
 void bleKbdBegin() {
-  BLE.begin("Portal Evil KB");
+  BLE.begin("Vexzord KB");
   BLEServer srv = BLE.createServer();
   BLEHIDDevice hid(srv);
-  hid.manufacturer("Portal Evil");
+  hid.manufacturer("Vexzord");
   hid.pnp(0x02, 0x05AC, 0x820A, 0x0210);
   hid.hidInfo(0x00, 0x01);
   hid.reportMap(BLE_KBD_REPORT_MAP, sizeof(BLE_KBD_REPORT_MAP));
@@ -4620,7 +4713,7 @@ void setup() {
       "STRING notepad\n"
       "ENTER\n"
       "DELAY 900\n"
-      "STRING Hello from Portal Evil HUEBR - WiFi Duck!\n");
+      "STRING Hello from VEXZORD - WiFi Duck!\n");
   }
   M5.Display.setRotation(screenRot);
   ledInit();          // no-op unless LED_PIN is set to a real GPIO

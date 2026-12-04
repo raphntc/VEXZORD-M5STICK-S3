@@ -1,7 +1,7 @@
 // Auto-generated captive-portal templates.
 // Source: bigbrodude6119/flipper-zero-evil-portal (/portals), self-contained
 // single-file login pages; the only change is the form action -> /post so
-// they feed Portal Evil's existing capture path. Fields are name=email /
+// they feed VEXZORD's existing capture path. Fields are name=email /
 // name=password. For authorized testing only.
 #pragma once
 
