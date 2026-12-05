@@ -406,8 +406,6 @@ Runtime settings (beep, speaker volume, brightness, screen flip, portal SSID, lo
 ## <a id="credits"></a>🙌 Credits
 
 - [raphntc](https://github.com/raphntc) — author and developer
-- Original Evil Portal concept by [n0xa](https://github.com/n0xa/)
-- Portal templates adapted from [bigbrodude6119/flipper-zero-evil-portal](https://github.com/bigbrodude6119/flipper-zero-evil-portal)
 
 ---
 
