@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="logo.png" alt="VEXZORD logo" width="640">
+<img src="logo.jpg" alt="VEXZORD logo" width="640">
 
 # VEXZORD — M5StickS3 Edition
 
