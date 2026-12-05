@@ -117,7 +117,7 @@ Built on the **M5Unified** driver stack. The main menu lets you pick which tool 
 ### 🐤 WiFi Duck (BadUSB)
 - **USB keyboard injection** — the ESP32-S3's native USB-OTG enumerates as a real HID keyboard; DuckyScript payloads are typed into the host, triggered over Wi-Fi.
 - **BLE Duck** — advertise as a Bluetooth keyboard instead; once a target pairs, payloads are injected wirelessly — no USB cable needed.
-- **Built-in payload library** — categorized catalog (Windows / macOS / Linux / Text / Awareness / Examples) of benign, classroom-style demos.
+- **Built-in payload library** — 44 payloads across 11 categories (Recon, Exfil, Access, Network, Windows, macOS, Linux, Text, Awareness, Funny, Examples). Includes Discord webhook exfil (sysinfo, WiFi passwords, clipboard, Chrome credentials, network info, installed apps, port scan) and multi-OS reverse shells.
 - **DuckyScript 3.0-lite** — `DEFINE`, `VAR`, randomized `DELAY`, `STRING`, `STRINGLN`, `DEFAULTDELAY`, `REPEAT`, modifiers and combos.
 - **Import / Export** — download every saved payload as a `.duck` bundle and restore later.
 - **On-device arming** — **BtnB** cycles the armed payload (shown on LCD), **BtnA** fires it, **hold BtnB** to exit.
@@ -270,7 +270,7 @@ Navigate with **BtnB** (move) and **BtnA** (select). **Hold BtnB ~1 s** to go ba
 1. Install the **Arduino IDE** and add ESP32 board support
    (Boards Manager URL: `https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json`).
 2. **Tools → Manage Libraries** → install **`M5Unified`** (accept the `M5GFX` dependency).
-3. Open [`portal-evil-sticks3/portal-evil-sticks3.ino`](portal-evil-sticks3/portal-evil-sticks3.ino).
+3. Open [`vexzord/vexzord.ino`](vexzord/vexzord.ino).
 4. Select the board **M5StickS3** (install M5Stack's board package if prompted). If your core does not list it yet, select **ESP32S3 Dev Module** and set: *Flash Size* 8 MB, *PSRAM* OPI, *USB CDC On Boot* Enabled, *USB Mode* Hardware CDC and JTAG, *Partition Scheme* 8M.
 5. Click **Upload**.
 
@@ -288,8 +288,8 @@ The build writes to the **`firmware/`** folder:
 
 | File | Flash offset | Use |
 | --- | --- | --- |
-| `portal-evil-sticks3-merged.bin` | **`0x0`** | Upload this to M5Burner (full image) |
-| `portal-evil-sticks3-app.bin` | `0x10000` | App only |
+| `vexzord-merged.bin` | **`0x0`** | Upload this to M5Burner (full image) |
+| `vexzord-app.bin` | `0x10000` | App only |
 
 ---
 
@@ -347,7 +347,7 @@ Everything on a single line is pressed together and released at once. The keyboa
 ## <a id="config"></a>⚙️ Configuration
 
 Portal text/branding are `#define` values near the top of
-[`portal-evil-sticks3.ino`](portal-evil-sticks3/portal-evil-sticks3.ino): `SSID_NAME`, `SUBTITLE`, `POST_TITLE`, `POST_BODY`, `ADMIN_USER_DEF`, `ADMIN_PASS_DEF`, `MAX_CAPTURES`, `LED_PIN`, and the WiFi Duck AP defaults `DUCK_SSID_DEF` / `DUCK_PASS_DEF`.
+[`vexzord.ino`](vexzord/vexzord.ino): `SSID_NAME`, `SUBTITLE`, `POST_TITLE`, `POST_BODY`, `ADMIN_USER_DEF`, `ADMIN_PASS_DEF`, `MAX_CAPTURES`, `LED_PIN`, and the WiFi Duck AP defaults `DUCK_SSID_DEF` / `DUCK_PASS_DEF`.
 
 Runtime settings (beep, speaker volume, brightness, screen flip, portal SSID, login, auto-refresh, WiFi Duck SSID/password/auto-exec, webhook, portal template) are changed live from the on-device menu or the `/settings` page, and persisted to flash (NVS).
 

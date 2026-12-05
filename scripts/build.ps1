@@ -1,8 +1,8 @@
 <#
-  Build the Portal Evil HUEBR firmware (.bin) for the M5StickS3 (Windows).
+  Build the VEXZORD firmware (.bin) for the M5StickS3 (Windows).
 
   Usage:  powershell -ExecutionPolicy Bypass -File scripts\build.ps1
-  Output: firmware\portal-evil-sticks3-merged.bin  (flash at 0x0 in M5Burner)
+  Output: firmware\vexzord-merged.bin  (flash at 0x0 in M5Burner)
 
   Requires arduino-cli on PATH: https://arduino.github.io/arduino-cli/latest/installation/
   The ESP32 core and the M5Unified/M5GFX libraries are installed automatically if missing.
@@ -22,8 +22,8 @@
 $ErrorActionPreference = "Stop"
 
 $Fqbn      = "esp32:esp32:esp32s3:PSRAM=opi,FlashSize=8M,PartitionScheme=default_8MB,CDCOnBoot=cdc,USBMode=default"
-$SketchDir = "portal-evil-sticks3"
-$Sketch    = "$SketchDir/portal-evil-sticks3.ino"
+$SketchDir = "vexzord"
+$Sketch    = "$SketchDir/vexzord.ino"
 $Esp32Url  = "https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json"
 $OutDir    = "firmware"
 
@@ -55,10 +55,10 @@ arduino-cli compile --fqbn $Fqbn --warnings all `
 
 $BuildDir = "$SketchDir/build/esp32.esp32.esp32s3"
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
-Copy-Item "$BuildDir/portal-evil-sticks3.ino.merged.bin" "$OutDir/portal-evil-sticks3-merged.bin" -Force
-Copy-Item "$BuildDir/portal-evil-sticks3.ino.bin"        "$OutDir/portal-evil-sticks3-app.bin"    -Force
+Copy-Item "$BuildDir/vexzord.ino.merged.bin" "$OutDir/vexzord-merged.bin" -Force
+Copy-Item "$BuildDir/vexzord.ino.bin"        "$OutDir/vexzord-app.bin"    -Force
 
 Write-Host ""
 Write-Host "==> Done! Flash this file in M5Burner (write at 0x0):" -ForegroundColor Green
-Write-Host "    $OutDir\portal-evil-sticks3-merged.bin"
-Write-Host "    (or the app-only image for offset 0x10000: $OutDir\portal-evil-sticks3-app.bin)"
+Write-Host "    $OutDir\vexzord-merged.bin"
+Write-Host "    (or the app-only image for offset 0x10000: $OutDir\vexzord-app.bin)"

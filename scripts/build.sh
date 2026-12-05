@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 #
-# Build the Portal Evil HUEBR firmware (.bin) for the M5StickS3.
+# Build the VEXZORD firmware (.bin) for the M5StickS3.
 #
 # Usage:  ./scripts/build.sh
-# Output: firmware/portal-evil-sticks3-merged.bin  (flash at 0x0 in M5Burner)
+# Output: firmware/vexzord-merged.bin  (flash at 0x0 in M5Burner)
 #
 # Requires arduino-cli on PATH:  https://arduino.github.io/arduino-cli/latest/installation/
 # The ESP32 core and the M5Unified/M5GFX libraries are installed automatically if missing.
@@ -21,8 +21,8 @@
 set -euo pipefail
 
 FQBN="esp32:esp32:esp32s3:PSRAM=opi,FlashSize=8M,PartitionScheme=default_8MB,CDCOnBoot=cdc,USBMode=default"
-SKETCH_DIR="portal-evil-sticks3"
-SKETCH="$SKETCH_DIR/portal-evil-sticks3.ino"
+SKETCH_DIR="vexzord"
+SKETCH="$SKETCH_DIR/vexzord.ino"
 ESP32_URL="https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json"
 OUT_DIR="firmware"
 
@@ -56,10 +56,10 @@ arduino-cli compile --fqbn "$FQBN" --warnings all \
 
 BUILD_DIR="$SKETCH_DIR/build/esp32.esp32.esp32s3"
 mkdir -p "$OUT_DIR"
-cp "$BUILD_DIR/portal-evil-sticks3.ino.merged.bin" "$OUT_DIR/portal-evil-sticks3-merged.bin"
-cp "$BUILD_DIR/portal-evil-sticks3.ino.bin"        "$OUT_DIR/portal-evil-sticks3-app.bin"
+cp "$BUILD_DIR/vexzord.ino.merged.bin" "$OUT_DIR/vexzord-merged.bin"
+cp "$BUILD_DIR/vexzord.ino.bin"        "$OUT_DIR/vexzord-app.bin"
 
 echo ""
 echo "==> Done! Flash this file in M5Burner (write at 0x0):"
-echo "    $OUT_DIR/portal-evil-sticks3-merged.bin"
-echo "    (or the app-only image for offset 0x10000: $OUT_DIR/portal-evil-sticks3-app.bin)"
+echo "    $OUT_DIR/vexzord-merged.bin"
+echo "    (or the app-only image for offset 0x10000: $OUT_DIR/vexzord-app.bin)"

@@ -1,6 +1,6 @@
 @echo off
 REM ============================================================
-REM  Portal Evil HUEBR - one-click firmware build (Windows)
+REM  VEXZORD - one-click firmware build (Windows)
 REM  Double-click this file to compile the .bin for the
 REM  M5StickS3. Output goes to the  firmware\  folder.
 REM  Requires arduino-cli on PATH (see README).

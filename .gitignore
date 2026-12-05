@@ -3,7 +3,7 @@ firmware/
 
 # Arduino CLI / IDE build artifacts
 build/
-portal-evil-sticks3/build/
+vexzord/build/
 *.bin
 *.elf
 *.map
