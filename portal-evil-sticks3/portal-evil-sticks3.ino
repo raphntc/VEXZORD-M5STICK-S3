@@ -763,45 +763,122 @@ String header(String t) {
  
 String creds() {
   String css =
-    ":root{--bg:#0d0708;--card:#1a1012;--line:#3a1c1e;--txt:#e9e2e2;--mut:#b09a9a;--accent:#c01818;--danger:#e5484d;--ok:#30a36c}"
-    "*{box-sizing:border-box}"
-    "body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;line-height:1.5}"
-    ".top{background:linear-gradient(90deg,#1a0304,#3a0607 30%,#b11212 70%,#3a0607);padding:18px 20px;position:relative;border-bottom:3px solid #6e0a0a}"
-    ".top::after{content:'';position:absolute;left:0;right:0;top:100%;height:16px;z-index:5;background:radial-gradient(10px 15px at 14px 0,#9e0f0f 58%,transparent 60%) repeat-x;background-size:46px 16px}"
-    ".top h1{margin:0;font-size:22px;letter-spacing:3px;font-weight:900}.top p{margin:3px 0 0;color:#f0c9c9;font-size:12px}"
-    ".wrap{max-width:960px;margin:0 auto;padding:16px}"
-    ".grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 14px}@media(max-width:700px){.grid{grid-template-columns:1fr}}"
-    ".card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}"
-    ".card h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:#ff8a8a;border-bottom:1px solid var(--line);padding:0 0 8px}"
-    ".row{display:flex;justify-content:space-between;padding:4px 0;font-size:13px}"
-    ".row .l{color:var(--mut)}.row .r{font-weight:600}"
-    ".on{color:var(--ok)}.off{color:#ff6b6b}"
-    ".warn{color:#ffa94d}"
-    ".stats{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 14px}"
-    ".tile{flex:1;min-width:90px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-align:center}"
-    ".tile .k{color:var(--mut);font-size:10px;text-transform:uppercase;letter-spacing:.5px}"
-    ".tile .v{font-size:22px;font-weight:700;margin-top:2px}"
-    ".tile .v.accent{color:#ff8a8a}"
-    ".bar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px}"
-    ".btn{display:inline-block;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--txt);text-decoration:none;font-size:13px;cursor:pointer}"
-    ".btn:hover{border-color:var(--accent)}"
-    ".btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}"
-    ".btn.danger{border-color:var(--danger);color:#ff9a9d}.btn.danger:hover{background:var(--danger);color:#fff}"
-    ".btn.sm{padding:5px 10px;font-size:11px}"
-    "table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}"
-    "thead th{background:#10131a;color:var(--mut);text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px;padding:8px 10px;border-bottom:1px solid var(--line)}"
-    "tbody td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top;word-break:break-word;font-size:13px}"
+    ":root{--bg:#080304;--card:#110a0b;--line:#3a1c1e;--txt:#ddd5d5;--mut:#8a7070;--blood:#960a0c;--eye:#ff2420;--bone:#d4c5a9;--ok:#30a36c}"
+
+    "@keyframes drip{0%{height:0;opacity:.9}60%{height:28px;opacity:.8}100%{height:35px;opacity:0}}"
+    "@keyframes pulse{0%,100%{opacity:1;text-shadow:0 0 8px #ff2420}50%{opacity:.6;text-shadow:0 0 2px #ff2420}}"
+    "@keyframes heartbeat{0%,100%{transform:scale(1)}15%{transform:scale(1.08)}30%{transform:scale(1)}45%{transform:scale(1.12)}70%{transform:scale(1)}}"
+    "@keyframes flicker{0%,100%{opacity:1}92%{opacity:1}93%{opacity:.15}94%{opacity:.9}95%{opacity:.2}96%{opacity:1}}"
+    "@keyframes glitch{0%{text-shadow:2px 0 #ff2420,-2px 0 #3a0607}25%{text-shadow:-1px -1px #ff2420,1px 1px #460808}50%{text-shadow:1px 1px #ff2420,-1px 0 #3a0607}100%{text-shadow:0 0 10px #ff2420,0 0 30px rgba(150,10,12,.6)}}"
+    "@keyframes bloodFill{0%{width:0}100%{width:100%}}"
+    "@keyframes fadeUp{0%{opacity:0;transform:translateY(12px)}100%{opacity:1;transform:translateY(0)}}"
+    "@keyframes scanline{0%{top:-100%}100%{top:200%}}"
+
+    "*{box-sizing:border-box;margin:0;padding:0}"
+    "body{background:var(--bg);color:var(--txt);font-family:'Courier New',Consolas,monospace;line-height:1.5;min-height:100vh;"
+    "background-image:radial-gradient(ellipse at 50% 0%,rgba(150,10,12,.1) 0%,transparent 50%),radial-gradient(ellipse at 50% 100%,rgba(80,5,8,.08) 0%,transparent 50%)}"
+
+    ".top{background:linear-gradient(180deg,#0d0203 0%,#1a0304 20%,#3a0607 50%,#6e0a0a 80%,#960a0c 100%);"
+    "padding:30px 20px 22px;position:relative;text-align:center;border-bottom:4px solid #960a0c;overflow:visible}"
+    ".top::after{content:'';position:absolute;left:0;right:0;top:100%;height:22px;z-index:5;"
+    "background:radial-gradient(8px 20px at 10px 0,#9e0f0f 58%,transparent 60%) repeat-x;background-size:38px 22px;"
+    "filter:drop-shadow(0 4px 8px rgba(150,10,12,.7))}"
+    ".top::before{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;"
+    "background:linear-gradient(90deg,transparent,#ff2420,transparent);box-shadow:0 0 12px #ff2420,0 0 25px rgba(255,36,32,.3)}"
+    ".top h1{font-size:36px;letter-spacing:10px;font-weight:900;text-transform:uppercase;"
+    "animation:glitch 3s infinite;color:#ff2420;"
+    "text-shadow:0 0 10px #ff2420,0 0 30px rgba(150,10,12,.8),0 0 60px rgba(150,10,12,.4),0 2px 0 #3a0607;margin:0}"
+    ".skull{font-size:30px;margin-bottom:6px;animation:heartbeat 2s infinite;display:inline-block}"
+    ".top p{margin:8px 0 0;color:#6a4040;font-size:10px;letter-spacing:4px;text-transform:uppercase}"
+
+    ".drips{position:absolute;left:0;right:0;top:100%;height:60px;z-index:4;pointer-events:none}"
+    ".drip{position:absolute;top:20px;width:3px;background:linear-gradient(180deg,#b11212,#6e0a0a 60%,#3a0607);border-radius:0 0 50% 50%;animation:drip 4s ease-in infinite}"
+    ".drip:nth-child(1){left:7%;animation-delay:0s;animation-duration:3.5s}"
+    ".drip:nth-child(2){left:18%;animation-delay:1.4s;animation-duration:4.2s}"
+    ".drip:nth-child(3){left:35%;animation-delay:.5s;animation-duration:3.8s}"
+    ".drip:nth-child(4){left:48%;animation-delay:2.2s;animation-duration:4.6s}"
+    ".drip:nth-child(5){left:62%;animation-delay:.8s;animation-duration:3.3s}"
+    ".drip:nth-child(6){left:75%;animation-delay:1.9s;animation-duration:5s}"
+    ".drip:nth-child(7){left:88%;animation-delay:2.6s;animation-duration:3.7s}"
+    ".drip:nth-child(8){left:53%;animation-delay:1.1s;animation-duration:4.9s}"
+
+    ".wrap{max-width:960px;margin:0 auto;padding:34px 16px 16px}"
+    ".grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:0 0 16px}@media(max-width:700px){.grid{grid-template-columns:1fr}}"
+
+    ".stats{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 20px}"
+    ".tile{flex:1;min-width:85px;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--blood);"
+    "border-radius:2px 10px 10px 2px;padding:12px 14px;text-align:center;position:relative;"
+    "animation:fadeUp .6s ease-out both;box-shadow:inset 0 0 20px rgba(0,0,0,.3)}"
+    ".tile:nth-child(1){animation-delay:.05s}.tile:nth-child(2){animation-delay:.1s}"
+    ".tile:nth-child(3){animation-delay:.15s}.tile:nth-child(4){animation-delay:.2s}"
+    ".tile:nth-child(5){animation-delay:.25s}.tile:nth-child(6){animation-delay:.3s}"
+    ".tile .k{color:var(--mut);font-size:9px;text-transform:uppercase;letter-spacing:2px;font-weight:700}"
+    ".tile .v{font-size:22px;font-weight:700;margin-top:2px;color:var(--txt)}"
+    ".tile .v.accent{color:#ff2420;text-shadow:0 0 8px rgba(255,36,32,.5);animation:pulse 2s infinite}"
+
+    ".card{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--blood);"
+    "border-radius:2px 12px 12px 2px;padding:16px 18px;position:relative;"
+    "box-shadow:inset 0 0 30px rgba(0,0,0,.4),0 2px 12px rgba(0,0,0,.5);"
+    "animation:fadeUp .5s ease-out both;transition:border-color .3s,box-shadow .3s}"
+    ".card:hover{border-color:var(--eye);box-shadow:inset 0 0 30px rgba(0,0,0,.4),0 0 18px rgba(150,10,12,.35)}"
+    ".card::before{content:'';position:absolute;top:0;left:3px;right:0;height:1px;background:linear-gradient(90deg,var(--blood),transparent 70%)}"
+    ".card::after{content:'';position:absolute;top:0;right:12px;width:2px;height:0;background:linear-gradient(180deg,#b11212,transparent);"
+    "border-radius:0 0 50% 50%;animation:drip 6s ease-in infinite;animation-delay:1s}"
+    ".card h2{margin:0 0 12px;font-size:12px;text-transform:uppercase;letter-spacing:2.5px;"
+    "color:#ff8a8a;border-bottom:1px solid var(--line);padding:0 0 8px;"
+    "text-shadow:0 0 8px rgba(255,36,32,.3)}"
+    ".row{display:flex;justify-content:space-between;padding:5px 0;font-size:12px;border-bottom:1px solid rgba(58,28,30,.25)}"
+    ".row:last-child{border-bottom:none}"
+    ".row .l{color:var(--mut);letter-spacing:.3px}.row .r{font-weight:700;letter-spacing:.5px}"
+    ".on{color:#30a36c;text-shadow:0 0 6px rgba(48,163,108,.4);animation:pulse 2.5s infinite}"
+    ".off{color:#ff6b6b;text-shadow:0 0 4px rgba(255,107,107,.2)}"
+    ".warn{color:#ffa94d;animation:flicker 4s infinite}"
+
+    ".bsep{height:3px;margin:16px 0;background:linear-gradient(90deg,transparent,var(--blood) 15%,var(--eye) 50%,var(--blood) 85%,transparent);"
+    "border-radius:2px;box-shadow:0 0 10px rgba(150,10,12,.5);opacity:.5}"
+
+    ".bar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 20px}"
+    ".btn{display:inline-block;padding:8px 14px;border-radius:4px;border:1px solid var(--line);"
+    "background:var(--card);color:var(--txt);text-decoration:none;font-size:11px;font-family:inherit;"
+    "cursor:pointer;letter-spacing:.8px;text-transform:uppercase;transition:all .2s}"
+    ".btn:hover{border-color:var(--eye);box-shadow:0 0 12px rgba(150,10,12,.4);color:#ff8a8a}"
+    ".btn.primary{background:linear-gradient(135deg,#4a0606,#960a0c);border-color:#b11212;color:#fff;"
+    "text-shadow:0 0 4px rgba(255,36,32,.5)}"
+    ".btn.primary:hover{background:linear-gradient(135deg,#6e0a0a,#b11212);box-shadow:0 0 18px rgba(150,10,12,.6)}"
+    ".btn.danger{border-color:var(--blood);color:#ff6b6b;background:rgba(150,10,12,.08)}"
+    ".btn.danger:hover{background:var(--blood);color:#fff;box-shadow:0 0 18px rgba(255,36,32,.5)}"
+    ".btn.sm{padding:5px 10px;font-size:10px}"
+
+    "table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);"
+    "border-radius:6px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.4)}"
+    "thead th{background:#0a0304;color:#ff8a8a;text-align:left;font-size:10px;text-transform:uppercase;"
+    "letter-spacing:1.5px;padding:10px 12px;border-bottom:2px solid var(--blood)}"
+    "tbody td{padding:9px 12px;border-bottom:1px solid rgba(58,28,30,.3);vertical-align:top;word-break:break-word;font-size:12px}"
     "tbody tr:last-child td{border-bottom:none}"
-    "tbody tr:nth-child(even){background:rgba(255,255,255,.02)}"
+    "tbody tr:nth-child(even){background:rgba(150,10,12,.03)}"
+    "tbody tr:hover{background:rgba(150,10,12,.08)}"
     ".idx{color:var(--mut);width:36px}"
-    ".pass code{background:#0c0f14;border:1px solid var(--line);border-radius:6px;padding:2px 6px;color:#7ee2b8;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}"
+    ".pass code{background:#0a0304;border:1px solid #3a1c1e;border-radius:3px;padding:2px 6px;"
+    "color:#7ee2b8;font-family:inherit;font-size:11px;text-shadow:0 0 4px rgba(126,226,184,.2)}"
     ".time{color:var(--mut);white-space:nowrap}"
-    ".empty{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:30px 20px;text-align:center;color:var(--mut);font-size:13px}"
-    ".note{color:var(--mut);font-size:11px;margin:10px 0 20px;text-align:center}"
-    ".filter{width:100%;padding:8px 12px;margin:0 0 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-size:13px}"
-    "#nlog{max-height:200px;overflow-y:auto;font-family:monospace;font-size:11px;background:#0c0f14;border:1px solid var(--line);border-radius:8px;padding:8px;margin:6px 0 0;color:var(--mut)}"
-    ".ntbl{width:100%;font-size:12px;border-collapse:collapse}"
-    ".ntbl td{padding:3px 6px;border-bottom:1px solid var(--line)}";
+    ".empty{background:var(--card);border:1px dashed var(--line);border-radius:6px;padding:30px 20px;"
+    "text-align:center;color:var(--mut);font-size:12px;letter-spacing:.5px}"
+    ".note{color:var(--mut);font-size:10px;margin:10px 0 20px;text-align:center;letter-spacing:.5px}"
+    ".filter{width:100%;padding:8px 12px;margin:0 0 10px;border-radius:4px;border:1px solid var(--line);"
+    "background:#0a0304;color:var(--txt);font-size:12px;font-family:inherit}"
+    ".filter:focus{outline:none;border-color:var(--blood);box-shadow:0 0 10px rgba(150,10,12,.4)}"
+
+    "#nlog{max-height:200px;overflow-y:auto;font-family:inherit;font-size:11px;background:#0a0304;"
+    "border:1px solid var(--line);border-radius:4px;padding:8px;margin:6px 0 0;color:var(--mut)}"
+    ".ntbl{width:100%;font-size:11px;border-collapse:collapse}"
+    ".ntbl td{padding:3px 6px;border-bottom:1px solid rgba(58,28,30,.3)}"
+
+    ".blood-pool{height:4px;margin:24px 0 8px;background:linear-gradient(90deg,transparent 5%,#4a0606 15%,#960a0c 50%,#4a0606 85%,transparent 95%);"
+    "border-radius:50%;box-shadow:0 0 12px rgba(150,10,12,.5);animation:bloodFill 2s ease-out}"
+    ".footer{text-align:center;padding:8px 0 16px;color:#3a1c1e;font-size:9px;letter-spacing:3px;text-transform:uppercase}"
+
+    "::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:var(--bg)}"
+    "::-webkit-scrollbar-thumb{background:#3a1c1e;border-radius:3px}::-webkit-scrollbar-thumb:hover{background:var(--blood)}";
 
   int clients = WiFi.softAPgetStationNum();
   int bat = getBatteryPct();
@@ -811,7 +888,7 @@ String creds() {
 
   String capBody;
   if (storedCount == 0) {
-    capBody = "<div class=\"empty\">No credentials captured yet.</div>";
+    capBody = "<div class=\"empty\">&#128128; No souls captured yet. Deploy your portal.</div>";
   } else {
     String rows;
     for (int i = 0; i < storedCount; i++) {
@@ -821,9 +898,9 @@ String creds() {
               "<td class=\"pass\"><code>" + attrEsc(c.pass) + "</code></td>"
               "<td class=\"time\">" + fmtUptime(c.ts) + "</td></tr>";
     }
-    capBody = "<input id=\"f\" class=\"filter\" placeholder=\"Filter captures...\" oninput=\"flt()\">"
-              "<table id=\"t\"><thead><tr><th class=\"idx\">#</th><th>Email</th><th>Password</th>"
-              "<th class=\"time\">Time</th></tr></thead><tbody>" + rows + "</tbody></table>"
+    capBody = "<input id=\"f\" class=\"filter\" placeholder=\"&#128269; Filter captured souls...\" oninput=\"flt()\">"
+              "<table id=\"t\"><thead><tr><th class=\"idx\">#</th><th>Identity</th><th>Secret</th>"
+              "<th class=\"time\">Captured</th></tr></thead><tbody>" + rows + "</tbody></table>"
               "<script>function flt(){var q=document.getElementById('f').value.toLowerCase();"
               "document.querySelectorAll('#t tbody tr').forEach(function(x){"
               "x.style.display=x.innerText.toLowerCase().indexOf(q)<0?'none':'';});}</script>";
@@ -836,83 +913,86 @@ String creds() {
     "<!DOCTYPE html><html lang=\"en\"><head>"
     "<meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1.0\">"
     + refreshMeta +
-    "<title>VEXZORD Dashboard</title><style>" + css + "</style></head><body>"
+    "<title>VEXZORD</title><style>" + css + "</style></head><body>"
 
-    "<div class=\"top\"><h1>VEXZORD</h1>"
-    "<p>M5StickS3 &middot; Multi-tool offensive security firmware</p></div>"
+    "<div class=\"top\">"
+    "<div class=\"skull\">&#128128;</div>"
+    "<h1>VEXZORD</h1>"
+    "<p>&#9760; offensive security multi-tool &#9760;</p>"
+    "<div class=\"drips\">"
+    "<div class=\"drip\"></div><div class=\"drip\"></div><div class=\"drip\"></div><div class=\"drip\"></div>"
+    "<div class=\"drip\"></div><div class=\"drip\"></div><div class=\"drip\"></div><div class=\"drip\"></div>"
+    "</div>"
+    "</div>"
     "<div class=\"wrap\">"
 
-    // --- Top stats row ---
     "<div class=\"stats\">"
-    "<div class=\"tile\"><div class=\"k\">Captures</div><div class=\"v accent\">" + String(capcount) + "</div></div>"
-    "<div class=\"tile\"><div class=\"k\">Stored</div><div class=\"v\">" + String(storedCount) + "</div></div>"
-    "<div class=\"tile\"><div class=\"k\">Clients</div><div class=\"v\">" + String(clients) + "</div></div>"
-    "<div class=\"tile\"><div class=\"k\">Battery</div><div class=\"v" + String(bat < 20 ? " off" : "") + "\">" + String(bat) + "%</div></div>"
-    "<div class=\"tile\"><div class=\"k\">Uptime</div><div class=\"v\">" + fmtUptime(millis()) + "</div></div>"
-    "<div class=\"tile\"><div class=\"k\">Heap</div><div class=\"v\">" + String(ESP.getFreeHeap() / 1024) + "K</div></div>"
+    "<div class=\"tile\"><div class=\"k\">&#128128; Souls</div><div class=\"v accent\">" + String(capcount) + "</div></div>"
+    "<div class=\"tile\"><div class=\"k\">&#9876; Stored</div><div class=\"v\">" + String(storedCount) + "</div></div>"
+    "<div class=\"tile\"><div class=\"k\">&#128065; Clients</div><div class=\"v\">" + String(clients) + "</div></div>"
+    "<div class=\"tile\"><div class=\"k\">&#9889; Battery</div><div class=\"v" + String(bat < 20 ? " off" : "") + "\">" + String(bat) + "%</div></div>"
+    "<div class=\"tile\"><div class=\"k\">&#9201; Uptime</div><div class=\"v\">" + fmtUptime(millis()) + "</div></div>"
+    "<div class=\"tile\"><div class=\"k\">&#129504; Heap</div><div class=\"v\">" + String(ESP.getFreeHeap() / 1024) + "K</div></div>"
     "</div>"
 
-    // --- Quick actions ---
+    "<div class=\"bsep\"></div>"
+
     "<div class=\"bar\">"
     "<a class=\"btn primary\" href=\"/admin\">&#8635; Refresh</a>"
-    "<a class=\"btn\" href=\"/settings\">&#9881; Settings</a>"
-    "<a class=\"btn\" href=\"/export.csv\">CSV</a>"
-    "<a class=\"btn\" href=\"/export.json\">JSON</a>"
-    "<a class=\"btn\" href=\"/capture.pcap\">PCAP</a>"
-    "<a class=\"btn\" href=\"/files\">Files</a>"
-    "<a class=\"btn\" href=\"/ota\">OTA</a>"
-    "<a class=\"btn danger\" href=\"/clear\" onclick=\"return confirm('Clear all?')\">Clear</a>"
+    "<a class=\"btn\" href=\"/settings\">&#9881; Config</a>"
+    "<a class=\"btn\" href=\"/export.csv\">&#128190; CSV</a>"
+    "<a class=\"btn\" href=\"/export.json\">&#128190; JSON</a>"
+    "<a class=\"btn\" href=\"/capture.pcap\">&#128190; PCAP</a>"
+    "<a class=\"btn\" href=\"/files\">&#128193; Files</a>"
+    "<a class=\"btn\" href=\"/ota\">&#128268; OTA</a>"
+    "<a class=\"btn danger\" href=\"/clear\" onclick=\"return confirm('&#9760; Purge all captured souls?')\">&#128165; Purge</a>"
     "</div>"
 
-    // --- Module cards grid ---
+    "<div class=\"bsep\"></div>"
+
     "<div class=\"grid\">"
 
-    // Evil Portal card
     "<div class=\"card\">"
     "<h2>&#127866; Evil Portal</h2>"
-    "<div class=\"row\"><span class=\"l\">Status</span><span class=\"r " + String(portalStarted ? "on" : "off") + "\">" + String(portalStarted ? "ACTIVE" : "OFF") + "</span></div>"
-    "<div class=\"row\"><span class=\"l\">SSID</span><span class=\"r\">" + attrEsc(twinActive ? twinSSID : cfgSsid) + "</span></div>"
+    "<div class=\"row\"><span class=\"l\">Status</span><span class=\"r " + String(portalStarted ? "on" : "off") + "\">" + String(portalStarted ? "&#9760; HUNTING" : "DORMANT") + "</span></div>"
+    "<div class=\"row\"><span class=\"l\">Lure SSID</span><span class=\"r\">" + attrEsc(twinActive ? twinSSID : cfgSsid) + "</span></div>"
     + String(twinActive ? "<div class=\"row\"><span class=\"l\">Evil Twin</span><span class=\"r on\">ch" + String((int)twinChannel) + "</span></div>" : "") +
     "<div class=\"row\"><span class=\"l\">Channel</span><span class=\"r\">" + String(WiFi.channel()) + "</span></div>"
     "<div class=\"row\"><span class=\"l\">AP MAC</span><span class=\"r\">" + WiFi.softAPmacAddress() + "</span></div>"
     "<div class=\"row\"><span class=\"l\">Gateway</span><span class=\"r\">" + APIP.toString() + "</span></div>"
-    "<div class=\"row\"><span class=\"l\">Unique emails</span><span class=\"r\">" + String(uniqueEmails()) + "</span></div>"
+    "<div class=\"row\"><span class=\"l\">Unique souls</span><span class=\"r\">" + String(uniqueEmails()) + "</span></div>"
     "<div class=\"row\"><span class=\"l\">Buffer</span><span class=\"r\">" + String(storedCount) + "/" + String(MAX_CAPTURES) + "</span></div>"
     "</div>"
 
-    // WiFi Duck card
     "<div class=\"card\">"
     "<h2>&#128038; WiFi Duck</h2>"
-    "<div class=\"row\"><span class=\"l\">Status</span><span class=\"r " + String(duckUp ? "on" : "off") + "\">" + String(duckUp ? "ACTIVE" : "OFF") + "</span></div>"
-    "<div class=\"row\"><span class=\"l\">Script</span><span class=\"r " + String(duckBusy ? "warn" : "") + "\">" + (duckBusy ? "RUNNING " + String(duckLinesDone) + "/" + String(duckLinesTotal) : "Idle") + "</span></div>"
+    "<div class=\"row\"><span class=\"l\">Status</span><span class=\"r " + String(duckUp ? "on" : "off") + "\">" + String(duckUp ? "&#128165; INJECTING" : "DORMANT") + "</span></div>"
+    "<div class=\"row\"><span class=\"l\">Payload</span><span class=\"r " + String(duckBusy ? "warn" : "") + "\">" + (duckBusy ? "EXECUTING " + String(duckLinesDone) + "/" + String(duckLinesTotal) : "Idle") + "</span></div>"
     "<div class=\"row\"><span class=\"l\">Duck SSID</span><span class=\"r\">" + attrEsc(duckSsid) + "</span></div>"
     "<div class=\"row\"><span class=\"l\">BLE Duck</span><span class=\"r\">" + String(duckBle ? "ON" : "OFF") + "</span></div>"
     "<div class=\"row\"><span class=\"l\">Payloads saved</span><span class=\"r\">" + String(duckSlotCount) + "</span></div>"
     "<div class=\"row\"><span class=\"l\">Auto-exec</span><span class=\"r\">" + String(duckAutorun ? "ON" : "OFF") + "</span></div>"
     "</div>"
 
-    // BLE Spam card
     "<div class=\"card\">"
     "<h2>&#128225; BLE Spam</h2>"
-    "<div class=\"row\"><span class=\"l\">Status</span><span class=\"r " + String(spamActive ? "on" : "off") + "\">" + String(spamActive ? "FLOODING" : "OFF") + "</span></div>"
+    "<div class=\"row\"><span class=\"l\">Status</span><span class=\"r " + String(spamActive ? "on" : "off") + "\">" + String(spamActive ? "&#128165; FLOODING" : "DORMANT") + "</span></div>"
     "<div class=\"row\"><span class=\"l\">Mode</span><span class=\"r\">" + String(SPAM_MODE_NAMES[spamMode]) + "</span></div>"
     "<div class=\"row\"><span class=\"l\">Adverts sent</span><span class=\"r\">" + String(spamCount) + "</span></div>"
     "<div class=\"row\"><span class=\"l\">BLE devices seen</span><span class=\"r\">" + String(bleCount) + "</span></div>"
-    "<p style=\"color:var(--mut);font-size:11px;margin:8px 0 0\">Control via device buttons (Recon &gt; BLE Spam)</p>"
+    "<p style=\"color:var(--mut);font-size:10px;margin:8px 0 0;letter-spacing:.5px\">&#9760; Recon &gt; BLE Spam</p>"
     "</div>"
 
-    // BLE Clone card
     "<div class=\"card\">"
     "<h2>&#128126; BLE GATT Clone</h2>"
-    "<div class=\"row\"><span class=\"l\">Status</span><span class=\"r " + String(cloneAdvertising ? "on" : "off") + "\">" + String(cloneAdvertising ? "CLONING" : "OFF") + "</span></div>"
+    "<div class=\"row\"><span class=\"l\">Status</span><span class=\"r " + String(cloneAdvertising ? "on" : "off") + "\">" + String(cloneAdvertising ? "&#128126; MIMICKING" : "DORMANT") + "</span></div>"
     + String(cloneProfile.valid ?
       "<div class=\"row\"><span class=\"l\">Target</span><span class=\"r\">" + (cloneProfile.name.length() ? attrEsc(cloneProfile.name) : cloneProfile.addr) + "</span></div>"
       "<div class=\"row\"><span class=\"l\">Services</span><span class=\"r\">" + String(cloneProfile.svcCount) + "</span></div>"
       : "<div class=\"row\"><span class=\"l\">Profile</span><span class=\"r off\">None</span></div>") +
-    "<p style=\"color:var(--mut);font-size:11px;margin:8px 0 0\">Control via device buttons (Recon &gt; BLE Clone)</p>"
+    "<p style=\"color:var(--mut);font-size:10px;margin:8px 0 0;letter-spacing:.5px\">&#9760; Recon &gt; BLE Clone</p>"
     "</div>"
 
-    // Network Scanner card
     "<div class=\"card\">"
     "<h2>&#127760; Network Scanner</h2>"
     "<div class=\"row\"><span class=\"l\">STA Uplink</span><span class=\"r " + String(staConnected ? "on" : "off") + "\">" + String(staConnected ? "Connected" : "Disconnected") + "</span></div>"
@@ -920,10 +1000,9 @@ String creds() {
     + String(staConnected ?
       "<div style=\"margin:8px 0 0\"><a class=\"btn sm\" onclick=\"doScan()\" href=\"#\" id=\"sb\">&#128270; Scan network</a></div>"
       "<div id=\"nlog\" style=\"display:none\"></div>"
-      : "<p style=\"color:var(--mut);font-size:11px;margin:8px 0 0\">Enable STA uplink in Settings &gt; Webhook to scan</p>") +
+      : "<p style=\"color:var(--mut);font-size:10px;margin:8px 0 0;letter-spacing:.5px\">Enable STA uplink in Config to scan</p>") +
     "</div>"
 
-    // System card
     "<div class=\"card\">"
     "<h2>&#9881; System</h2>"
     "<div class=\"row\"><span class=\"l\">Board</span><span class=\"r\">M5StickS3</span></div>"
@@ -936,27 +1015,30 @@ String creds() {
     "<div class=\"row\"><span class=\"l\">Volume</span><span class=\"r\">" + String(spkVol) + "%</span></div>"
     "</div>"
 
-    "</div>" // end grid
+    "</div>"
 
-    // --- Captures section ---
+    "<div class=\"bsep\"></div>"
+
     "<div class=\"card\" style=\"margin-top:0\">"
-    "<h2>&#128274; Captured Credentials</h2>"
+    "<h2>&#128128; Captured Souls</h2>"
     + capBody +
-    "<p class=\"note\">Shows newest " + String(MAX_CAPTURES) + " in RAM. Full history on flash &mdash; download via CSV/JSON." +
+    "<p class=\"note\">&#9760; Newest " + String(MAX_CAPTURES) + " souls in RAM. Full history on flash &mdash; download via CSV/JSON." +
     String(autoRefresh > 0 ? " Auto-refresh " + String(autoRefresh) + "s." : "") + "</p>"
     "</div>"
 
-    // --- Network scan JS ---
+    "<div class=\"blood-pool\"></div>"
+    "<div class=\"footer\">&#9760; vexzord &#9760;</div>"
+
     "<script>"
     "function doScan(){"
     "var b=document.getElementById('sb'),l=document.getElementById('nlog');"
     "b.textContent='Scanning...';"
-    "l.style.display='block';l.innerHTML='Sending ARP probes...';"
+    "l.style.display='block';l.innerHTML='&#128165; Sending ARP probes...';"
     "fetch('/api/netscan').then(r=>r.json()).then(d=>{"
     "if(!d.ok){l.innerHTML='Error: '+d.err;b.textContent='Scan network';return;}"
     "var h='<table class=ntbl><tr><td><b>IP</b></td><td><b>MAC</b></td><td><b>Vendor</b></td></tr>';"
     "d.devs.forEach(x=>{h+='<tr><td>'+x.ip+'</td><td>'+x.mac+'</td><td>'+x.vendor+'</td></tr>';});"
-    "h+='</table>';l.innerHTML=d.count+' devices found<br>'+h;"
+    "h+='</table>';l.innerHTML='&#128128; '+d.count+' devices found<br>'+h;"
     "b.textContent='Scan network';"
     "}).catch(e=>{l.innerHTML='Fetch error';b.textContent='Scan network';});"
     "return false;}"
