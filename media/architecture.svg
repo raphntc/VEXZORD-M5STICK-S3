@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" width="720" height="420">
+  <style>
+    text { font-family: 'Segoe UI', system-ui, sans-serif; }
+    .title { font-size: 16px; font-weight: 700; fill: #e0302e; }
+    .subtitle { font-size: 10px; fill: #888; }
+    .boxlabel { font-size: 11px; font-weight: 600; fill: #fff; }
+    .boxsub { font-size: 9px; fill: #bbb; }
+    .arrow { stroke: #666; stroke-width: 1.2; fill: none; marker-end: url(#arrowhead); }
+    .arrow2 { stroke: #8b0000; stroke-width: 1.5; fill: none; marker-end: url(#arrowred); stroke-dasharray: 4,3; }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#666"/>
+    </marker>
+    <marker id="arrowred" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#8b0000"/>
+    </marker>
+    <linearGradient id="cardBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2a1214"/>
+      <stop offset="100%" stop-color="#1a0a0b"/>
+    </linearGradient>
+    <linearGradient id="victimBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1a2a3a"/>
+      <stop offset="100%" stop-color="#0d1a26"/>
+    </linearGradient>
+    <linearGradient id="opBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1a2a1a"/>
+      <stop offset="100%" stop-color="#0d1a0d"/>
+    </linearGradient>
+  </defs>
+  <rect width="720" height="420" rx="8" fill="#0e0607"/>
+  <!-- Title -->
+  <text x="360" y="28" text-anchor="middle" class="title">VEXZORD — System Architecture</text>
+  <text x="360" y="42" text-anchor="middle" class="subtitle">M5StickS3 (ESP32-S3)  ·  Evil Portal + WiFi Duck + Recon</text>
+  <!-- M5StickS3 central box -->
+  <rect x="230" y="60" width="260" height="300" rx="10" fill="url(#cardBg)" stroke="#8b0000" stroke-width="1.5"/>
+  <text x="360" y="82" text-anchor="middle" class="boxlabel" font-size="13">M5StickS3 (ESP32-S3)</text>
+  <line x1="240" y1="90" x2="480" y2="90" stroke="#8b0000" stroke-width="0.5"/>
+  <!-- Internal modules -->
+  <!-- Evil Portal -->
+  <rect x="244" y="98" width="116" height="52" rx="5" fill="#2a0a0b" stroke="#960a0c" stroke-width="0.8"/>
+  <text x="302" y="116" text-anchor="middle" class="boxlabel" font-size="10">🎣 Evil Portal</text>
+  <text x="302" y="128" text-anchor="middle" class="boxsub">Captive Portal</text>
+  <text x="302" y="140" text-anchor="middle" class="boxsub">Evil Twin · WPA Cap</text>
+  <!-- WiFi Duck -->
+  <rect x="370" y="98" width="116" height="52" rx="5" fill="#2a0a0b" stroke="#960a0c" stroke-width="0.8"/>
+  <text x="428" y="116" text-anchor="middle" class="boxlabel" font-size="10">🐤 WiFi Duck</text>
+  <text x="428" y="128" text-anchor="middle" class="boxsub">USB HID + BLE HID</text>
+  <text x="428" y="140" text-anchor="middle" class="boxsub">DuckyScript 3.0</text>
+  <!-- Recon Suite -->
+  <rect x="244" y="158" width="242" height="50" rx="5" fill="#2a0a0b" stroke="#960a0c" stroke-width="0.8"/>
+  <text x="365" y="174" text-anchor="middle" class="boxlabel" font-size="10">🛰️ Recon Suite (14 tools)</text>
+  <text x="365" y="186" text-anchor="middle" class="boxsub">Probe Sniffer · Karma · Beacon Flood · BLE Scan · BLE Spam · Net Scanner · GATT Clone</text>
+  <text x="365" y="197" text-anchor="middle" class="boxsub">Pkt Monitor · Deauth Det · Sta Sniffer · Port Scan · SSDP · DNS Log · Pwnagotchi Det</text>
+  <!-- Web Server -->
+  <rect x="244" y="216" width="116" height="44" rx="5" fill="#1a1a2a" stroke="#4466aa" stroke-width="0.8"/>
+  <text x="302" y="232" text-anchor="middle" class="boxlabel" font-size="10">🌐 Web Server</text>
+  <text x="302" y="246" text-anchor="middle" class="boxsub">/admin /settings /ota</text>
+  <!-- Storage -->
+  <rect x="370" y="216" width="116" height="44" rx="5" fill="#1a1a2a" stroke="#4466aa" stroke-width="0.8"/>
+  <text x="428" y="232" text-anchor="middle" class="boxlabel" font-size="10">💾 Storage</text>
+  <text x="428" y="246" text-anchor="middle" class="boxsub">LittleFS + NVS</text>
+  <!-- LCD + Speaker -->
+  <rect x="244" y="268" width="116" height="36" rx="5" fill="#1a1a2a" stroke="#4466aa" stroke-width="0.8"/>
+  <text x="302" y="284" text-anchor="middle" class="boxlabel" font-size="10">🖥️ LCD 135×240</text>
+  <text x="302" y="296" text-anchor="middle" class="boxsub">Horror UI + Mascot</text>
+  <!-- Radios -->
+  <rect x="370" y="268" width="116" height="36" rx="5" fill="#1a1a2a" stroke="#4466aa" stroke-width="0.8"/>
+  <text x="428" y="284" text-anchor="middle" class="boxlabel" font-size="10">📡 Wi-Fi + BLE</text>
+  <text x="428" y="296" text-anchor="middle" class="boxsub">AP · STA · Promiscuous</text>
+  <!-- MAC Randomizer strip -->
+  <rect x="244" y="312" width="242" height="20" rx="4" fill="#1a1a1a" stroke="#666" stroke-width="0.5"/>
+  <text x="365" y="325" text-anchor="middle" class="boxsub">🎭 MAC Randomizer  ·  ⬆️ OTA Update  ·  📡 Webhook Exfil</text>
+  <!-- Victim (left) -->
+  <rect x="20" y="100" width="170" height="80" rx="8" fill="url(#victimBg)" stroke="#4488cc" stroke-width="1"/>
+  <text x="105" y="122" text-anchor="middle" class="boxlabel">📱 Victim Device</text>
+  <text x="105" y="138" text-anchor="middle" class="boxsub">Joins open Wi-Fi AP</text>
+  <text x="105" y="150" text-anchor="middle" class="boxsub">Captive portal → fake login</text>
+  <text x="105" y="162" text-anchor="middle" class="boxsub">Credentials captured</text>
+  <!-- Operator (left) -->
+  <rect x="20" y="220" width="170" height="70" rx="8" fill="url(#opBg)" stroke="#44aa44" stroke-width="1"/>
+  <text x="105" y="242" text-anchor="middle" class="boxlabel">🛡️ Operator</text>
+  <text x="105" y="258" text-anchor="middle" class="boxsub">Joins AP → /admin dashboard</text>
+  <text x="105" y="270" text-anchor="middle" class="boxsub">Export · Settings · OTA</text>
+  <!-- Target PC (right) -->
+  <rect x="530" y="100" width="170" height="60" rx="8" fill="url(#victimBg)" stroke="#4488cc" stroke-width="1"/>
+  <text x="615" y="122" text-anchor="middle" class="boxlabel">💻 Target PC</text>
+  <text x="615" y="138" text-anchor="middle" class="boxsub">USB HID keyboard injection</text>
+  <text x="615" y="150" text-anchor="middle" class="boxsub">DuckyScript payloads</text>
+  <!-- Webhook / Internet (right) -->
+  <rect x="530" y="220" width="170" height="60" rx="8" fill="#1a1a1a" stroke="#888" stroke-width="1"/>
+  <text x="615" y="242" text-anchor="middle" class="boxlabel">☁️ Webhook</text>
+  <text x="615" y="258" text-anchor="middle" class="boxsub">Discord · Telegram</text>
+  <text x="615" y="270" text-anchor="middle" class="boxsub">STA uplink (AP+STA)</text>
+  <!-- BLE Targets (right bottom) -->
+  <rect x="530" y="310" width="170" height="50" rx="8" fill="url(#victimBg)" stroke="#4488cc" stroke-width="1"/>
+  <text x="615" y="330" text-anchor="middle" class="boxlabel">📲 BLE Targets</text>
+  <text x="615" y="346" text-anchor="middle" class="boxsub">Spam popups · GATT clone</text>
+  <text x="615" y="354" text-anchor="middle" class="boxsub">BLE Duck keystroke injection</text>
+  <!-- Arrows -->
+  <!-- Victim -> Device (Wi-Fi) -->
+  <path d="M 190 140 L 230 140" class="arrow"/>
+  <text x="206" y="136" text-anchor="middle" class="boxsub" font-size="7">Wi-Fi</text>
+  <!-- Operator -> Device -->
+  <path d="M 190 255 L 230 240" class="arrow"/>
+  <text x="206" y="244" text-anchor="middle" class="boxsub" font-size="7">Wi-Fi</text>
+  <!-- Device -> Target PC (USB) -->
+  <path d="M 490 130 L 530 130" class="arrow"/>
+  <text x="510" y="124" text-anchor="middle" class="boxsub" font-size="7">USB</text>
+  <!-- Device -> Webhook (STA) -->
+  <path d="M 490 250 L 530 250" class="arrow2"/>
+  <text x="510" y="244" text-anchor="middle" class="boxsub" font-size="7" fill="#8b0000">STA</text>
+  <!-- Device -> BLE Targets -->
+  <path d="M 490 290 L 530 325" class="arrow"/>
+  <text x="510" y="303" text-anchor="middle" class="boxsub" font-size="7">BLE</text>
+  <!-- Legend -->
+  <rect x="20" y="380" width="680" height="30" rx="4" fill="#1a0a0b" stroke="#333" stroke-width="0.5"/>
+  <line x1="30" y1="395" x2="55" y2="395" stroke="#666" stroke-width="1.2" marker-end="url(#arrowhead)"/>
+  <text x="60" y="399" class="boxsub">Direct link</text>
+  <line x1="130" y1="395" x2="155" y2="395" stroke="#8b0000" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowred)"/>
+  <text x="160" y="399" class="boxsub">Optional uplink</text>
+  <rect x="260" y="390" width="10" height="10" rx="2" fill="#2a0a0b" stroke="#960a0c" stroke-width="0.8"/>
+  <text x="276" y="399" class="boxsub">Attack module</text>
+  <rect x="380" y="390" width="10" height="10" rx="2" fill="#1a1a2a" stroke="#4466aa" stroke-width="0.8"/>
+  <text x="396" y="399" class="boxsub">Infrastructure</text>
+  <rect x="490" y="390" width="10" height="10" rx="2" fill="url(#victimBg)" stroke="#4488cc" stroke-width="0.8"/>
+  <text x="506" y="399" class="boxsub">External target</text>
+</svg>

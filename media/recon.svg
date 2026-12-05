@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 135" width="480" height="270">
+  <defs>
+    <linearGradient id="hdr" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#a8181a"/>
+      <stop offset="100%" stop-color="#44080a"/>
+    </linearGradient>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0e0607"/>
+      <stop offset="100%" stop-color="#040102"/>
+    </linearGradient>
+    <linearGradient id="selGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#a8181a"/>
+      <stop offset="100%" stop-color="#46080a"/>
+    </linearGradient>
+    <filter id="shadow">
+      <feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="#030102" flood-opacity="0.8"/>
+    </filter>
+  </defs>
+  <rect width="240" height="135" fill="url(#bgGrad)"/>
+  <!-- Header -->
+  <rect x="0" y="0" width="240" height="26" fill="url(#hdr)"/>
+  <circle cx="12" cy="12" r="5" fill="#f0ece8"/>
+  <rect x="9" y="16" rx="1" width="6" height="3" fill="#f0ece8"/>
+  <circle cx="10" cy="12" r="1.5" fill="#080304"/>
+  <circle cx="14" cy="12" r="1.5" fill="#080304"/>
+  <circle cx="10" cy="12" r="0.8" fill="#ff2420"/>
+  <circle cx="14" cy="12" r="0.8" fill="#ff2420"/>
+  <text x="24" y="17" fill="white" font-family="monospace" font-weight="bold" font-size="12">RECON</text>
+  <!-- Battery -->
+  <rect x="206" y="6" width="24" height="12" rx="2" fill="none" stroke="white" stroke-width="1"/>
+  <rect x="230" y="9" width="3" height="6" rx="1" fill="white"/>
+  <rect x="208" y="8" width="14" height="8" rx="1" fill="#46a55c"/>
+  <!-- Blood -->
+  <line x1="0" y1="26" x2="240" y2="26" stroke="#480406" stroke-width="1"/>
+  <line x1="0" y1="27" x2="240" y2="27" stroke="#960a0c" stroke-width="1"/>
+  <rect x="1" y="28" width="2" height="50" fill="#960a0c"/>
+  <circle cx="2" cy="78" r="2" fill="#960a0c"/>
+  <rect x="236" y="28" width="2" height="68" fill="#960a0c"/>
+  <circle cx="237" cy="96" r="2" fill="#960a0c"/>
+  <!-- Row 1: Probe Sniffer (SELECTED) -->
+  <rect x="10" y="30" width="220" height="18" rx="3" fill="url(#selGrad)" filter="url(#shadow)"/>
+  <rect x="10" y="30" width="220" height="1" fill="#e03a36" opacity="0.5"/>
+  <text x="22" y="43" fill="white" font-family="monospace" font-size="8">📡</text>
+  <text x="36" y="43" fill="white" font-family="monospace" font-weight="bold" font-size="9">Probe Sniffer</text>
+  <!-- Row 2: Beacon Flood -->
+  <rect x="10" y="50" width="220" height="18" rx="3" fill="#1e0f11" filter="url(#shadow)"/>
+  <rect x="10" y="50" width="220" height="1" fill="#421e20" opacity="0.5"/>
+  <text x="22" y="63" fill="#9c8080" font-family="monospace" font-size="8">📡</text>
+  <text x="36" y="63" fill="#9c8080" font-family="monospace" font-size="9">Beacon Flood</text>
+  <!-- Row 3: Karma -->
+  <rect x="10" y="70" width="220" height="18" rx="3" fill="#1e0f11" filter="url(#shadow)"/>
+  <rect x="10" y="70" width="220" height="1" fill="#421e20" opacity="0.5"/>
+  <text x="22" y="83" fill="#9c8080" font-family="monospace" font-size="8">🔑</text>
+  <text x="36" y="83" fill="#9c8080" font-family="monospace" font-size="9">Karma</text>
+  <!-- Row 4: BLE Scan -->
+  <rect x="10" y="90" width="220" height="18" rx="3" fill="#1e0f11" filter="url(#shadow)"/>
+  <rect x="10" y="90" width="220" height="1" fill="#421e20" opacity="0.5"/>
+  <text x="22" y="103" fill="#9c8080" font-family="monospace" font-size="8">📡</text>
+  <text x="36" y="103" fill="#9c8080" font-family="monospace" font-size="9">BLE Scan</text>
+  <!-- Row 5: BLE Spam -->
+  <rect x="10" y="110" width="220" height="18" rx="3" fill="#1e0f11" filter="url(#shadow)"/>
+  <rect x="10" y="110" width="220" height="1" fill="#421e20" opacity="0.5"/>
+  <text x="22" y="123" fill="#9c8080" font-family="monospace" font-size="8">📡</text>
+  <text x="36" y="123" fill="#9c8080" font-family="monospace" font-size="9">BLE Spam</text>
+  <!-- Scroll indicator -->
+  <text x="232" y="78" text-anchor="middle" fill="#686062" font-family="monospace" font-size="8">▼</text>
+  <!-- Footer hint -->
+  <text x="120" y="133" text-anchor="middle" fill="#686062" font-family="monospace" font-size="7">+10 more ▼  hold B:back</text>
+  <!-- Device frame -->
+  <rect x="0" y="0" width="240" height="135" rx="4" fill="none" stroke="#333" stroke-width="2"/>
+</svg>

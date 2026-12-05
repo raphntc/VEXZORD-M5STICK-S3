@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 135" width="480" height="270">
+  <defs>
+    <linearGradient id="hdr" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#a8181a"/>
+      <stop offset="100%" stop-color="#44080a"/>
+    </linearGradient>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0e0607"/>
+      <stop offset="100%" stop-color="#040102"/>
+    </linearGradient>
+    <filter id="eyeGlow">
+      <feGaussianBlur stdDeviation="1.5" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <!-- Background -->
+  <rect width="240" height="135" fill="url(#bgGrad)"/>
+  <!-- Header bar -->
+  <rect x="0" y="0" width="240" height="26" fill="url(#hdr)"/>
+  <text x="112" y="17" text-anchor="middle" fill="white" font-family="monospace" font-weight="bold" font-size="12">VEXZORD</text>
+  <!-- Status dot -->
+  <circle cx="230" cy="13" r="4" fill="#46a55c"/>
+  <circle cx="230" cy="13" r="2.5" fill="#66dd7c"/>
+  <!-- SSID label -->
+  <text x="8" y="40" fill="#9c8080" font-family="monospace" font-size="7">SSID</text>
+  <text x="8" y="52" fill="white" font-family="monospace" font-weight="bold" font-size="11">Wi-Fi Gratis</text>
+  <!-- Battery -->
+  <rect x="206" y="34" width="24" height="12" rx="2" fill="none" stroke="white" stroke-width="1"/>
+  <rect x="230" y="37" width="3" height="6" rx="1" fill="white"/>
+  <rect x="208" y="36" width="14" height="8" rx="1" fill="#46a55c"/>
+  <text x="213" y="43" fill="white" font-family="monospace" font-size="6">72%</text>
+  <!-- Access info -->
+  <text x="8" y="66" fill="#9c8080" font-family="monospace" font-size="6">JOIN WI-FI, THEN OPEN:</text>
+  <text x="8" y="76" fill="#9c8080" font-family="monospace" font-size="6">Portal</text>
+  <text x="44" y="76" fill="#d2302c" font-family="monospace" font-size="6">http://172.0.0.1/</text>
+  <text x="8" y="86" fill="#9c8080" font-family="monospace" font-size="6">Admin</text>
+  <text x="44" y="86" fill="#d2302c" font-family="monospace" font-size="6">http://172.0.0.1/admin</text>
+  <!-- Victim count card -->
+  <rect x="3" y="96" width="234" height="36" rx="8" fill="#1e0f11"/>
+  <!-- Mini mascot skull (hunting mood) -->
+  <circle cx="30" cy="112" r="8" fill="#e2dedc"/>
+  <rect x="24" y="118" rx="3" width="12" height="6" fill="#e2dedc"/>
+  <ellipse cx="26" cy="111" rx="3" ry="3.5" fill="#080304"/>
+  <ellipse cx="34" cy="111" rx="3" ry="3.5" fill="#080304"/>
+  <ellipse cx="26" cy="112" rx="1.8" ry="2" fill="#ff2420" filter="url(#eyeGlow)"/>
+  <ellipse cx="34" cy="112" rx="1.8" ry="2" fill="#ff2420" filter="url(#eyeGlow)"/>
+  <text x="20" y="131" fill="#9c8080" font-family="monospace" font-size="5">hunting...</text>
+  <!-- Big counter -->
+  <text x="228" y="120" text-anchor="end" fill="#ff4a3a" font-family="monospace" font-weight="bold" font-size="28">3</text>
+  <!-- Blood drips from header -->
+  <line x1="0" y1="26" x2="240" y2="26" stroke="#480406" stroke-width="1"/>
+  <line x1="0" y1="27" x2="240" y2="27" stroke="#960a0c" stroke-width="1"/>
+  <rect x="1" y="28" width="2" height="50" fill="#960a0c"/>
+  <circle cx="2" cy="78" r="2" fill="#960a0c"/>
+  <rect x="4" y="28" width="2" height="22" fill="#960a0c"/>
+  <circle cx="5" cy="50" r="2" fill="#960a0c"/>
+  <rect x="233" y="28" width="2" height="32" fill="#960a0c"/>
+  <circle cx="234" cy="60" r="2" fill="#960a0c"/>
+  <rect x="236" y="28" width="2" height="68" fill="#960a0c"/>
+  <circle cx="237" cy="96" r="2" fill="#960a0c"/>
+  <!-- Device frame -->
+  <rect x="0" y="0" width="240" height="135" rx="4" fill="none" stroke="#333" stroke-width="2"/>
+</svg>

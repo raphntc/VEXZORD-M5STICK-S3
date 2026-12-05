@@ -70,7 +70,9 @@ int previous = -1;          // last count drawn on screen; -1 forces the first r
 // to the rest of their module.
 enum AppState { ST_MENU_MAIN, ST_MENU_PORTAL, ST_MENU_DUCK, ST_MENU_CONFIG, ST_MENU_SCAN, ST_RUNNING, ST_DUCK_RUNNING, ST_SNIFF,
                 ST_MENU_RECON, ST_PROBE, ST_BEACON, ST_KARMA, ST_BLE_SCAN,
-                ST_BLE_SPAM, ST_NET_SCAN, ST_BLE_CLONE_PICK, ST_BLE_CLONE_RUN };
+                ST_BLE_SPAM, ST_NET_SCAN, ST_BLE_CLONE_PICK, ST_BLE_CLONE_RUN,
+                ST_PKT_MON, ST_DEAUTH_DET, ST_STATION_SNIFF, ST_PORT_SCAN,
+                ST_SSDP, ST_DNS_LOG, ST_PWNA_DET };
 enum ScanPurpose { SCAN_TWIN, SCAN_SNIFF };
 enum Mood { MOOD_BORED, MOOD_HUNTING, MOOD_HAPPY, MOOD_THRILLED };
 
@@ -228,6 +230,71 @@ int        cloneTop  = 0;
 int        cloneLogCount = 0;
 bool       cloneAdvertising = false;
 int        bleCount = 0;
+
+// ---- Packet Monitor state ----
+#define PKTMON_HIST 48
+uint16_t   pktHist[PKTMON_HIST];          // rolling packet-count per sample
+int        pktHistIdx = 0;
+volatile uint32_t pktCounter = 0;         // incremented in promiscuous CB
+uint32_t   pktTotal = 0;
+unsigned long pktLastSample = 0;
+
+// ---- Deauth Detector state ----
+volatile uint32_t deauthCounter = 0;
+volatile int8_t   deauthLastRssi = -100;
+uint32_t   deauthTotal = 0;
+bool       deauthAlert = false;
+#define DEAUTH_HIST 48
+uint16_t   deauthHist[DEAUTH_HIST];
+int        deauthHistIdx = 0;
+unsigned long deauthLastSample = 0;
+
+// ---- Station Sniffer state ----
+#define STA_MAX 24
+struct StaEntry { uint8_t sta[6]; uint8_t ap[6]; int8_t rssi; unsigned long seen; };
+StaEntry   staList[STA_MAX];
+int        staCount = 0;
+int        staTop   = 0;
+#define STA_Q 16
+struct StaQPkt { uint8_t sta[6]; uint8_t ap[6]; int8_t rssi; };
+static StaQPkt  staQ[STA_Q];
+static volatile int staHead = 0, staTail = 0;
+
+// ---- Port Scanner state ----
+#define PSCAN_MAX 32
+struct PortResult { uint16_t port; bool open; };
+PortResult pscanResults[PSCAN_MAX];
+int        pscanCount = 0;
+int        pscanTarget = -1;              // index into netDevs[]
+bool       pscanBusy = false;
+int        pscanTop  = 0;
+
+// ---- SSDP Discovery state ----
+#define SSDP_MAX 16
+struct SsdpDev { String location; String server; String usn; uint32_t ip; };
+SsdpDev    ssdpDevs[SSDP_MAX];
+int        ssdpCount = 0;
+bool       ssdpBusy  = false;
+int        ssdpTop   = 0;
+
+// ---- DNS Logger state ----
+#define DNSLOG_MAX 40
+struct DnsEntry { String domain; uint16_t hits; };
+DnsEntry   dnsLog[DNSLOG_MAX];
+int        dnsLogCount = 0;
+bool       dnsLogOn = false;
+int        dnsLogTop = 0;
+
+// ---- Pwnagotchi Detector state ----
+#define PWNA_MAX 10
+struct PwnaEntry { String name; uint8_t bssid[6]; int8_t rssi; unsigned long seen; };
+PwnaEntry  pwnaList[PWNA_MAX];
+int        pwnaCount = 0;
+volatile bool pwnaNewHit = false;
+#define PWNA_Q 8
+struct PwnaQPkt { char name[33]; uint8_t bssid[6]; int8_t rssi; };
+static PwnaQPkt  pwnaQ[PWNA_Q];
+static volatile int pwnaHead = 0, pwnaTail = 0;
 
 // ---- WiFi Duck execution state (non-blocking DuckyScript interpreter) ----
 String   duckScript;                   // the script text currently being run
@@ -1045,6 +1112,410 @@ String creds() {
     "</script>"
 
     "</div></body></html>";
+}
+
+// -------- Full Dashboard (tabbed, replaces creds() on /admin) --------
+
+String dashboardPage() {
+  int clients = WiFi.softAPgetStationNum();
+  int bat = getBatteryPct();
+  size_t fsUsed = LittleFS.usedBytes();
+  size_t fsTot  = LittleFS.totalBytes();
+  int fsPct  = fsTot ? (int)(100UL * fsUsed / fsTot) : 0;
+  String fsStr = fsTot ? String((unsigned long)(fsUsed/1024)) + "/" + String((unsigned long)(fsTot/1024)) + "K" : "n/a";
+
+  String capBody;
+  if (storedCount == 0) {
+    capBody = "<div class=\"empty\">&#128128; No souls captured yet. Deploy your portal.</div>";
+  } else {
+    String rows;
+    for (int i = 0; i < storedCount; i++) {
+      Capture &c = captures[capIdx(i)];
+      rows += "<tr><td class=\"idx\">" + String(storedCount - i) + "</td><td>" + attrEsc(c.email) + "</td><td class=\"pass\"><code>" + attrEsc(c.pass) + "</code></td><td class=\"time\">" + fmtUptime(c.ts) + "</td></tr>";
+    }
+    capBody = "<input id=\"f\" class=\"filter\" placeholder=\"&#128269; Filter captured souls...\" oninput=\"flt()\">"
+              "<table id=\"ct\"><thead><tr><th class=\"idx\">#</th><th>Identity</th><th>Secret</th>"
+              "<th class=\"time\">Captured</th></tr></thead><tbody>" + rows + "</tbody></table>";
+  }
+
+  String css =
+    ":root{--bg:#080304;--card:#110a0b;--line:#3a1c1e;--txt:#ddd5d5;--mut:#8a7070;--blood:#960a0c;--eye:#ff2420;--ok:#30a36c;--danger:#e5484d}"
+    "@keyframes drip{0%{height:0;opacity:.9}60%{height:28px;opacity:.8}100%{height:35px;opacity:0}}"
+    "@keyframes pulse{0%,100%{opacity:1;text-shadow:0 0 8px #ff2420}50%{opacity:.6;text-shadow:0 0 2px #ff2420}}"
+    "@keyframes heartbeat{0%,100%{transform:scale(1)}15%{transform:scale(1.08)}30%{transform:scale(1)}45%{transform:scale(1.12)}70%{transform:scale(1)}}"
+    "@keyframes glitch{0%{text-shadow:2px 0 #ff2420,-2px 0 #3a0607}25%{text-shadow:-1px -1px #ff2420,1px 1px #460808}50%{text-shadow:1px 1px #ff2420,-1px 0 #3a0607}100%{text-shadow:0 0 10px #ff2420,0 0 30px rgba(150,10,12,.6)}}"
+    "@keyframes fadeUp{0%{opacity:0;transform:translateY(12px)}100%{opacity:1;transform:translateY(0)}}"
+    "@keyframes bloodFill{0%{width:0}100%{width:100%}}"
+    "@keyframes bl{to{opacity:.25}}"
+    "@keyframes flicker{0%,100%{opacity:1}92%{opacity:1}93%{opacity:.15}94%{opacity:.9}95%{opacity:.2}96%{opacity:1}}"
+    "*{box-sizing:border-box;margin:0;padding:0}"
+    "body{background:var(--bg);color:var(--txt);font-family:'Courier New',Consolas,monospace;line-height:1.5;min-height:100vh;"
+    "background-image:radial-gradient(ellipse at 50% 0%,rgba(150,10,12,.1) 0%,transparent 50%)}"
+    ".top{background:linear-gradient(180deg,#0d0203,#1a0304 20%,#3a0607 50%,#6e0a0a 80%,#960a0c);padding:24px 20px 18px;"
+    "text-align:center;border-bottom:4px solid #960a0c;position:relative;overflow:visible}"
+    ".top::after{content:'';position:absolute;left:0;right:0;top:100%;height:22px;z-index:5;"
+    "background:radial-gradient(8px 20px at 10px 0,#9e0f0f 58%,transparent 60%) repeat-x;background-size:38px 22px;"
+    "filter:drop-shadow(0 4px 8px rgba(150,10,12,.7))}"
+    ".top::before{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;"
+    "background:linear-gradient(90deg,transparent,#ff2420,transparent);box-shadow:0 0 12px #ff2420}"
+    ".top h1{font-size:30px;letter-spacing:10px;font-weight:900;text-transform:uppercase;"
+    "animation:glitch 3s infinite;color:#ff2420;"
+    "text-shadow:0 0 10px #ff2420,0 0 30px rgba(150,10,12,.8),0 2px 0 #3a0607;margin:0}"
+    ".skull{font-size:24px;margin-bottom:4px;animation:heartbeat 2s infinite;display:inline-block}"
+    ".top p{margin:6px 0 0;color:#6a4040;font-size:10px;letter-spacing:4px;text-transform:uppercase}"
+    ".drips{position:absolute;left:0;right:0;top:100%;height:60px;z-index:4;pointer-events:none}"
+    ".drip{position:absolute;top:20px;width:3px;background:linear-gradient(180deg,#b11212,#6e0a0a 60%,#3a0607);"
+    "border-radius:0 0 50% 50%;animation:drip 4s ease-in infinite}"
+    ".drip:nth-child(1){left:7%;animation-duration:3.5s}"
+    ".drip:nth-child(2){left:18%;animation-delay:1.4s;animation-duration:4.2s}"
+    ".drip:nth-child(3){left:35%;animation-delay:.5s;animation-duration:3.8s}"
+    ".drip:nth-child(4){left:48%;animation-delay:2.2s}"
+    ".drip:nth-child(5){left:62%;animation-delay:.8s;animation-duration:3.3s}"
+    ".drip:nth-child(6){left:75%;animation-delay:1.9s;animation-duration:5s}"
+    ".drip:nth-child(7){left:88%;animation-delay:2.6s;animation-duration:3.7s}"
+    ".wrap{max-width:960px;margin:0 auto;padding:34px 16px 16px}"
+    ".grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 16px}"
+    "@media(max-width:700px){.grid{grid-template-columns:1fr}}"
+    ".stats{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 20px}"
+    ".tile{flex:1;min-width:85px;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--blood);"
+    "border-radius:2px 10px 10px 2px;padding:10px 12px;text-align:center;animation:fadeUp .6s ease-out both;"
+    "box-shadow:inset 0 0 20px rgba(0,0,0,.3)}"
+    ".tile .k{color:var(--mut);font-size:9px;text-transform:uppercase;letter-spacing:2px;font-weight:700}"
+    ".tile .v{font-size:20px;font-weight:700;margin:2px 0 0;color:var(--txt)}"
+    ".tile .v.accent{color:#ff2420;text-shadow:0 0 8px rgba(255,36,32,.5);animation:pulse 2s infinite}"
+    ".prog{height:4px;background:#1a0a0b;border-radius:2px;margin:6px 0 0;overflow:hidden}"
+    ".prog .fill{height:100%;border-radius:2px;transition:width .5s}"
+    ".fg{background:var(--ok)}.fy{background:#ffa94d}.fr{background:var(--danger)}.fb{background:var(--blood)}"
+    ".tabs input[type=radio]{display:none}"
+    ".tn{display:flex;gap:0;margin:0 0 16px;border-bottom:2px solid var(--line)}"
+    ".tn label{padding:10px 16px;font-size:11px;text-transform:uppercase;letter-spacing:2px;color:var(--mut);"
+    "cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .2s;font-weight:700}"
+    ".tn label:hover{color:var(--txt)}"
+    "#t1:checked~.tn .l1,#t2:checked~.tn .l2,#t3:checked~.tn .l3,#t4:checked~.tn .l4{"
+    "color:#ff2420;border-bottom-color:#ff2420;text-shadow:0 0 8px rgba(255,36,32,.3)}"
+    ".panel{display:none}"
+    "#t1:checked~.pnl .p1,#t2:checked~.pnl .p2,#t3:checked~.pnl .p3,#t4:checked~.pnl .p4{display:block}"
+    ".card{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--blood);"
+    "border-radius:2px 12px 12px 2px;padding:14px 16px;position:relative;"
+    "box-shadow:inset 0 0 30px rgba(0,0,0,.4),0 2px 12px rgba(0,0,0,.5);animation:fadeUp .5s ease-out both;"
+    "transition:border-color .3s,box-shadow .3s}"
+    ".card:hover{border-color:var(--eye);box-shadow:inset 0 0 30px rgba(0,0,0,.4),0 0 18px rgba(150,10,12,.35)}"
+    ".card::before{content:'';position:absolute;top:0;left:3px;right:0;height:1px;"
+    "background:linear-gradient(90deg,var(--blood),transparent 70%)}"
+    ".card h2{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:2.5px;"
+    "color:#ff8a8a;border-bottom:1px solid var(--line);padding:0 0 8px;"
+    "text-shadow:0 0 8px rgba(255,36,32,.3);display:flex;justify-content:space-between;align-items:center}"
+    ".row{display:flex;justify-content:space-between;padding:4px 0;font-size:12px;"
+    "border-bottom:1px solid rgba(58,28,30,.25)}.row:last-child{border-bottom:none}"
+    ".row .l{color:var(--mut)}.row .r{font-weight:700}"
+    ".on{color:#30a36c;text-shadow:0 0 6px rgba(48,163,108,.4)}"
+    ".off{color:#ff6b6b}.warn{color:#ffa94d;animation:flicker 4s infinite}"
+    ".badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:9px;"
+    "text-transform:uppercase;letter-spacing:1px;font-weight:700}"
+    ".b-on{background:rgba(48,163,108,.15);border:1px solid var(--ok);color:#8ff0c4}"
+    ".b-off{background:rgba(90,60,60,.15);border:1px solid var(--line);color:var(--mut)}"
+    ".b-data{background:rgba(255,36,32,.15);border:1px solid var(--eye);color:#ff8a8a;animation:pulse 2s infinite}"
+    ".bsep{height:3px;margin:16px 0;background:linear-gradient(90deg,transparent,var(--blood) 15%,var(--eye) 50%,"
+    "var(--blood) 85%,transparent);border-radius:2px;box-shadow:0 0 10px rgba(150,10,12,.5);opacity:.5}"
+    ".bar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px}"
+    ".btn{display:inline-block;padding:8px 14px;border-radius:4px;border:1px solid var(--line);"
+    "background:var(--card);color:var(--txt);text-decoration:none;font-size:11px;font-family:inherit;"
+    "cursor:pointer;letter-spacing:.8px;text-transform:uppercase;transition:all .2s}"
+    ".btn:hover{border-color:var(--eye);box-shadow:0 0 12px rgba(150,10,12,.4);color:#ff8a8a}"
+    ".btn.primary{background:linear-gradient(135deg,#4a0606,#960a0c);border-color:#b11212;color:#fff;"
+    "text-shadow:0 0 4px rgba(255,36,32,.5)}"
+    ".btn.primary:hover{background:linear-gradient(135deg,#6e0a0a,#b11212);box-shadow:0 0 18px rgba(150,10,12,.6)}"
+    ".btn.danger{border-color:var(--blood);color:#ff6b6b;background:rgba(150,10,12,.08)}"
+    ".btn.danger:hover{background:var(--blood);color:#fff}"
+    ".btn.sm{padding:5px 10px;font-size:10px}"
+    ".btn.stop{border-color:var(--danger);color:#ff9a9d}"
+    ".btn.stop:hover{background:var(--danger);color:#fff}"
+    "table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);"
+    "border-radius:6px;overflow:hidden}"
+    "thead th{background:#0a0304;color:#ff8a8a;text-align:left;font-size:10px;text-transform:uppercase;"
+    "letter-spacing:1.5px;padding:10px 12px;border-bottom:2px solid var(--blood)}"
+    "tbody td{padding:9px 12px;border-bottom:1px solid rgba(58,28,30,.3);font-size:12px}"
+    "tbody tr:last-child td{border-bottom:none}"
+    "tbody tr:nth-child(even){background:rgba(150,10,12,.03)}tbody tr:hover{background:rgba(150,10,12,.08)}"
+    ".idx{color:var(--mut);width:36px}"
+    ".pass code{background:#0a0304;border:1px solid #3a1c1e;border-radius:3px;padding:2px 6px;"
+    "color:#7ee2b8;font-family:inherit;font-size:11px}"
+    ".time{color:var(--mut);white-space:nowrap}"
+    ".empty{background:var(--card);border:1px dashed var(--line);border-radius:6px;padding:30px 20px;"
+    "text-align:center;color:var(--mut);font-size:12px}"
+    ".note{color:var(--mut);font-size:10px;margin:10px 0 0;text-align:center}"
+    ".filter{width:100%;padding:8px 12px;margin:0 0 10px;border-radius:4px;border:1px solid var(--line);"
+    "background:#0a0304;color:var(--txt);font-size:12px;font-family:inherit}"
+    ".filter:focus{outline:none;border-color:var(--blood);box-shadow:0 0 10px rgba(150,10,12,.4)}"
+    "textarea{width:100%;min-height:140px;padding:10px;border-radius:6px;border:1px solid var(--line);"
+    "background:#0a0304;color:#e9e2e2;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;"
+    "line-height:1.4;resize:vertical}"
+    "select,input[type=text]{padding:8px 11px;border-radius:6px;border:1px solid var(--line);"
+    "background:#0a0304;color:var(--txt);font-size:12px}input[type=text]{flex:1;min-width:120px}"
+    ".st{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}"
+    ".dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}"
+    ".dot.run{background:var(--danger);animation:bl .6s steps(2) infinite}"
+    ".rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}"
+    ".rt{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;"
+    "transition:all .2s;overflow:hidden}"
+    ".rt:hover{border-color:var(--eye);box-shadow:0 0 12px rgba(150,10,12,.3)}"
+    ".rt .rn{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#ff8a8a;"
+    "margin:0 0 4px;display:flex;justify-content:space-between;align-items:center}"
+    ".rt .rv{font-size:18px;font-weight:700;color:var(--txt);margin:4px 0 0}"
+    ".rt .rd{font-size:10px;color:var(--mut)}"
+    ".rt.act{border-left:3px solid var(--ok)}.rt.act .rn{color:#8ff0c4}"
+    ".rt.has{border-left:3px solid var(--blood)}"
+    "#nlog{max-height:200px;overflow-y:auto;font-size:11px;background:#0a0304;"
+    "border:1px solid var(--line);border-radius:4px;padding:8px;margin:6px 0 0;color:var(--mut)}"
+    ".ntbl{width:100%;font-size:11px;border-collapse:collapse}"
+    ".ntbl td{padding:3px 6px;border-bottom:1px solid rgba(58,28,30,.3)}"
+    ".blood-pool{height:4px;margin:24px 0 8px;background:linear-gradient(90deg,transparent 5%,#4a0606 15%,"
+    "#960a0c 50%,#4a0606 85%,transparent 95%);border-radius:50%;box-shadow:0 0 12px rgba(150,10,12,.5);"
+    "animation:bloodFill 2s ease-out}"
+    ".footer{text-align:center;padding:8px 0 16px;color:#3a1c1e;font-size:9px;letter-spacing:3px;text-transform:uppercase}"
+    "::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:var(--bg)}"
+    "::-webkit-scrollbar-thumb{background:#3a1c1e;border-radius:3px}::-webkit-scrollbar-thumb:hover{background:var(--blood)}";
+
+  String h;
+  h.reserve(20480);
+
+  h += "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"UTF-8\">"
+       "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1.0\">"
+       "<title>VEXZORD</title><style>";
+  h += css;
+  h += "</style></head><body>";
+
+  h += "<div class=\"top\"><div class=\"skull\">&#128128;</div>"
+       "<h1>VEXZORD</h1><p>&#9760; offensive security multi-tool &#9760;</p>"
+       "<div class=\"drips\"><div class=\"drip\"></div><div class=\"drip\"></div>"
+       "<div class=\"drip\"></div><div class=\"drip\"></div><div class=\"drip\"></div>"
+       "<div class=\"drip\"></div><div class=\"drip\"></div></div></div>";
+
+  h += "<div class=\"wrap\">";
+
+  // ---- Stats tiles ----
+  String batCls = bat < 20 ? "fr" : (bat < 50 ? "fy" : "fg");
+  String fsCls  = fsPct > 90 ? "fr" : (fsPct > 70 ? "fy" : "fb");
+  h += "<div class=\"stats\">";
+  h += "<div class=\"tile\"><div class=\"k\">&#128128; Souls</div><div id=\"sv\" class=\"v accent\">" + String(capcount) + "</div></div>";
+  h += "<div class=\"tile\"><div class=\"k\">&#9876; Stored</div><div id=\"ss\" class=\"v\">" + String(storedCount) + "/" + String(MAX_CAPTURES) + "</div></div>";
+  h += "<div class=\"tile\"><div class=\"k\">&#128065; Clients</div><div id=\"sc\" class=\"v\">" + String(clients) + "</div></div>";
+  h += "<div class=\"tile\"><div class=\"k\">&#9889; Battery</div><div id=\"sb2\" class=\"v" + String(bat < 20 ? " off" : "") + "\">" + String(bat) + "%</div>"
+       "<div class=\"prog\"><div class=\"fill " + batCls + "\" style=\"width:" + String(bat) + "%\"></div></div></div>";
+  h += "<div class=\"tile\"><div class=\"k\">&#9201; Uptime</div><div id=\"su\" class=\"v\">" + fmtUptime(millis()) + "</div></div>";
+  h += "<div class=\"tile\"><div class=\"k\">&#129504; Heap</div><div id=\"sh\" class=\"v\">" + String(ESP.getFreeHeap() / 1024) + "K</div></div>";
+  h += "<div class=\"tile\"><div class=\"k\">&#128190; Flash</div><div id=\"sf\" class=\"v\">" + fsStr + "</div>"
+       "<div class=\"prog\"><div class=\"fill " + fsCls + "\" style=\"width:" + String(fsPct) + "%\"></div></div></div>";
+  h += "<div class=\"tile\"><div class=\"k\">&#128225; Channel</div><div id=\"sch\" class=\"v\">" + String(WiFi.channel()) + "</div></div>";
+  h += "</div>";
+
+  // ---- Tabs ----
+  h += "<div class=\"tabs\">"
+       "<input type=\"radio\" name=\"tab\" id=\"t1\" checked>"
+       "<input type=\"radio\" name=\"tab\" id=\"t2\">"
+       "<input type=\"radio\" name=\"tab\" id=\"t3\">"
+       "<input type=\"radio\" name=\"tab\" id=\"t4\">"
+       "<div class=\"tn\">"
+       "<label for=\"t1\" class=\"l1\">&#9760; Overview</label>"
+       "<label for=\"t2\" class=\"l2\">&#128128; Souls (" + String(capcount) + ")</label>"
+       "<label for=\"t3\" class=\"l3\">&#128038; Duck</label>"
+       "<label for=\"t4\" class=\"l4\">&#128225; Recon</label>"
+       "</div><div class=\"pnl\">";
+
+  // ==== TAB 1: OVERVIEW ====
+  h += "<div class=\"panel p1\">";
+  h += "<div class=\"bar\">"
+       "<a class=\"btn\" href=\"/settings\">&#9881; Config</a>"
+       "<a class=\"btn\" href=\"/files\">&#128193; Files</a>"
+       "<a class=\"btn\" href=\"/ota\">&#128268; OTA</a>"
+       "</div>";
+  h += "<div class=\"grid\">";
+
+  // Evil Portal
+  h += "<div class=\"card\"><h2>&#127866; Evil Portal <span class=\"badge ";
+  h += portalStarted ? "b-on\">&#9760; Hunting" : "b-off\">Dormant";
+  h += "</span></h2>";
+  h += "<div class=\"row\"><span class=\"l\">Lure SSID</span><span class=\"r\">" + attrEsc(twinActive ? twinSSID : cfgSsid) + "</span></div>";
+  if (twinActive) h += "<div class=\"row\"><span class=\"l\">Evil Twin</span><span class=\"r on\">ch" + String((int)twinChannel) + "</span></div>";
+  h += "<div class=\"row\"><span class=\"l\">Channel</span><span class=\"r\">" + String(WiFi.channel()) + "</span></div>";
+  h += "<div class=\"row\"><span class=\"l\">Gateway</span><span class=\"r\">" + APIP.toString() + "</span></div>";
+  h += "<div class=\"row\"><span class=\"l\">AP MAC</span><span class=\"r\">" + WiFi.softAPmacAddress() + "</span></div>";
+  h += "<div class=\"row\"><span class=\"l\">Unique souls</span><span class=\"r\">" + String(uniqueEmails()) + "</span></div>";
+  h += "<div class=\"row\"><span class=\"l\">Buffer</span><span class=\"r\">" + String(storedCount) + "/" + String(MAX_CAPTURES) + "</span></div>";
+  h += "</div>";
+
+  // WiFi Duck
+  h += "<div class=\"card\"><h2>&#128038; WiFi Duck <span class=\"badge ";
+  h += duckUp ? "b-on\">Active" : "b-off\">Dormant";
+  h += "</span></h2>";
+  h += "<div class=\"row\"><span class=\"l\">Payload</span><span class=\"r " + String(duckBusy ? "warn" : "") + "\">" + (duckBusy ? "EXEC " + String(duckLinesDone) + "/" + String(duckLinesTotal) : String("Idle")) + "</span></div>";
+  h += "<div class=\"row\"><span class=\"l\">Duck SSID</span><span class=\"r\">" + attrEsc(duckSsid) + "</span></div>";
+  h += "<div class=\"row\"><span class=\"l\">BLE Duck</span><span class=\"r\">" + String(duckBle ? "ON" : "OFF") + "</span></div>";
+  h += "<div class=\"row\"><span class=\"l\">Payloads</span><span class=\"r\">" + String(duckSlotCount) + "</span></div>";
+  h += "<div class=\"row\"><span class=\"l\">Auto-exec</span><span class=\"r\">" + String(duckAutorun ? "ON" : "OFF") + "</span></div>";
+  h += "</div>";
+
+  // BLE Arsenal
+  h += "<div class=\"card\"><h2>&#128225; BLE Arsenal</h2>";
+  h += "<div class=\"row\"><span class=\"l\">BLE Spam</span><span class=\"r " + String(spamActive ? "on" : "off") + "\">" + String(spamActive ? "Flooding" : "Off") + "</span></div>";
+  if (spamActive) {
+    h += "<div class=\"row\"><span class=\"l\">Mode</span><span class=\"r\">" + String(SPAM_MODE_NAMES[spamMode]) + "</span></div>";
+    h += "<div class=\"row\"><span class=\"l\">Adverts</span><span class=\"r\">" + String(spamCount) + "</span></div>";
+  }
+  h += "<div class=\"row\"><span class=\"l\">GATT Clone</span><span class=\"r " + String(cloneAdvertising ? "on" : "off") + "\">" + String(cloneAdvertising ? "Mimicking" : "Off") + "</span></div>";
+  if (cloneProfile.valid)
+    h += "<div class=\"row\"><span class=\"l\">Clone target</span><span class=\"r\">" + (cloneProfile.name.length() ? attrEsc(cloneProfile.name) : cloneProfile.addr) + "</span></div>";
+  h += "<div class=\"row\"><span class=\"l\">BLE devices</span><span class=\"r\">" + String(bleCount) + "</span></div>";
+  h += "</div>";
+
+  // Network
+  h += "<div class=\"card\"><h2>&#127760; Network <span class=\"badge ";
+  h += staConnected ? "b-on\">STA Up" : "b-off\">No STA";
+  h += "</span></h2>";
+  h += "<div class=\"row\"><span class=\"l\">Devices found</span><span class=\"r\">" + String(netDevCount) + "</span></div>";
+  if (staConnected) {
+    h += "<div style=\"margin:8px 0 0\"><a class=\"btn sm\" onclick=\"doScan()\" href=\"#\" id=\"sb\">&#128270; Scan network</a></div>";
+    h += "<div id=\"nlog\" style=\"display:none\"></div>";
+  } else {
+    h += "<p style=\"color:var(--mut);font-size:10px;margin:8px 0 0\">Enable STA uplink in Config to scan</p>";
+  }
+  h += "</div>";
+
+  // System
+  h += "<div class=\"card\"><h2>&#9881; System</h2>";
+  h += "<div class=\"row\"><span class=\"l\">Board</span><span class=\"r\">M5StickS3</span></div>";
+  h += "<div class=\"row\"><span class=\"l\">Flash</span><span class=\"r\">" + fsStr + "</span></div>";
+  h += "<div class=\"row\"><span class=\"l\">MAC Randomizer</span><span class=\"r " + String(macRandomize ? "on" : "off") + "\">" + String(macRandomize ? "ON" : "OFF") + "</span></div>";
+  h += "<div class=\"row\"><span class=\"l\">Webhook</span><span class=\"r " + String(webhookOn ? "on" : "off") + "\">" + String(webhookOn ? "ON" : "OFF") + "</span></div>";
+  h += "<div class=\"row\"><span class=\"l\">Auth</span><span class=\"r\">" + String(authOn ? "ON" : "OFF") + "</span></div>";
+  h += "<div class=\"row\"><span class=\"l\">Template</span><span class=\"r\">" + String(PORTAL_TPL_NAMES[portalTemplate]) + "</span></div>";
+  h += "<div class=\"row\"><span class=\"l\">Sound</span><span class=\"r\">" + String(soundOn ? "ON" : "OFF") + " (" + String(spkVol) + "%)</span></div>";
+  h += "</div>";
+
+  h += "</div>"; // grid
+  h += "</div>"; // panel p1
+
+  // ==== TAB 2: SOULS ====
+  h += "<div class=\"panel p2\">";
+  h += "<div class=\"bar\">"
+       "<a class=\"btn\" href=\"/export.csv\">&#128190; CSV</a>"
+       "<a class=\"btn\" href=\"/export.json\">&#128190; JSON</a>"
+       "<a class=\"btn\" href=\"/capture.pcap\">&#128190; PCAP</a>"
+       "<a class=\"btn danger\" href=\"/clear\" onclick=\"return confirm('Purge all captured souls?')\">&#128165; Purge</a>"
+       "</div>";
+  h += capBody;
+  h += "<p class=\"note\">Newest " + String(MAX_CAPTURES) + " in RAM &middot; full history on flash via CSV/JSON";
+  if (autoRefresh > 0) h += " &middot; live refresh " + String(autoRefresh) + "s";
+  h += "</p></div>";
+
+  // ==== TAB 3: DUCK ====
+  h += "<div class=\"panel p3\">";
+  h += "<div class=\"card\"><h2>&#128038; Payload Editor "
+       "<span class=\"st\"><span id=\"ddot\" class=\"dot\"></span> <span id=\"dst\">Idle</span></span></h2>"
+       "<textarea id=\"ds\" spellcheck=\"false\" placeholder=\"REM your DuckyScript here&#10;DELAY 500&#10;GUI r&#10;STRING notepad&#10;ENTER\"></textarea>"
+       "<div class=\"bar\">"
+       "<button class=\"btn primary\" onclick=\"dkRun()\">&#9654; Run</button>"
+       "<button class=\"btn stop\" onclick=\"dkStop()\">&#9632; Stop</button>"
+       "</div></div>";
+  h += "<div class=\"card\"><h2>&#128190; Saved Payloads</h2>"
+       "<div style=\"display:flex;gap:8px;flex-wrap:wrap;align-items:center\">"
+       "<select id=\"dsel\"></select>"
+       "<button class=\"btn sm primary\" onclick=\"dkRunS()\">&#9654; Run</button>"
+       "<button class=\"btn sm\" onclick=\"dkLd()\">Load</button>"
+       "<button class=\"btn sm stop\" onclick=\"dkDel()\">Del</button>"
+       "</div>"
+       "<div style=\"display:flex;gap:8px;margin:10px 0 0;align-items:center\">"
+       "<input type=\"text\" id=\"dnm\" placeholder=\"payload name\">"
+       "<button class=\"btn sm\" onclick=\"dkSav()\">&#128190; Save</button>"
+       "</div></div>";
+  h += "</div>";
+
+  // ==== TAB 4: RECON ====
+  h += "<div class=\"panel p4\">";
+  h += "<div class=\"rgrid\">";
+
+  String mBle = String(bleCount), mSpam = String(spamCount), mNet = String(netDevCount);
+  String mPkt = String(pktTotal), mDea = String(deauthTotal), mSta2 = String(staCount);
+  String mPs = String(pscanCount), mSsdp = String(ssdpCount), mDns = String(dnsLogCount), mPwn = String(pwnaCount);
+
+  auto rt = [&](const char* ic, const char* nm, bool on, bool has, const char* val, const char* desc) {
+    h += "<div class=\"rt";
+    if (on) h += " act"; else if (has) h += " has";
+    h += "\"><div class=\"rn\">";
+    h += ic; h += " "; h += nm;
+    h += " <span class=\"badge ";
+    h += on ? "b-on\">Active" : (has ? "b-data\">Data" : "b-off\">Ready");
+    h += "</span></div><div class=\"rv\">";
+    h += val;
+    h += "</div><div class=\"rd\">";
+    h += desc;
+    h += "</div></div>";
+  };
+
+  rt("&#128225;", "Probe Sniffer", appState==ST_PROBE, false, "--", "802.11 probe requests");
+  rt("&#128225;", "Beacon Flood", appState==ST_BEACON, false, "--", "Fake AP broadcast");
+  rt("&#128273;", "Karma", appState==ST_KARMA, false, "--", "Probe-response spoof");
+  rt("&#128225;", "BLE Scan", appState==ST_BLE_SCAN, bleCount>0, mBle.c_str(), "Bluetooth LE devices");
+  rt("&#128165;", "BLE Spam", spamActive, spamCount>0, mSpam.c_str(), "BLE advertisement flood");
+  rt("&#127760;", "Net Scanner", appState==ST_NET_SCAN, netDevCount>0, mNet.c_str(), "ARP network sweep");
+  rt("&#128126;", "GATT Clone", cloneAdvertising, cloneProfile.valid, cloneProfile.valid?"1":"0", "BLE device impersonation");
+  rt("&#128202;", "Pkt Monitor", appState==ST_PKT_MON, pktTotal>0, mPkt.c_str(), "Channel traffic graph");
+  rt("&#128680;", "Deauth Det", appState==ST_DEAUTH_DET, deauthTotal>0, mDea.c_str(), "Deauth/disassoc alerts");
+  rt("&#128100;", "Station Sniffer", appState==ST_STATION_SNIFF, staCount>0, mSta2.c_str(), "STA&#8596;AP associations");
+  rt("&#128269;", "Port Scanner", appState==ST_PORT_SCAN||pscanBusy, pscanCount>0, mPs.c_str(), "TCP connect scan");
+  rt("&#128225;", "SSDP Discovery", appState==ST_SSDP||ssdpBusy, ssdpCount>0, mSsdp.c_str(), "UPnP device discovery");
+  rt("&#128203;", "DNS Logger", dnsLogOn, dnsLogCount>0, mDns.c_str(), "Portal domain capture");
+  rt("&#128123;", "Pwnagotchi Det", appState==ST_PWNA_DET, pwnaCount>0, mPwn.c_str(), "Pwnagotchi beacon scan");
+
+  h += "</div></div>"; // rgrid + panel p4
+
+  h += "</div></div>"; // pnl + tabs
+
+  h += "<div class=\"blood-pool\"></div>"
+       "<div class=\"footer\">&#9760; vexzord &#9760;</div>";
+
+  // ---- JavaScript ----
+  h += "<script>";
+  h += "function flt(){var q=document.getElementById('f').value.toLowerCase();"
+       "document.querySelectorAll('#ct tbody tr').forEach(function(x){"
+       "x.style.display=x.innerText.toLowerCase().indexOf(q)<0?'none':'';});}";
+  h += "function doScan(){"
+       "var b=document.getElementById('sb'),l=document.getElementById('nlog');"
+       "if(!b||!l)return false;b.textContent='Scanning...';"
+       "l.style.display='block';l.innerHTML='Sending ARP probes...';"
+       "fetch('/api/netscan').then(r=>r.json()).then(d=>{"
+       "if(!d.ok){l.innerHTML='Error: '+d.err;b.textContent='Scan network';return;}"
+       "var t='<table class=ntbl><tr><td><b>IP</b></td><td><b>MAC</b></td><td><b>Vendor</b></td></tr>';"
+       "d.devs.forEach(x=>{t+='<tr><td>'+x.ip+'</td><td>'+x.mac+'</td><td>'+x.vendor+'</td></tr>';});"
+       "l.innerHTML=d.count+' devices<br>'+t;b.textContent='Scan network';"
+       "}).catch(e=>{l.innerHTML='Error';b.textContent='Scan network';});return false;}";
+  h += "function dkP(u,b){return fetch(u,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:b});}";
+  h += "function dkE(o){return Object.keys(o).map(k=>encodeURIComponent(k)+'='+encodeURIComponent(o[k])).join('&');}";
+  h += "function dkRun(){dkP('/duck/run',dkE({script:document.getElementById('ds').value})).then(dkPoll);}";
+  h += "function dkStop(){fetch('/duck/stop').then(dkPoll);}";
+  h += "function dkRunS(){var n=document.getElementById('dsel').value;if(n)fetch('/duck/runsaved?name='+encodeURIComponent(n)).then(dkPoll);}";
+  h += "function dkSav(){var n=document.getElementById('dnm').value||'payload';dkP('/duck/save',dkE({name:n,script:document.getElementById('ds').value})).then(()=>dkLst());}";
+  h += "function dkDel(){var n=document.getElementById('dsel').value;if(n&&confirm('Delete '+n+'?'))fetch('/duck/del?name='+encodeURIComponent(n)).then(()=>dkLst());}";
+  h += "function dkLd(){var n=document.getElementById('dsel').value;if(n)fetch('/duck/load?name='+encodeURIComponent(n)).then(r=>r.text()).then(t=>{document.getElementById('ds').value=t;});}";
+  h += "function dkLst(){fetch('/duck/list').then(r=>r.json()).then(a=>{var s=document.getElementById('dsel');if(!s)return;s.innerHTML='';a.forEach(n=>{var o=document.createElement('option');o.value=o.textContent=n;s.appendChild(o);});});}";
+  h += "function dkPoll(){fetch('/duck/status').then(r=>r.json()).then(j=>{"
+       "var d=document.getElementById('dst'),o=document.getElementById('ddot');if(!d||!o)return;"
+       "d.textContent=j.busy?'Running '+j.done+'/'+j.total:'Idle';"
+       "o.className='dot'+(j.busy?' run':'');});}";
+  h += "function poll(){fetch('/api/status').then(r=>r.json()).then(d=>{"
+       "var $=function(i){return document.getElementById(i);};"
+       "if($('sv'))$('sv').textContent=d.captures;"
+       "if($('sc'))$('sc').textContent=d.clients;"
+       "if($('sb2'))$('sb2').textContent=d.bat+'%';"
+       "if($('sh'))$('sh').textContent=Math.floor(d.heap/1024)+'K';"
+       "if($('sch'))$('sch').textContent=d.ch;"
+       "}).catch(()=>{});}";
+  h += "dkLst();dkPoll();setInterval(dkPoll,2000);";
+  if (autoRefresh > 0) h += "setInterval(poll," + String(autoRefresh * 1000) + ");";
+  else h += "setInterval(poll,10000);";
+  h += "</script>";
+  h += "</div></body></html>";
+  return h;
 }
 
 // -------- Settings page (/settings) --------
@@ -2869,7 +3340,7 @@ void registerRoutes() {
   // Operator-facing: all gated behind the login when it is enabled.
   webServer.on("/admin", []() {
     if (!requireAuth()) return;
-    webServer.send(HTTP_CODE, "text/html", creds());
+    webServer.send(HTTP_CODE, "text/html", dashboardPage());
   });
   webServer.on("/clear", []() {
     if (!requireAuth()) return;
@@ -3042,6 +3513,14 @@ void registerRoutes() {
     j += ",\"sta\":" + String(staConnected ? "true" : "false");
     j += ",\"webhook\":" + String(webhookOn ? "true" : "false");
     j += ",\"ble_count\":" + String(bleCount);
+    j += ",\"pkt_total\":" + String(pktTotal);
+    j += ",\"deauth_total\":" + String(deauthTotal);
+    j += ",\"sta_sniff\":" + String(staCount);
+    j += ",\"ssdp_count\":" + String(ssdpCount);
+    j += ",\"dns_count\":" + String(dnsLogCount);
+    j += ",\"dns_on\":" + String(dnsLogOn ? "true" : "false");
+    j += ",\"pwna_count\":" + String(pwnaCount);
+    j += ",\"pscan_busy\":" + String(pscanBusy ? "true" : "false");
     j += "}";
     webServer.send(HTTP_CODE, "application/json", j);
   });
@@ -3070,6 +3549,14 @@ void registerRoutes() {
   // Everything else: the WiFi Duck panel while the Duck is active, otherwise
   // the captive-portal login page.
   webServer.onNotFound([]() {
+    if (dnsLogOn) {
+      String host = webServer.hostHeader();
+      if (host.length() > 0) {
+        int colon = host.indexOf(':');
+        if (colon > 0) host = host.substring(0, colon);
+        if (host != APIP.toString()) dnsLogCapture(host);
+      }
+    }
     if (activeProject == PROJ_DUCK) {
       if (!requireAuth()) return;
       webServer.send(HTTP_CODE, "text/html", duckPanel());
@@ -4019,7 +4506,7 @@ void drawNetScanScreen() {
   }
   M5.Lcd.setTextColor(C_MUTED);
   M5.Lcd.setTextDatum(BL_DATUM);
-  M5.Lcd.drawString("B:scroll  holdB:back", 6, 134);
+  M5.Lcd.drawString(netDevCount > 0 ? "A:ports B:scroll holdB:back" : "B:scroll  holdB:back", 6, 134);
   M5.Lcd.setTextDatum(TL_DATUM);
   drawBloodFrame();
 }
@@ -4216,6 +4703,689 @@ void stopBleClone() {
     BLE.end();
     cloneAdvertising = false;
   }
+}
+
+// ======================= Packet Monitor =======================
+// Real-time packet rate visualization: promiscuous mode on all channels, counting
+// every frame. A rolling bar graph shows packets/sample over the last PKTMON_HIST
+// intervals (each ~250 ms). Channel-hops to get a cross-spectrum view.
+
+void pktMonCb(void *buf, wifi_promiscuous_pkt_type_t type) {
+  (void)buf; (void)type;
+  pktCounter++;
+}
+
+void drawPktMonScreen() {
+  M5.Lcd.fillScreen(C_BG);
+  fillVGrad(0, 0, 240, 26, C_HDR_TOP, C_HDR_BOT);
+  M5.Lcd.setTextDatum(MC_DATUM);
+  M5.Lcd.setTextSize(2);
+  M5.Lcd.setTextColor(TFT_WHITE);
+  M5.Lcd.drawString("PKT MONITOR", 112, 13);
+  drawBatteryAt(206, 6, TFT_WHITE, C_HDR_TOP);
+
+  uint16_t maxV = 1;
+  for (int i = 0; i < PKTMON_HIST; i++) if (pktHist[i] > maxV) maxV = pktHist[i];
+
+  int gx = 8, gy = 34, gw = 224, gh = 68;
+  M5.Lcd.fillRect(gx, gy, gw, gh, C_CARD);
+  int bw = gw / PKTMON_HIST;
+  for (int i = 0; i < PKTMON_HIST; i++) {
+    int idx = (pktHistIdx + i) % PKTMON_HIST;
+    int bh = (int)((uint32_t)pktHist[idx] * (gh - 2) / maxV);
+    if (bh < 1 && pktHist[idx] > 0) bh = 1;
+    uint16_t col = (pktHist[idx] > maxV * 3 / 4) ? C_DANGER : (pktHist[idx] > maxV / 2) ? C_ACCENT2 : C_OK;
+    M5.Lcd.fillRect(gx + i * bw, gy + gh - 1 - bh, bw - 1, bh, col);
+  }
+
+  M5.Lcd.setTextDatum(TL_DATUM);
+  M5.Lcd.setTextSize(1);
+  M5.Lcd.setTextColor(C_MUTED, C_BG);
+  M5.Lcd.drawString("ch" + String((int)reconChannel) + "  total:" + String(pktTotal), 8, 106);
+  uint16_t last = pktHist[(pktHistIdx + PKTMON_HIST - 1) % PKTMON_HIST];
+  M5.Lcd.setTextColor(C_ACCENT2, C_BG);
+  M5.Lcd.drawString(String(last * 4) + " pkt/s", 160, 106);
+  M5.Lcd.setTextColor(C_MUTED);
+  M5.Lcd.setTextDatum(BL_DATUM);
+  M5.Lcd.drawString("holdB:back", 6, 134);
+  drawBloodFrame();
+}
+
+void startPktMon() {
+  memset(pktHist, 0, sizeof(pktHist));
+  pktHistIdx = 0; pktCounter = 0; pktTotal = 0;
+  WiFi.mode(WIFI_STA); WiFi.disconnect(false); delay(50);
+  esp_wifi_set_promiscuous(true);
+  wifi_promiscuous_filter_t filt;
+  filt.filter_mask = WIFI_PROMIS_FILTER_MASK_ALL;
+  esp_wifi_set_promiscuous_filter(&filt);
+  esp_wifi_set_promiscuous_rx_cb(&pktMonCb);
+  reconChannel = 1;
+  esp_wifi_set_channel(reconChannel, WIFI_SECOND_CHAN_NONE);
+  appState = ST_PKT_MON;
+  pktLastSample = millis(); lastHop = millis(); lastTick = millis();
+  drawPktMonScreen();
+}
+
+void stopPktMon() {
+  esp_wifi_set_promiscuous(false);
+  WiFi.mode(WIFI_OFF);
+}
+
+// ======================= Deauth Detector =======================
+// Blue-team mode: promiscuous sniff for deauth (0xC0) and disassoc (0xA0) frames.
+// Shows a rolling graph of deauth rate + an RSSI bar for direction finding.
+
+void deauthDetCb(void *buf, wifi_promiscuous_pkt_type_t type) {
+  if (type != WIFI_PKT_MGMT) return;
+  const wifi_promiscuous_pkt_t *p = (const wifi_promiscuous_pkt_t *)buf;
+  uint8_t subtype = p->payload[0];
+  if (subtype == 0xC0 || subtype == 0xA0) {
+    deauthCounter++;
+    deauthLastRssi = p->rx_ctrl.rssi;
+  }
+}
+
+void drawDeauthDetScreen() {
+  M5.Lcd.fillScreen(C_BG);
+  fillVGrad(0, 0, 240, 26, C_HDR_TOP, C_HDR_BOT);
+  M5.Lcd.setTextDatum(MC_DATUM);
+  M5.Lcd.setTextSize(2);
+  M5.Lcd.setTextColor(TFT_WHITE);
+  M5.Lcd.drawString("DEAUTH DETECT", 112, 13);
+  drawBatteryAt(206, 6, TFT_WHITE, C_HDR_TOP);
+
+  uint16_t maxV = 1;
+  for (int i = 0; i < DEAUTH_HIST; i++) if (deauthHist[i] > maxV) maxV = deauthHist[i];
+
+  int gx = 8, gy = 32, gw = 224, gh = 40;
+  M5.Lcd.fillRect(gx, gy, gw, gh, C_CARD);
+  int bw = gw / DEAUTH_HIST;
+  for (int i = 0; i < DEAUTH_HIST; i++) {
+    int idx = (deauthHistIdx + i) % DEAUTH_HIST;
+    int bh = (int)((uint32_t)deauthHist[idx] * (gh - 2) / maxV);
+    if (bh < 1 && deauthHist[idx] > 0) bh = 1;
+    M5.Lcd.fillRect(gx + i * bw, gy + gh - 1 - bh, bw - 1, bh, C_DANGER);
+  }
+
+  M5.Lcd.setTextDatum(TL_DATUM);
+  M5.Lcd.setTextSize(1);
+  M5.Lcd.setTextColor(C_MUTED, C_BG);
+  M5.Lcd.drawString("ch" + String((int)reconChannel) + "  total:" + String(deauthTotal), 8, 76);
+
+  // RSSI bar for direction finding
+  int rssiNorm = constrain((int)deauthLastRssi + 100, 0, 100);
+  M5.Lcd.setTextColor(C_MUTED, C_BG);
+  M5.Lcd.drawString("RSSI " + String((int)deauthLastRssi) + " dBm", 8, 88);
+  M5.Lcd.fillRect(8, 100, 224, 8, C_CARD);
+  uint16_t barCol = rssiNorm > 60 ? C_DANGER : rssiNorm > 30 ? C_ACCENT2 : C_OK;
+  M5.Lcd.fillRect(8, 100, rssiNorm * 224 / 100, 8, barCol);
+
+  if (deauthAlert) {
+    M5.Lcd.setTextColor(C_DANGER, C_BG);
+    M5.Lcd.setTextSize(2);
+    M5.Lcd.setTextDatum(MC_DATUM);
+    M5.Lcd.drawString("! DEAUTH !", 120, 118);
+    M5.Lcd.setTextDatum(TL_DATUM);
+    M5.Lcd.setTextSize(1);
+  } else {
+    M5.Lcd.setTextColor(C_OK, C_BG);
+    M5.Lcd.drawString("Monitoring...", 8, 114);
+  }
+  M5.Lcd.setTextColor(C_MUTED);
+  M5.Lcd.setTextDatum(BL_DATUM);
+  M5.Lcd.drawString("holdB:back", 6, 134);
+  drawBloodFrame();
+}
+
+void startDeauthDet() {
+  memset(deauthHist, 0, sizeof(deauthHist));
+  deauthHistIdx = 0; deauthCounter = 0; deauthTotal = 0;
+  deauthAlert = false; deauthLastRssi = -100;
+  WiFi.mode(WIFI_STA); WiFi.disconnect(false); delay(50);
+  esp_wifi_set_promiscuous(true);
+  wifi_promiscuous_filter_t filt;
+  filt.filter_mask = WIFI_PROMIS_FILTER_MASK_MGMT;
+  esp_wifi_set_promiscuous_filter(&filt);
+  esp_wifi_set_promiscuous_rx_cb(&deauthDetCb);
+  reconChannel = 1;
+  esp_wifi_set_channel(reconChannel, WIFI_SECOND_CHAN_NONE);
+  appState = ST_DEAUTH_DET;
+  deauthLastSample = millis(); lastHop = millis(); lastTick = millis();
+  drawDeauthDetScreen();
+}
+
+void stopDeauthDet() {
+  esp_wifi_set_promiscuous(false);
+  WiFi.mode(WIFI_OFF);
+}
+
+// ======================= Station Sniffer =======================
+// Track which client STAs are associated with which APs by parsing the ToDS/FromDS
+// bits and address fields in data frames.
+
+void staCb(void *buf, wifi_promiscuous_pkt_type_t type) {
+  if (type != WIFI_PKT_DATA) return;
+  const wifi_promiscuous_pkt_t *p = (const wifi_promiscuous_pkt_t *)buf;
+  const uint8_t *fr = p->payload;
+  if (p->rx_ctrl.sig_len < 24) return;
+  uint8_t ds = fr[1] & 0x03;              // ToDS | FromDS
+  const uint8_t *sta = NULL, *ap = NULL;
+  if (ds == 0x01)      { sta = fr + 10; ap = fr + 4;  }  // ToDS:   addr1=BSSID, addr2=STA
+  else if (ds == 0x02) { sta = fr + 4;  ap = fr + 10; }  // FromDS: addr1=STA,    addr2=BSSID
+  else return;
+  if (sta[0] == 0xFF) return;
+  int next = (staHead + 1) % STA_Q;
+  if (next == staTail) return;
+  memcpy(staQ[staHead].sta, sta, 6);
+  memcpy(staQ[staHead].ap,  ap,  6);
+  staQ[staHead].rssi = p->rx_ctrl.rssi;
+  staHead = next;
+}
+
+bool staDrain() {
+  bool changed = false;
+  while (staTail != staHead) {
+    StaQPkt &q = staQ[staTail];
+    staTail = (staTail + 1) % STA_Q;
+    int found = -1;
+    for (int i = 0; i < staCount; i++)
+      if (memcmp(staList[i].sta, q.sta, 6) == 0) { found = i; break; }
+    if (found >= 0) {
+      memcpy(staList[found].ap, q.ap, 6);
+      staList[found].rssi = q.rssi;
+      staList[found].seen = millis();
+    } else if (staCount < STA_MAX) {
+      memcpy(staList[staCount].sta, q.sta, 6);
+      memcpy(staList[staCount].ap,  q.ap,  6);
+      staList[staCount].rssi = q.rssi;
+      staList[staCount].seen = millis();
+      staCount++;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+static void fmtMAC3(char *buf, const uint8_t *m) {
+  snprintf(buf, 10, "%02X:%02X:%02X", m[3], m[4], m[5]);
+}
+
+String apNameForBssid(const uint8_t *bssid) {
+  for (int i = 0; i < scanCount; i++)
+    if (memcmp(scanBssid[i], bssid, 6) == 0) return scanSsid[i];
+  return "";
+}
+
+void drawStaScreen() {
+  M5.Lcd.fillScreen(C_BG);
+  fillVGrad(0, 0, 240, 26, C_HDR_TOP, C_HDR_BOT);
+  M5.Lcd.setTextDatum(MC_DATUM);
+  M5.Lcd.setTextSize(2);
+  M5.Lcd.setTextColor(TFT_WHITE);
+  M5.Lcd.drawString("STATIONS", 112, 13);
+  drawBatteryAt(206, 6, TFT_WHITE, C_HDR_TOP);
+
+  M5.Lcd.setTextDatum(TL_DATUM);
+  M5.Lcd.setTextSize(1);
+  if (staCount == 0) {
+    M5.Lcd.setTextColor(C_MUTED, C_BG);
+    M5.Lcd.drawString("Listening for data frames...", 8, 36);
+  } else {
+    M5.Lcd.setTextColor(C_MUTED, C_BG);
+    M5.Lcd.drawString(String(staCount) + " clients  ch" + String((int)reconChannel), 8, 30);
+    int vis = min(staCount - staTop, 6);
+    for (int i = 0; i < vis; i++) {
+      StaEntry &e = staList[staTop + i];
+      int y = 42 + i * 15;
+      char sm[10], am[10];
+      fmtMAC3(sm, e.sta);
+      fmtMAC3(am, e.ap);
+      String apN = apNameForBssid(e.ap);
+      M5.Lcd.setTextColor(C_BONE, C_BG);
+      M5.Lcd.drawString(sm, 8, y);
+      M5.Lcd.setTextColor(C_MUTED, C_BG);
+      M5.Lcd.drawString("->", 65, y);
+      M5.Lcd.setTextColor(C_ACCENT2, C_BG);
+      if (apN.length()) {
+        if (apN.length() > 14) apN = apN.substring(0, 13) + "~";
+        M5.Lcd.drawString(apN, 82, y);
+      } else {
+        M5.Lcd.drawString(am, 82, y);
+      }
+      M5.Lcd.setTextColor(C_MUTED, C_BG);
+      M5.Lcd.drawString(String(e.rssi), 210, y);
+    }
+  }
+  M5.Lcd.setTextColor(C_MUTED);
+  M5.Lcd.setTextDatum(BL_DATUM);
+  M5.Lcd.drawString("B:scroll  holdB:back", 6, 134);
+  drawBloodFrame();
+}
+
+void startStaSniff() {
+  staCount = 0; staTop = 0; staHead = staTail = 0;
+  // Quick AP scan first to resolve BSSID -> SSID names
+  WiFi.mode(WIFI_STA); WiFi.disconnect(false); delay(50);
+  scanCount = 0;
+  int n = WiFi.scanNetworks(false, true, false, 120);
+  for (int i = 0; i < n && scanCount < MAX_SCAN; i++) {
+    scanSsid[scanCount] = WiFi.SSID(i);
+    memcpy(scanBssid[scanCount], WiFi.BSSID(i), 6);
+    scanCount++;
+  }
+  WiFi.scanDelete();
+  esp_wifi_set_promiscuous(true);
+  wifi_promiscuous_filter_t filt;
+  filt.filter_mask = WIFI_PROMIS_FILTER_MASK_DATA;
+  esp_wifi_set_promiscuous_filter(&filt);
+  esp_wifi_set_promiscuous_rx_cb(&staCb);
+  reconChannel = 1;
+  esp_wifi_set_channel(reconChannel, WIFI_SECOND_CHAN_NONE);
+  appState = ST_STATION_SNIFF;
+  lastHop = millis(); lastTick = millis();
+  drawStaScreen();
+}
+
+void stopStaSniff() {
+  esp_wifi_set_promiscuous(false);
+  WiFi.mode(WIFI_OFF);
+}
+
+// ======================= Port Scanner =======================
+// TCP connect scan on a host discovered by the ARP network scanner.
+// Scans common ports with a short timeout.
+
+static const uint16_t COMMON_PORTS[] = {
+  21, 22, 23, 25, 53, 80, 110, 135, 139, 143, 443, 445,
+  993, 995, 1433, 1883, 3306, 3389, 5900, 8080, 8443, 8888
+};
+#define COMMON_PORT_N (sizeof(COMMON_PORTS)/sizeof(COMMON_PORTS[0]))
+
+const char* portService(uint16_t p) {
+  switch (p) {
+    case 21:   return "FTP";      case 22:   return "SSH";
+    case 23:   return "Telnet";   case 25:   return "SMTP";
+    case 53:   return "DNS";      case 80:   return "HTTP";
+    case 110:  return "POP3";     case 135:  return "RPC";
+    case 139:  return "NetBIOS";  case 143:  return "IMAP";
+    case 443:  return "HTTPS";    case 445:  return "SMB";
+    case 993:  return "IMAPS";    case 995:  return "POP3S";
+    case 1433: return "MSSQL";    case 1883: return "MQTT";
+    case 3306: return "MySQL";    case 3389: return "RDP";
+    case 5900: return "VNC";      case 8080: return "HTTP-Alt";
+    case 8443: return "HTTPS-Alt"; case 8888: return "HTTP-Alt2";
+    default: return "";
+  }
+}
+
+void pscanRun(int devIdx) {
+  pscanCount = 0; pscanBusy = true; pscanTop = 0;
+  uint8_t *b = (uint8_t *)&netDevs[devIdx].ip;
+  IPAddress target(b[0], b[1], b[2], b[3]);
+  for (int i = 0; i < (int)COMMON_PORT_N && pscanCount < PSCAN_MAX; i++) {
+    WiFiClient cli;
+    cli.setTimeout(400);
+    bool ok = cli.connect(target, COMMON_PORTS[i]);
+    if (ok) cli.stop();
+    pscanResults[pscanCount].port = COMMON_PORTS[i];
+    pscanResults[pscanCount].open = ok;
+    pscanCount++;
+  }
+  pscanBusy = false;
+}
+
+void drawPortScanScreen() {
+  M5.Lcd.fillScreen(C_BG);
+  fillVGrad(0, 0, 240, 26, C_HDR_TOP, C_HDR_BOT);
+  M5.Lcd.setTextDatum(MC_DATUM);
+  M5.Lcd.setTextSize(2);
+  M5.Lcd.setTextColor(TFT_WHITE);
+  M5.Lcd.drawString("PORT SCAN", 112, 13);
+  drawBatteryAt(206, 6, TFT_WHITE, C_HDR_TOP);
+
+  M5.Lcd.setTextDatum(TL_DATUM);
+  M5.Lcd.setTextSize(1);
+  if (pscanBusy) {
+    M5.Lcd.setTextColor(C_ACCENT2, C_BG);
+    M5.Lcd.drawString("Scanning ports...", 8, 34);
+    return;
+  }
+  uint8_t *b = (uint8_t *)&netDevs[pscanTarget].ip;
+  char ipStr[16]; snprintf(ipStr, sizeof(ipStr), "%d.%d.%d.%d", b[0], b[1], b[2], b[3]);
+  M5.Lcd.setTextColor(C_ACCENT2, C_BG);
+  M5.Lcd.drawString(String(ipStr) + "  " + String(ouiLookup(netDevs[pscanTarget].mac)), 8, 30);
+
+  int openCount = 0;
+  for (int i = 0; i < pscanCount; i++) if (pscanResults[i].open) openCount++;
+  if (openCount == 0) {
+    M5.Lcd.setTextColor(C_MUTED, C_BG);
+    M5.Lcd.drawString("No open ports found", 8, 46);
+  } else {
+    int vis = 0, shown = 0;
+    for (int i = 0; i < pscanCount && shown < 7; i++) {
+      if (!pscanResults[i].open) continue;
+      if (vis < pscanTop) { vis++; continue; }
+      vis++;
+      int y = 42 + shown * 13;
+      M5.Lcd.setTextColor(C_OK, C_BG);
+      M5.Lcd.drawString(String(pscanResults[i].port), 8, y);
+      M5.Lcd.setTextColor(C_MUTED, C_BG);
+      M5.Lcd.drawString(portService(pscanResults[i].port), 60, y);
+      M5.Lcd.setTextColor(C_ACCENT2, C_BG);
+      M5.Lcd.drawString("OPEN", 190, y);
+      shown++;
+    }
+  }
+  M5.Lcd.setTextColor(C_MUTED);
+  M5.Lcd.setTextDatum(BL_DATUM);
+  M5.Lcd.drawString("B:scroll  holdB:back", 6, 134);
+  drawBloodFrame();
+}
+
+void startPortScan(int devIdx) {
+  pscanTarget = devIdx;
+  appState = ST_PORT_SCAN;
+  drawPortScanScreen();
+  pscanRun(devIdx);
+  drawPortScanScreen();
+}
+
+// ======================= SSDP Discovery =======================
+// UPnP/SSDP M-SEARCH to discover smart TVs, routers, IoT devices on the network.
+
+#include <WiFiUdp.h>
+
+void ssdpRun() {
+  ssdpCount = 0; ssdpBusy = true;
+  WiFiUDP udp;
+  udp.beginMulticast(IPAddress(239, 255, 255, 250), 1900);
+  const char *msearch =
+    "M-SEARCH * HTTP/1.1\r\n"
+    "HOST: 239.255.255.250:1900\r\n"
+    "MAN: \"ssdp:discover\"\r\n"
+    "MX: 3\r\n"
+    "ST: ssdp:all\r\n\r\n";
+  udp.beginPacket(IPAddress(239, 255, 255, 250), 1900);
+  udp.print(msearch);
+  udp.endPacket();
+
+  unsigned long start = millis();
+  while (millis() - start < 3500 && ssdpCount < SSDP_MAX) {
+    int pktSz = udp.parsePacket();
+    if (pktSz <= 0) { delay(10); continue; }
+    char buf[512]; int rd = udp.read(buf, sizeof(buf) - 1); buf[rd] = 0;
+    String resp = String(buf);
+    String loc, srv, usn;
+    int li = resp.indexOf("LOCATION:");
+    if (li < 0) li = resp.indexOf("Location:");
+    if (li >= 0) { int le = resp.indexOf("\r\n", li); loc = resp.substring(li + 9, le); loc.trim(); }
+    int si = resp.indexOf("SERVER:");
+    if (si < 0) si = resp.indexOf("Server:");
+    if (si >= 0) { int se = resp.indexOf("\r\n", si); srv = resp.substring(si + 7, se); srv.trim(); }
+    int ui = resp.indexOf("USN:");
+    if (ui >= 0) { int ue = resp.indexOf("\r\n", ui); usn = resp.substring(ui + 4, ue); usn.trim(); }
+    // Dedup by location
+    bool dup = false;
+    for (int i = 0; i < ssdpCount; i++) if (ssdpDevs[i].location == loc) { dup = true; break; }
+    if (!dup && loc.length()) {
+      ssdpDevs[ssdpCount].location = loc;
+      ssdpDevs[ssdpCount].server = srv;
+      ssdpDevs[ssdpCount].usn = usn;
+      ssdpDevs[ssdpCount].ip = (uint32_t)udp.remoteIP();
+      ssdpCount++;
+    }
+  }
+  udp.stop();
+  ssdpBusy = false;
+}
+
+void drawSsdpScreen() {
+  M5.Lcd.fillScreen(C_BG);
+  fillVGrad(0, 0, 240, 26, C_HDR_TOP, C_HDR_BOT);
+  M5.Lcd.setTextDatum(MC_DATUM);
+  M5.Lcd.setTextSize(2);
+  M5.Lcd.setTextColor(TFT_WHITE);
+  M5.Lcd.drawString("SSDP / UPnP", 112, 13);
+  drawBatteryAt(206, 6, TFT_WHITE, C_HDR_TOP);
+
+  M5.Lcd.setTextDatum(TL_DATUM);
+  M5.Lcd.setTextSize(1);
+  if (ssdpBusy) {
+    M5.Lcd.setTextColor(C_ACCENT2, C_BG);
+    M5.Lcd.drawString("Discovering...", 8, 34);
+  } else if (ssdpCount == 0) {
+    M5.Lcd.setTextColor(C_MUTED, C_BG);
+    M5.Lcd.drawString("No UPnP devices found", 8, 34);
+    M5.Lcd.drawString("Need STA uplink (webhook settings)", 8, 48);
+  } else {
+    M5.Lcd.setTextColor(C_MUTED, C_BG);
+    M5.Lcd.drawString(String(ssdpCount) + " devices", 8, 30);
+    int vis = min(ssdpCount - ssdpTop, 5);
+    for (int i = 0; i < vis; i++) {
+      SsdpDev &d = ssdpDevs[ssdpTop + i];
+      int y = 42 + i * 18;
+      uint8_t *b = (uint8_t *)&d.ip;
+      char ipStr[16]; snprintf(ipStr, sizeof(ipStr), "%d.%d.%d.%d", b[0], b[1], b[2], b[3]);
+      M5.Lcd.setTextColor(C_BONE, C_BG);
+      M5.Lcd.drawString(ipStr, 8, y);
+      M5.Lcd.setTextColor(C_MUTED, C_BG);
+      String srvShort = d.server.length() ? d.server : d.usn;
+      if (srvShort.length() > 20) srvShort = srvShort.substring(0, 19) + "~";
+      M5.Lcd.drawString(srvShort, 110, y);
+    }
+  }
+  M5.Lcd.setTextColor(C_MUTED);
+  M5.Lcd.setTextDatum(BL_DATUM);
+  M5.Lcd.drawString("B:scroll  holdB:back", 6, 134);
+  drawBloodFrame();
+}
+
+void startSsdp() {
+  ssdpTop = 0;
+  appState = ST_SSDP;
+  drawSsdpScreen();
+  ssdpRun();
+  drawSsdpScreen();
+}
+
+// ======================= DNS Logger =======================
+// When the Evil Portal is running, intercept DNS queries and log which domains
+// connected clients are trying to reach. Shows browsing intent in real time.
+
+void dnsLogCapture(const String &domain) {
+  if (!dnsLogOn || domain.length() == 0) return;
+  for (int i = 0; i < dnsLogCount; i++) {
+    if (dnsLog[i].domain == domain) { dnsLog[i].hits++; return; }
+  }
+  if (dnsLogCount < DNSLOG_MAX) {
+    dnsLog[dnsLogCount].domain = domain;
+    dnsLog[dnsLogCount].hits = 1;
+    dnsLogCount++;
+  }
+}
+
+void drawDnsLogScreen() {
+  M5.Lcd.fillScreen(C_BG);
+  fillVGrad(0, 0, 240, 26, C_HDR_TOP, C_HDR_BOT);
+  M5.Lcd.setTextDatum(MC_DATUM);
+  M5.Lcd.setTextSize(2);
+  M5.Lcd.setTextColor(TFT_WHITE);
+  M5.Lcd.drawString("DNS LOG", 112, 13);
+  drawBatteryAt(206, 6, TFT_WHITE, C_HDR_TOP);
+
+  M5.Lcd.setTextDatum(TL_DATUM);
+  M5.Lcd.setTextSize(1);
+  if (dnsLogCount == 0) {
+    M5.Lcd.setTextColor(C_MUTED, C_BG);
+    M5.Lcd.drawString("Waiting for DNS queries...", 8, 36);
+    M5.Lcd.drawString("Portal must be running.", 8, 50);
+  } else {
+    M5.Lcd.setTextColor(C_MUTED, C_BG);
+    M5.Lcd.drawString(String(dnsLogCount) + " domains", 8, 30);
+    int vis = min(dnsLogCount - dnsLogTop, 7);
+    for (int i = 0; i < vis; i++) {
+      DnsEntry &e = dnsLog[dnsLogTop + i];
+      int y = 42 + i * 13;
+      String d = e.domain;
+      if (d.length() > 28) d = d.substring(0, 27) + "~";
+      M5.Lcd.setTextColor(C_BONE, C_BG);
+      M5.Lcd.drawString(d, 8, y);
+      M5.Lcd.setTextColor(C_MUTED, C_BG);
+      M5.Lcd.drawString("x" + String(e.hits), 210, y);
+    }
+  }
+  M5.Lcd.setTextColor(C_MUTED);
+  M5.Lcd.setTextDatum(BL_DATUM);
+  M5.Lcd.drawString("B:scroll  holdB:back", 6, 134);
+  drawBloodFrame();
+}
+
+void startDnsLog() {
+  dnsLogCount = 0; dnsLogTop = 0;
+  dnsLogOn = true;
+  if (!portalStarted) {
+    startPortal();
+  }
+  appState = ST_DNS_LOG;
+  lastTick = millis();
+  drawDnsLogScreen();
+}
+
+void stopDnsLog() {
+  dnsLogOn = false;
+}
+
+// ======================= Pwnagotchi Detector =======================
+// Pwnagotchis broadcast beacons with a distinctive ESSID (usually containing
+// "pwn" or their JSON identity tag in a vendor-specific IE). We passively sniff
+// beacons and flag any that match known patterns.
+
+void pwnaCb(void *buf, wifi_promiscuous_pkt_type_t type) {
+  if (type != WIFI_PKT_MGMT) return;
+  const wifi_promiscuous_pkt_t *p = (const wifi_promiscuous_pkt_t *)buf;
+  const uint8_t *fr = p->payload;
+  int len = p->rx_ctrl.sig_len;
+  if (len < 38) return;
+  uint8_t fc0 = fr[0];
+  if (((fc0 >> 2) & 3) != 0 || ((fc0 >> 4) & 0xF) != 8) return;  // not a beacon
+  int tp = 36;
+  if (tp >= len || fr[tp] != 0) return;
+  int sl = fr[tp + 1];
+  if (sl < 1 || sl > 32 || tp + 2 + sl > len) return;
+  char ssid[33]; memcpy(ssid, fr + tp + 2, sl); ssid[sl] = 0;
+  String s = String(ssid);
+  s.toLowerCase();
+  bool match = (s.indexOf("pwn") >= 0 || s.indexOf("agotchi") >= 0 || s.indexOf("pwnagotchi") >= 0);
+  if (!match) {
+    // Check vendor-specific IEs for the pwnagotchi JSON identity tag
+    int pos = tp + 2 + sl;
+    while (pos + 2 < len) {
+      uint8_t eid = fr[pos]; uint8_t elen = fr[pos + 1];
+      if (pos + 2 + elen > len) break;
+      if (eid == 0xDE && elen > 10) {
+        // Look for "identity" or "pwnd" in the vendor IE payload
+        for (int j = 0; j < elen - 4; j++) {
+          if (fr[pos+2+j]=='p' && fr[pos+2+j+1]=='w' && fr[pos+2+j+2]=='n' && fr[pos+2+j+3]=='d') {
+            match = true; break;
+          }
+        }
+      }
+      if (match) break;
+      pos += 2 + elen;
+    }
+  }
+  if (!match) return;
+  int next = (pwnaHead + 1) % PWNA_Q;
+  if (next == pwnaTail) return;
+  memcpy(pwnaQ[pwnaHead].name, ssid, sl + 1);
+  memcpy(pwnaQ[pwnaHead].bssid, fr + 10, 6);
+  pwnaQ[pwnaHead].rssi = p->rx_ctrl.rssi;
+  pwnaHead = next;
+  pwnaNewHit = true;
+}
+
+bool pwnaDrain() {
+  bool changed = false;
+  while (pwnaTail != pwnaHead) {
+    PwnaQPkt &q = pwnaQ[pwnaTail];
+    pwnaTail = (pwnaTail + 1) % PWNA_Q;
+    int found = -1;
+    for (int i = 0; i < pwnaCount; i++)
+      if (memcmp(pwnaList[i].bssid, q.bssid, 6) == 0) { found = i; break; }
+    if (found >= 0) {
+      pwnaList[found].rssi = q.rssi;
+      pwnaList[found].seen = millis();
+    } else if (pwnaCount < PWNA_MAX) {
+      pwnaList[pwnaCount].name = String(q.name);
+      memcpy(pwnaList[pwnaCount].bssid, q.bssid, 6);
+      pwnaList[pwnaCount].rssi = q.rssi;
+      pwnaList[pwnaCount].seen = millis();
+      pwnaCount++;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+void drawPwnaScreen() {
+  M5.Lcd.fillScreen(C_BG);
+  fillVGrad(0, 0, 240, 26, C_HDR_TOP, C_HDR_BOT);
+  M5.Lcd.setTextDatum(MC_DATUM);
+  M5.Lcd.setTextSize(2);
+  M5.Lcd.setTextColor(TFT_WHITE);
+  M5.Lcd.drawString("PWNA DETECT", 112, 13);
+  drawBatteryAt(206, 6, TFT_WHITE, C_HDR_TOP);
+
+  M5.Lcd.setTextDatum(TL_DATUM);
+  M5.Lcd.setTextSize(1);
+  if (pwnaCount == 0) {
+    M5.Lcd.setTextColor(C_MUTED, C_BG);
+    M5.Lcd.drawString("Scanning for Pwnagotchis...", 8, 36);
+    M5.Lcd.drawString("Looks for beacons with 'pwn'", 8, 50);
+    M5.Lcd.drawString("in ESSID or vendor IEs.", 8, 62);
+    M5.Lcd.setTextColor(C_OK, C_BG);
+    M5.Lcd.drawString("Area clear", 8, 80);
+  } else {
+    M5.Lcd.setTextColor(C_DANGER, C_BG);
+    M5.Lcd.drawString(String(pwnaCount) + " PWNAGOTCHI DETECTED!", 8, 30);
+    for (int i = 0; i < pwnaCount && i < 5; i++) {
+      PwnaEntry &e = pwnaList[i];
+      int y = 44 + i * 16;
+      M5.Lcd.setTextColor(C_ACCENT2, C_BG);
+      String lbl = e.name.length() ? e.name : "???";
+      if (lbl.length() > 18) lbl = lbl.substring(0, 17) + "~";
+      M5.Lcd.drawString(lbl, 8, y);
+      M5.Lcd.setTextColor(C_MUTED, C_BG);
+      M5.Lcd.drawString(String(e.rssi) + "dBm", 180, y);
+      unsigned long ago = (millis() - e.seen) / 1000;
+      M5.Lcd.drawString(String(ago) + "s", 220, y);
+    }
+  }
+  M5.Lcd.setTextColor(C_MUTED);
+  M5.Lcd.setTextDatum(BL_DATUM);
+  M5.Lcd.drawString("ch" + String((int)reconChannel) + "  holdB:back", 6, 134);
+  drawBloodFrame();
+}
+
+void startPwnaDet() {
+  pwnaCount = 0; pwnaHead = pwnaTail = 0; pwnaNewHit = false;
+  WiFi.mode(WIFI_STA); WiFi.disconnect(false); delay(50);
+  esp_wifi_set_promiscuous(true);
+  wifi_promiscuous_filter_t filt;
+  filt.filter_mask = WIFI_PROMIS_FILTER_MASK_MGMT;
+  esp_wifi_set_promiscuous_filter(&filt);
+  esp_wifi_set_promiscuous_rx_cb(&pwnaCb);
+  reconChannel = 1;
+  esp_wifi_set_channel(reconChannel, WIFI_SECOND_CHAN_NONE);
+  appState = ST_PWNA_DET;
+  lastHop = millis(); lastTick = millis();
+  drawPwnaScreen();
+}
+
+void stopPwnaDet() {
+  esp_wifi_set_promiscuous(false);
+  WiFi.mode(WIFI_OFF);
 }
 
 // ======================= BLE HID keyboard (WiFi Duck over BLE) =======================
@@ -4557,7 +5727,7 @@ int currentMenuCount() {
   if (appState == ST_MENU_MAIN)   return 5;  // Evil Portal / WiFi Duck / Recon / Config / Exit
   if (appState == ST_MENU_PORTAL) return 6;  // Start / Evil Twin / Capture WPA / Info / Reset / Back
   if (appState == ST_MENU_DUCK)   return 4;  // Start Duck / BLE Duck / Info / Back
-  if (appState == ST_MENU_RECON)  return 8;  // Probe Sniffer / Beacon Flood / Karma / BLE Scan / BLE Spam / Net Scan / BLE Clone / Back
+  if (appState == ST_MENU_RECON)  return 15; // Probe Sniffer / Beacon Flood / Karma / BLE Scan / BLE Spam / Net Scan / BLE Clone / Pkt Monitor / Deauth Detect / Station Sniff / Port Scan / SSDP / DNS Log / Pwna Detect / Back
   return 6;                                  // Beep / LED / Brightness / Flip / MAC Random / Back
 }
 
@@ -4591,8 +5761,10 @@ void menuItem(int i, String &label, int &icon) {
     const int   I[] = {IC_TOOLS, IC_DUCK, IC_TWIN, IC_CONFIG, IC_POWER};
     label = L[i]; icon = I[i];
   } else if (appState == ST_MENU_RECON) {
-    const char* L[] = {"Probe Sniffer", "Beacon Flood", "Karma", "BLE Scan", "BLE Spam", "Net Scanner", "BLE Clone", "Back"};
-    const int   I[] = {IC_TWIN, IC_TWIN, IC_KEY, IC_TWIN, IC_TWIN, IC_TWIN, IC_TWIN, IC_BACK};
+    const char* L[] = {"Probe Sniffer", "Beacon Flood", "Karma", "BLE Scan", "BLE Spam", "Net Scanner", "BLE Clone",
+                        "Pkt Monitor", "Deauth Detect", "Station Sniff", "Port Scan", "SSDP Discover", "DNS Logger", "Pwna Detect", "Back"};
+    const int   I[] = {IC_TWIN, IC_TWIN, IC_KEY, IC_TWIN, IC_TWIN, IC_TWIN, IC_TWIN,
+                        IC_TWIN, IC_KEY, IC_TWIN, IC_TWIN, IC_TWIN, IC_TWIN, IC_KEY, IC_BACK};
     label = L[i]; icon = I[i];
   } else if (appState == ST_MENU_PORTAL) {
     const char* L[] = {"Start Portal", "Evil Twin", "Capture WPA", "Device Info", "Reset Captures", "Back"};
@@ -4855,14 +6027,21 @@ void selectCurrent() {
     else if (menuSel == 3) { appState = ST_MENU_CONFIG; menuSel = 0; drawMenu(true); }
     else                   { doExit(); }
   } else if (appState == ST_MENU_RECON) {
-    if (menuSel == 0)      { startProbeSniffer(); }
-    else if (menuSel == 1) { startBeaconFlood(); }
-    else if (menuSel == 2) { startKarma(); }
-    else if (menuSel == 3) { startBleScan(); }
-    else if (menuSel == 4) { startBleSpam(); }
-    else if (menuSel == 5) { startNetScan(); }
-    else if (menuSel == 6) { startBleClonePick(); }
-    else                   { appState = ST_MENU_MAIN; menuSel = 2; drawMenu(true); }
+    if (menuSel == 0)       { startProbeSniffer(); }
+    else if (menuSel == 1)  { startBeaconFlood(); }
+    else if (menuSel == 2)  { startKarma(); }
+    else if (menuSel == 3)  { startBleScan(); }
+    else if (menuSel == 4)  { startBleSpam(); }
+    else if (menuSel == 5)  { startNetScan(); }
+    else if (menuSel == 6)  { startBleClonePick(); }
+    else if (menuSel == 7)  { startPktMon(); }
+    else if (menuSel == 8)  { startDeauthDet(); }
+    else if (menuSel == 9)  { startStaSniff(); }
+    else if (menuSel == 10) { if (netDevCount > 0) startPortScan(0); }
+    else if (menuSel == 11) { startSsdp(); }
+    else if (menuSel == 12) { startDnsLog(); }
+    else if (menuSel == 13) { startPwnaDet(); }
+    else                    { appState = ST_MENU_MAIN; menuSel = 2; drawMenu(true); }
   } else if (appState == ST_MENU_PORTAL) {
     if (menuSel == 0)      { startPortal(); }               // -> ST_RUNNING (plain open AP)
     else if (menuSel == 1) { enterScan(SCAN_TWIN); }        // Evil Twin -> scan + pick target
@@ -5152,6 +6331,10 @@ void loop() {
       appState = ST_MENU_RECON; menuSel = 5; drawMenu(true);
       return;
     }
+    if (M5.BtnA.wasPressed() && netDevCount > 0) {
+      startPortScan(netScanTop < netDevCount ? netScanTop : 0);
+      return;
+    }
     if (M5.BtnB.wasReleased() && netDevCount > 0) {
       netScanTop += 5;
       if (netScanTop >= netDevCount) netScanTop = 0;
@@ -5196,6 +6379,153 @@ void loop() {
       stopBleClone();
       appState = ST_MENU_RECON; menuSel = 6; drawMenu(true);
       return;
+    }
+    return;
+  }
+
+  if (appState == ST_PKT_MON) {
+    if (M5.BtnB.pressedFor(800)) {
+      stopPktMon();
+      appState = ST_MENU_RECON; menuSel = 7; drawMenu(true);
+      return;
+    }
+    if ((millis() - lastHop) > 200) {
+      lastHop = millis();
+      reconChannel = (reconChannel % 13) + 1;
+      esp_wifi_set_channel(reconChannel, WIFI_SECOND_CHAN_NONE);
+    }
+    if ((millis() - pktLastSample) > 250) {
+      pktLastSample = millis();
+      uint32_t c = pktCounter; pktCounter = 0;
+      pktTotal += c;
+      pktHist[pktHistIdx] = (c > 65535) ? 65535 : (uint16_t)c;
+      pktHistIdx = (pktHistIdx + 1) % PKTMON_HIST;
+    }
+    if ((millis() - lastTick) > 300) {
+      lastTick = millis();
+      drawPktMonScreen();
+    }
+    return;
+  }
+
+  if (appState == ST_DEAUTH_DET) {
+    if (M5.BtnB.pressedFor(800)) {
+      stopDeauthDet();
+      appState = ST_MENU_RECON; menuSel = 8; drawMenu(true);
+      return;
+    }
+    if ((millis() - lastHop) > 350) {
+      lastHop = millis();
+      reconChannel = (reconChannel % 13) + 1;
+      esp_wifi_set_channel(reconChannel, WIFI_SECOND_CHAN_NONE);
+    }
+    if ((millis() - deauthLastSample) > 250) {
+      deauthLastSample = millis();
+      uint32_t c = deauthCounter; deauthCounter = 0;
+      deauthTotal += c;
+      deauthHist[deauthHistIdx] = (c > 65535) ? 65535 : (uint16_t)c;
+      deauthHistIdx = (deauthHistIdx + 1) % DEAUTH_HIST;
+      deauthAlert = (c > 0);
+      if (deauthAlert && soundOn) M5.Speaker.tone(2000, 80);
+    }
+    if ((millis() - lastTick) > 300) {
+      lastTick = millis();
+      drawDeauthDetScreen();
+    }
+    return;
+  }
+
+  if (appState == ST_STATION_SNIFF) {
+    if (M5.BtnB.pressedFor(800)) {
+      stopStaSniff();
+      appState = ST_MENU_RECON; menuSel = 9; drawMenu(true);
+      return;
+    }
+    if (M5.BtnB.wasReleased() && staCount > 0) {
+      staTop += 6;
+      if (staTop >= staCount) staTop = 0;
+      drawStaScreen();
+    }
+    if ((millis() - lastHop) > 280) {
+      lastHop = millis();
+      reconChannel = (reconChannel % 13) + 1;
+      esp_wifi_set_channel(reconChannel, WIFI_SECOND_CHAN_NONE);
+    }
+    bool changed = staDrain();
+    if (changed || (millis() - lastTick) > 1000) {
+      lastTick = millis();
+      drawStaScreen();
+    }
+    return;
+  }
+
+  if (appState == ST_PORT_SCAN) {
+    if (M5.BtnB.pressedFor(800)) {
+      appState = ST_MENU_RECON; menuSel = 10; drawMenu(true);
+      return;
+    }
+    if (M5.BtnA.wasPressed() && netDevCount > 1) {
+      pscanTarget = (pscanTarget + 1) % netDevCount;
+      drawPortScanScreen();
+      pscanRun(pscanTarget);
+      drawPortScanScreen();
+    }
+    if (M5.BtnB.wasReleased()) {
+      pscanTop++;
+      drawPortScanScreen();
+    }
+    return;
+  }
+
+  if (appState == ST_SSDP) {
+    if (M5.BtnB.pressedFor(800)) {
+      appState = ST_MENU_RECON; menuSel = 11; drawMenu(true);
+      return;
+    }
+    if (M5.BtnB.wasReleased() && ssdpCount > 0) {
+      ssdpTop += 5;
+      if (ssdpTop >= ssdpCount) ssdpTop = 0;
+      drawSsdpScreen();
+    }
+    return;
+  }
+
+  if (appState == ST_DNS_LOG) {
+    dnsServer.processNextRequest();
+    webServer.handleClient();
+    if (M5.BtnB.pressedFor(800)) {
+      stopDnsLog();
+      appState = ST_MENU_RECON; menuSel = 12; drawMenu(true);
+      return;
+    }
+    if (M5.BtnB.wasReleased() && dnsLogCount > 0) {
+      dnsLogTop += 7;
+      if (dnsLogTop >= dnsLogCount) dnsLogTop = 0;
+      drawDnsLogScreen();
+    }
+    if ((millis() - lastTick) > 1000) {
+      lastTick = millis();
+      drawDnsLogScreen();
+    }
+    return;
+  }
+
+  if (appState == ST_PWNA_DET) {
+    if (M5.BtnB.pressedFor(800)) {
+      stopPwnaDet();
+      appState = ST_MENU_RECON; menuSel = 13; drawMenu(true);
+      return;
+    }
+    if ((millis() - lastHop) > 280) {
+      lastHop = millis();
+      reconChannel = (reconChannel % 13) + 1;
+      esp_wifi_set_channel(reconChannel, WIFI_SECOND_CHAN_NONE);
+    }
+    bool changed = pwnaDrain();
+    if (pwnaNewHit && soundOn) { M5.Speaker.tone(3000, 200); pwnaNewHit = false; }
+    if (changed || (millis() - lastTick) > 1000) {
+      lastTick = millis();
+      drawPwnaScreen();
     }
     return;
   }

@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 135" width="480" height="270">
+  <defs>
+    <linearGradient id="hdr" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#a8181a"/>
+      <stop offset="100%" stop-color="#44080a"/>
+    </linearGradient>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0e0607"/>
+      <stop offset="100%" stop-color="#040102"/>
+    </linearGradient>
+    <linearGradient id="selGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#a8181a"/>
+      <stop offset="100%" stop-color="#46080a"/>
+    </linearGradient>
+    <filter id="cardShadow">
+      <feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="#030102" flood-opacity="0.8"/>
+    </filter>
+  </defs>
+  <!-- Background -->
+  <rect width="240" height="135" fill="url(#bgGrad)"/>
+  <!-- Header bar -->
+  <rect x="0" y="0" width="240" height="26" fill="url(#hdr)"/>
+  <!-- Mini skull in header -->
+  <circle cx="12" cy="12" r="5" fill="#f0ece8"/>
+  <rect x="9" y="16" rx="1" width="6" height="3" fill="#f0ece8"/>
+  <circle cx="10" cy="12" r="1.5" fill="#080304"/>
+  <circle cx="14" cy="12" r="1.5" fill="#080304"/>
+  <circle cx="10" cy="12" r="0.8" fill="#ff2420"/>
+  <circle cx="14" cy="12" r="0.8" fill="#ff2420"/>
+  <text x="24" y="17" fill="white" font-family="monospace" font-weight="bold" font-size="12">MAIN MENU</text>
+  <!-- Battery -->
+  <rect x="206" y="6" width="24" height="12" rx="2" fill="none" stroke="white" stroke-width="1"/>
+  <rect x="230" y="9" width="3" height="6" rx="1" fill="white"/>
+  <rect x="208" y="8" width="14" height="8" rx="1" fill="#46a55c"/>
+  <!-- Blood drips from header -->
+  <line x1="0" y1="26" x2="240" y2="26" stroke="#480406" stroke-width="1"/>
+  <line x1="0" y1="27" x2="240" y2="27" stroke="#960a0c" stroke-width="1"/>
+  <rect x="1" y="28" width="2" height="50" fill="#960a0c"/>
+  <circle cx="2" cy="78" r="2" fill="#960a0c"/>
+  <rect x="4" y="28" width="2" height="22" fill="#960a0c"/>
+  <circle cx="5" cy="50" r="2" fill="#960a0c"/>
+  <rect x="233" y="28" width="2" height="32" fill="#960a0c"/>
+  <circle cx="234" cy="60" r="2" fill="#960a0c"/>
+  <rect x="236" y="28" width="2" height="68" fill="#960a0c"/>
+  <circle cx="237" cy="96" r="2" fill="#960a0c"/>
+  <!-- Row 1: Evil Portal (SELECTED) -->
+  <rect x="10" y="32" width="220" height="22" rx="4" fill="url(#selGrad)" filter="url(#cardShadow)"/>
+  <rect x="10" y="32" width="220" height="1" fill="#e03a36" opacity="0.5"/>
+  <!-- WiFi icon -->
+  <text x="22" y="47" fill="white" font-family="monospace" font-size="9">📶</text>
+  <text x="38" y="47" fill="white" font-family="monospace" font-weight="bold" font-size="10">Evil Portal</text>
+  <!-- Row 2: WiFi Duck -->
+  <rect x="10" y="56" width="220" height="22" rx="4" fill="#1e0f11" filter="url(#cardShadow)"/>
+  <rect x="10" y="56" width="220" height="1" fill="#421e20" opacity="0.5"/>
+  <text x="22" y="71" fill="#9c8080" font-family="monospace" font-size="9">🐤</text>
+  <text x="38" y="71" fill="#9c8080" font-family="monospace" font-size="10">WiFi Duck</text>
+  <!-- Row 3: Recon -->
+  <rect x="10" y="80" width="220" height="22" rx="4" fill="#1e0f11" filter="url(#cardShadow)"/>
+  <rect x="10" y="80" width="220" height="1" fill="#421e20" opacity="0.5"/>
+  <text x="22" y="95" fill="#9c8080" font-family="monospace" font-size="9">📡</text>
+  <text x="38" y="95" fill="#9c8080" font-family="monospace" font-size="10">Recon</text>
+  <!-- Row 4: Configuration -->
+  <rect x="10" y="104" width="220" height="22" rx="4" fill="#1e0f11" filter="url(#cardShadow)"/>
+  <rect x="10" y="104" width="220" height="1" fill="#421e20" opacity="0.5"/>
+  <text x="22" y="119" fill="#9c8080" font-family="monospace" font-size="9">⚙️</text>
+  <text x="38" y="119" fill="#9c8080" font-family="monospace" font-size="10">Configuration</text>
+  <!-- Footer -->
+  <text x="120" y="133" text-anchor="middle" fill="#686062" font-family="monospace" font-size="7">B:move  A:select</text>
+  <!-- Device frame -->
+  <rect x="0" y="0" width="240" height="135" rx="4" fill="none" stroke="#333" stroke-width="2"/>
+</svg>
