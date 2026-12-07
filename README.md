@@ -127,7 +127,7 @@ Built on the **M5Unified** driver stack with **LittleFS** persistence (captures,
 
 ### 🖥️ Operator Dashboard (`/admin`)
 
-<img src="media/dashboard.svg" alt="Operator dashboard — tabbed web panel with status cards, capture table, Duck editor, and recon overview" width="720">
+<img src="media/web_dashboard.svg" alt="Operator dashboard — tabbed web panel with status cards, capture table, Duck editor, and recon overview" width="720">
 
 The web dashboard at `http://172.0.0.1/admin` is the central control panel for the operator. It features four tabs:
 
