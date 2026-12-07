@@ -1,78 +1,38 @@
-﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 930" font-family="'Courier New',Consolas,monospace">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 2080" font-family="'Courier New',Consolas,monospace">
 <defs>
-  <!-- Header gradient -->
   <linearGradient id="hdr" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0%" stop-color="#0d0203"/>
-    <stop offset="20%" stop-color="#1a0304"/>
-    <stop offset="50%" stop-color="#3a0607"/>
-    <stop offset="80%" stop-color="#6e0a0a"/>
+    <stop offset="0%" stop-color="#0d0203"/><stop offset="20%" stop-color="#1a0304"/>
+    <stop offset="50%" stop-color="#3a0607"/><stop offset="80%" stop-color="#6e0a0a"/>
     <stop offset="100%" stop-color="#960a0c"/>
   </linearGradient>
-  <!-- Card bg -->
-  <linearGradient id="cardBg" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0%" stop-color="#130b0c"/>
-    <stop offset="100%" stop-color="#0e0708"/>
-  </linearGradient>
-  <!-- Blood drip -->
   <linearGradient id="drip" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0%" stop-color="#b11212"/>
-    <stop offset="60%" stop-color="#6e0a0a"/>
+    <stop offset="0%" stop-color="#b11212"/><stop offset="60%" stop-color="#6e0a0a"/>
     <stop offset="100%" stop-color="#3a0607"/>
   </linearGradient>
-  <!-- Progress bar fills -->
   <linearGradient id="progGreen" x1="0" y1="0" x2="1" y2="0">
-    <stop offset="0%" stop-color="#2a9060"/>
-    <stop offset="100%" stop-color="#30a36c"/>
+    <stop offset="0%" stop-color="#2a9060"/><stop offset="100%" stop-color="#30a36c"/>
   </linearGradient>
   <linearGradient id="progRed" x1="0" y1="0" x2="1" y2="0">
-    <stop offset="0%" stop-color="#6e0a0a"/>
-    <stop offset="100%" stop-color="#960a0c"/>
+    <stop offset="0%" stop-color="#6e0a0a"/><stop offset="100%" stop-color="#960a0c"/>
   </linearGradient>
-  <!-- Tab active glow -->
-  <filter id="tabGlow">
-    <feGaussianBlur in="SourceGraphic" stdDeviation="3"/>
-  </filter>
-  <!-- Text glow for title -->
   <filter id="titleGlow">
     <feGaussianBlur in="SourceAlpha" stdDeviation="6" result="blur"/>
     <feFlood flood-color="#ff2420" flood-opacity="0.6" result="color"/>
     <feComposite in="color" in2="blur" operator="in" result="glow"/>
-    <feMerge>
-      <feMergeNode in="glow"/>
-      <feMergeNode in="SourceGraphic"/>
-    </feMerge>
+    <feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge>
   </filter>
-  <!-- Badge glow -->
-  <filter id="badgeGlow">
-    <feGaussianBlur in="SourceAlpha" stdDeviation="2" result="blur"/>
-    <feFlood flood-color="#30a36c" flood-opacity="0.4" result="color"/>
-    <feComposite in="color" in2="blur" operator="in" result="glow"/>
-    <feMerge>
-      <feMergeNode in="glow"/>
-      <feMergeNode in="SourceGraphic"/>
-    </feMerge>
-  </filter>
-  <!-- Card hover glow -->
   <filter id="cardGlow">
     <feGaussianBlur in="SourceAlpha" stdDeviation="4" result="blur"/>
-    <feFlood flood-color="#960a0c" flood-opacity="0.25" result="color"/>
+    <feFlood flood-color="#960a0c" flood-opacity="0.2" result="color"/>
     <feComposite in="color" in2="blur" operator="in" result="glow"/>
-    <feMerge>
-      <feMergeNode in="glow"/>
-      <feMergeNode in="SourceGraphic"/>
-    </feMerge>
+    <feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge>
   </filter>
-  <!-- Accent pulse text shadow -->
   <filter id="accentGlow">
     <feGaussianBlur in="SourceAlpha" stdDeviation="3" result="blur"/>
     <feFlood flood-color="#ff2420" flood-opacity="0.5" result="color"/>
     <feComposite in="color" in2="blur" operator="in" result="glow"/>
-    <feMerge>
-      <feMergeNode in="glow"/>
-      <feMergeNode in="SourceGraphic"/>
-    </feMerge>
+    <feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge>
   </filter>
-  <!-- Skull shadow -->
   <filter id="skullShd" x="-20%" y="-15%" width="140%" height="140%">
     <feGaussianBlur in="SourceAlpha" stdDeviation="2.5" result="s"/>
     <feOffset dx="1" dy="2" result="o"/>
@@ -81,35 +41,32 @@
     <feMerge><feMergeNode in="d"/><feMergeNode in="SourceGraphic"/></feMerge>
   </filter>
   <style>
-    @keyframes drip1 { 0% { transform: scaleY(0); opacity: 0.9; } 60% { transform: scaleY(1); opacity: 0.8; } 100% { transform: scaleY(1.3); opacity: 0; } }
-    @keyframes drip2 { 0% { transform: scaleY(0); opacity: 0.9; } 60% { transform: scaleY(1); opacity: 0.8; } 100% { transform: scaleY(1.2); opacity: 0; } }
-    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.6; } }
-    @keyframes heartbeat { 0%,100% { transform: scale(1); } 15% { transform: scale(1.1); } 30% { transform: scale(1); } 45% { transform: scale(1.14); } 70% { transform: scale(1); } }
-    @keyframes glitch { 0% { opacity: 1; } 92% { opacity: 1; } 93% { opacity: 0.3; transform: translate(2px, 0); } 94% { opacity: 0.9; transform: translate(-1px, 0); } 95% { opacity: 0.2; } 96% { opacity: 1; transform: translate(0, 0); } 100% { opacity: 1; } }
-    .d1 { animation: drip1 3.5s ease-in infinite; transform-origin: top; }
-    .d2 { animation: drip2 4.2s ease-in 1.4s infinite; transform-origin: top; }
-    .d3 { animation: drip1 3.8s ease-in 0.5s infinite; transform-origin: top; }
-    .d4 { animation: drip2 4s ease-in 2.2s infinite; transform-origin: top; }
-    .d5 { animation: drip1 3.3s ease-in 0.8s infinite; transform-origin: top; }
-    .d6 { animation: drip2 5s ease-in 1.9s infinite; transform-origin: top; }
-    .d7 { animation: drip1 3.7s ease-in 2.6s infinite; transform-origin: top; }
-    .skull-beat { animation: heartbeat 2s infinite; transform-origin: center; }
-    .accent-pulse { animation: pulse 2s infinite; }
-    .title-glitch { animation: glitch 4s infinite; }
+    @keyframes drip1{0%{transform:scaleY(0);opacity:.9}60%{transform:scaleY(1);opacity:.8}100%{transform:scaleY(1.3);opacity:0}}
+    @keyframes drip2{0%{transform:scaleY(0);opacity:.9}60%{transform:scaleY(1);opacity:.8}100%{transform:scaleY(1.2);opacity:0}}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+    @keyframes heartbeat{0%,100%{transform:scale(1)}15%{transform:scale(1.1)}30%{transform:scale(1)}45%{transform:scale(1.14)}70%{transform:scale(1)}}
+    @keyframes glitch{0%{opacity:1}92%{opacity:1}93%{opacity:.3;transform:translate(2px,0)}94%{opacity:.9;transform:translate(-1px,0)}95%{opacity:.2}96%{opacity:1;transform:translate(0,0)}100%{opacity:1}}
+    .d1{animation:drip1 3.5s ease-in infinite;transform-origin:top}
+    .d2{animation:drip2 4.2s ease-in 1.4s infinite;transform-origin:top}
+    .d3{animation:drip1 3.8s ease-in .5s infinite;transform-origin:top}
+    .d4{animation:drip2 4s ease-in 2.2s infinite;transform-origin:top}
+    .d5{animation:drip1 3.3s ease-in .8s infinite;transform-origin:top}
+    .d6{animation:drip2 5s ease-in 1.9s infinite;transform-origin:top}
+    .d7{animation:drip1 3.7s ease-in 2.6s infinite;transform-origin:top}
+    .skull-beat{animation:heartbeat 2s infinite;transform-origin:center}
+    .accent-pulse{animation:pulse 2s infinite}
+    .title-glitch{animation:glitch 4s infinite}
   </style>
 </defs>
 
 <!-- Background -->
-<rect width="800" height="930" fill="#080304"/>
-<!-- Subtle radial vignette at top -->
-<rect width="800" height="930" fill="url(#hdr)" opacity="0.08"/>
+<rect width="800" height="2080" fill="#080304"/>
+<rect width="800" height="2080" fill="url(#hdr)" opacity="0.06"/>
 
-<!-- ==================== HEADER ==================== -->
+<!-- ===== HEADER ===== -->
 <rect y="0" width="800" height="105" fill="url(#hdr)"/>
-<!-- Bottom border glow -->
 <rect y="103" width="800" height="2" fill="#960a0c"/>
 <rect y="104" width="800" height="1" fill="#ff2420" opacity="0.5"/>
-
 <!-- Anatomical skull -->
 <g class="skull-beat" transform="translate(374, 6) scale(0.13)">
   <g filter="url(#skullShd)">
@@ -214,14 +171,14 @@
   <circle cx="237" cy="128" r="14" fill="#ff2420" opacity="0.8"/>
   <circle cx="237" cy="128" r="8" fill="#ff4440" opacity="0.9"/>
 </g>
-<!-- VEXZORD title -->
-<text x="400" y="74" text-anchor="middle" font-size="32" font-weight="900" fill="#ff2420" letter-spacing="10" filter="url(#titleGlow)" class="title-glitch">VEXZORD</text>
-<!-- Subtitle -->
-<text x="400" y="93" text-anchor="middle" font-size="10" fill="#6a4040" letter-spacing="4">â˜  OFFENSIVE SECURITY MULTI-TOOL â˜ </text>
 
-<!-- Blood drips from header -->
+<!-- Title -->
+<text x="400" y="74" text-anchor="middle" font-size="32" font-weight="900" fill="#ff2420" letter-spacing="10" filter="url(#titleGlow)" class="title-glitch">VEXZORD</text>
+<text x="400" y="93" text-anchor="middle" font-size="10" fill="#6a4040" letter-spacing="4">&#x2620; OFFENSIVE SECURITY MULTI-TOOL &#x2620;</text>
+
+<!-- Blood drips -->
 <g>
-  <rect class="d1" x="56" y="105" width="3" height="28" rx="1.5" fill="url(#drip)"/>
+  <rect class="d1" x="56"  y="105" width="3" height="28" rx="1.5" fill="url(#drip)"/>
   <rect class="d2" x="144" y="105" width="3" height="32" rx="1.5" fill="url(#drip)"/>
   <rect class="d3" x="280" y="105" width="3" height="25" rx="1.5" fill="url(#drip)"/>
   <rect class="d4" x="384" y="105" width="3" height="30" rx="1.5" fill="url(#drip)"/>
@@ -230,283 +187,489 @@
   <rect class="d7" x="704" y="105" width="3" height="27" rx="1.5" fill="url(#drip)"/>
 </g>
 
-<!-- ==================== STAT TILES ==================== -->
+<!-- ===== STAT TILES ===== -->
 <g transform="translate(20, 148)">
-  <!-- Tile 1: Souls -->
   <g>
-    <rect x="0" y="0" width="90" height="52" rx="2" fill="#110a0b" stroke="#3a1c1e" stroke-width="1"/>
-    <rect x="0" y="0" width="3" height="52" rx="1" fill="#960a0c"/>
-    <text x="48" y="17" text-anchor="middle" font-size="8" fill="#8a7070" letter-spacing="1.5" font-weight="700">ðŸ’€ SOULS</text>
+    <rect width="90" height="52" rx="2" fill="#110a0b" stroke="#3a1c1e"/><rect width="3" height="52" rx="1" fill="#960a0c"/>
+    <text x="48" y="17" text-anchor="middle" font-size="8" fill="#8a7070" letter-spacing="1.5" font-weight="700">SOULS</text>
     <text x="48" y="40" text-anchor="middle" font-size="20" font-weight="700" fill="#ff2420" filter="url(#accentGlow)" class="accent-pulse">7</text>
   </g>
-  <!-- Tile 2: Stored -->
-  <g transform="translate(96, 0)">
-    <rect x="0" y="0" width="90" height="52" rx="2" fill="#110a0b" stroke="#3a1c1e" stroke-width="1"/>
-    <rect x="0" y="0" width="3" height="52" rx="1" fill="#960a0c"/>
-    <text x="48" y="17" text-anchor="middle" font-size="8" fill="#8a7070" letter-spacing="1.5" font-weight="700">âš” STORED</text>
+  <g transform="translate(96,0)">
+    <rect width="90" height="52" rx="2" fill="#110a0b" stroke="#3a1c1e"/><rect width="3" height="52" rx="1" fill="#960a0c"/>
+    <text x="48" y="17" text-anchor="middle" font-size="8" fill="#8a7070" letter-spacing="1.5" font-weight="700">STORED</text>
     <text x="48" y="40" text-anchor="middle" font-size="20" font-weight="700" fill="#ddd5d5">7/50</text>
   </g>
-  <!-- Tile 3: Clients -->
-  <g transform="translate(192, 0)">
-    <rect x="0" y="0" width="90" height="52" rx="2" fill="#110a0b" stroke="#3a1c1e" stroke-width="1"/>
-    <rect x="0" y="0" width="3" height="52" rx="1" fill="#960a0c"/>
-    <text x="48" y="17" text-anchor="middle" font-size="8" fill="#8a7070" letter-spacing="1.5" font-weight="700">ðŸ‘ CLIENTS</text>
+  <g transform="translate(192,0)">
+    <rect width="90" height="52" rx="2" fill="#110a0b" stroke="#3a1c1e"/><rect width="3" height="52" rx="1" fill="#960a0c"/>
+    <text x="48" y="17" text-anchor="middle" font-size="8" fill="#8a7070" letter-spacing="1.5" font-weight="700">CLIENTS</text>
     <text x="48" y="40" text-anchor="middle" font-size="20" font-weight="700" fill="#ddd5d5">2</text>
   </g>
-  <!-- Tile 4: Battery -->
-  <g transform="translate(288, 0)">
-    <rect x="0" y="0" width="90" height="52" rx="2" fill="#110a0b" stroke="#3a1c1e" stroke-width="1"/>
-    <rect x="0" y="0" width="3" height="52" rx="1" fill="#960a0c"/>
-    <text x="48" y="17" text-anchor="middle" font-size="8" fill="#8a7070" letter-spacing="1.5" font-weight="700">âš¡ BATTERY</text>
+  <g transform="translate(288,0)">
+    <rect width="90" height="52" rx="2" fill="#110a0b" stroke="#3a1c1e"/><rect width="3" height="52" rx="1" fill="#960a0c"/>
+    <text x="48" y="17" text-anchor="middle" font-size="8" fill="#8a7070" letter-spacing="1.5" font-weight="700">BATTERY</text>
     <text x="48" y="36" text-anchor="middle" font-size="18" font-weight="700" fill="#ddd5d5">85%</text>
     <rect x="10" y="42" width="70" height="4" rx="2" fill="#1a0a0b"/>
     <rect x="10" y="42" width="60" height="4" rx="2" fill="url(#progGreen)"/>
   </g>
-  <!-- Tile 5: Uptime -->
-  <g transform="translate(384, 0)">
-    <rect x="0" y="0" width="90" height="52" rx="2" fill="#110a0b" stroke="#3a1c1e" stroke-width="1"/>
-    <rect x="0" y="0" width="3" height="52" rx="1" fill="#960a0c"/>
-    <text x="48" y="17" text-anchor="middle" font-size="8" fill="#8a7070" letter-spacing="1.5" font-weight="700">â± UPTIME</text>
+  <g transform="translate(384,0)">
+    <rect width="90" height="52" rx="2" fill="#110a0b" stroke="#3a1c1e"/><rect width="3" height="52" rx="1" fill="#960a0c"/>
+    <text x="48" y="17" text-anchor="middle" font-size="8" fill="#8a7070" letter-spacing="1.5" font-weight="700">UPTIME</text>
     <text x="48" y="40" text-anchor="middle" font-size="15" font-weight="700" fill="#ddd5d5">01:24:38</text>
   </g>
-  <!-- Tile 6: Heap -->
-  <g transform="translate(480, 0)">
-    <rect x="0" y="0" width="90" height="52" rx="2" fill="#110a0b" stroke="#3a1c1e" stroke-width="1"/>
-    <rect x="0" y="0" width="3" height="52" rx="1" fill="#960a0c"/>
-    <text x="48" y="17" text-anchor="middle" font-size="8" fill="#8a7070" letter-spacing="1.5" font-weight="700">ðŸ§  HEAP</text>
+  <g transform="translate(480,0)">
+    <rect width="90" height="52" rx="2" fill="#110a0b" stroke="#3a1c1e"/><rect width="3" height="52" rx="1" fill="#960a0c"/>
+    <text x="48" y="17" text-anchor="middle" font-size="8" fill="#8a7070" letter-spacing="1.5" font-weight="700">HEAP</text>
     <text x="48" y="40" text-anchor="middle" font-size="18" font-weight="700" fill="#ddd5d5">142K</text>
   </g>
-  <!-- Tile 7: Flash -->
-  <g transform="translate(576, 0)">
-    <rect x="0" y="0" width="104" height="52" rx="2" fill="#110a0b" stroke="#3a1c1e" stroke-width="1"/>
-    <rect x="0" y="0" width="3" height="52" rx="1" fill="#960a0c"/>
-    <text x="55" y="17" text-anchor="middle" font-size="8" fill="#8a7070" letter-spacing="1.5" font-weight="700">ðŸ’¾ FLASH</text>
+  <g transform="translate(576,0)">
+    <rect width="104" height="52" rx="2" fill="#110a0b" stroke="#3a1c1e"/><rect width="3" height="52" rx="1" fill="#960a0c"/>
+    <text x="55" y="17" text-anchor="middle" font-size="8" fill="#8a7070" letter-spacing="1.5" font-weight="700">FLASH</text>
     <text x="55" y="36" text-anchor="middle" font-size="14" font-weight="700" fill="#ddd5d5">48/1408K</text>
     <rect x="10" y="42" width="84" height="4" rx="2" fill="#1a0a0b"/>
     <rect x="10" y="42" width="3" height="4" rx="2" fill="url(#progRed)"/>
   </g>
-  <!-- Tile 8: Channel -->
-  <g transform="translate(686, 0)">
-    <rect x="0" y="0" width="90" height="52" rx="2" fill="#110a0b" stroke="#3a1c1e" stroke-width="1"/>
-    <rect x="0" y="0" width="3" height="52" rx="1" fill="#960a0c"/>
-    <text x="48" y="17" text-anchor="middle" font-size="8" fill="#8a7070" letter-spacing="1.5" font-weight="700">ðŸ“¡ CHANNEL</text>
+  <g transform="translate(686,0)">
+    <rect width="90" height="52" rx="2" fill="#110a0b" stroke="#3a1c1e"/><rect width="3" height="52" rx="1" fill="#960a0c"/>
+    <text x="48" y="17" text-anchor="middle" font-size="8" fill="#8a7070" letter-spacing="1.5" font-weight="700">CHANNEL</text>
     <text x="48" y="40" text-anchor="middle" font-size="20" font-weight="700" fill="#ddd5d5">6</text>
   </g>
 </g>
 
-<!-- ==================== TAB BAR ==================== -->
+<!-- ===== TAB BAR ===== -->
 <g transform="translate(20, 218)">
   <rect x="0" y="28" width="760" height="2" fill="#3a1c1e"/>
-  <!-- Active tab: Overview -->
-  <text x="12" y="20" font-size="11" fill="#ff2420" font-weight="700" letter-spacing="2">â˜  OVERVIEW</text>
+  <text x="12"  y="20" font-size="11" fill="#ff2420" font-weight="700" letter-spacing="2">&#x2620; OVERVIEW</text>
   <rect x="4" y="28" width="100" height="2" fill="#ff2420"/>
-  <!-- Tab: Souls -->
-  <text x="128" y="20" font-size="11" fill="#8a7070" font-weight="700" letter-spacing="2">ðŸ’€ SOULS (7)</text>
-  <!-- Tab: Duck -->
-  <text x="276" y="20" font-size="11" fill="#8a7070" font-weight="700" letter-spacing="2">ðŸ¦ DUCK</text>
-  <!-- Tab: Recon -->
-  <text x="378" y="20" font-size="11" fill="#8a7070" font-weight="700" letter-spacing="2">ðŸ“¡ RECON</text>
+  <text x="134" y="20" font-size="11" fill="#8a7070" font-weight="700" letter-spacing="2">&#x1F480; SOULS (7)</text>
+  <text x="290" y="20" font-size="11" fill="#8a7070" font-weight="700" letter-spacing="2">&#x1F426; DUCK</text>
+  <text x="390" y="20" font-size="11" fill="#8a7070" font-weight="700" letter-spacing="2">&#x1F4E1; RECON</text>
 </g>
 
-<!-- ==================== ACTION BUTTONS ==================== -->
+<!-- ===== TAB 1: OVERVIEW ===== -->
+<!-- Action buttons -->
 <g transform="translate(20, 258)">
-  <rect x="0" y="0" width="82" height="30" rx="4" fill="#110a0b" stroke="#3a1c1e" stroke-width="1"/>
-  <text x="41" y="19" text-anchor="middle" font-size="10" fill="#ddd5d5" letter-spacing="0.8">âš™ CONFIG</text>
-
-  <rect x="90" y="0" width="72" height="30" rx="4" fill="#110a0b" stroke="#3a1c1e" stroke-width="1"/>
-  <text x="126" y="19" text-anchor="middle" font-size="10" fill="#ddd5d5" letter-spacing="0.8">ðŸ“ FILES</text>
-
-  <rect x="170" y="0" width="64" height="30" rx="4" fill="#110a0b" stroke="#3a1c1e" stroke-width="1"/>
-  <text x="202" y="19" text-anchor="middle" font-size="10" fill="#ddd5d5" letter-spacing="0.8">ðŸ”Œ OTA</text>
+  <rect width="82" height="30" rx="4" fill="#110a0b" stroke="#3a1c1e"/>
+  <text x="41" y="19" text-anchor="middle" font-size="10" fill="#ddd5d5" letter-spacing=".8">CONFIG</text>
+  <rect x="90" width="72" height="30" rx="4" fill="#110a0b" stroke="#3a1c1e"/>
+  <text x="126" y="19" text-anchor="middle" font-size="10" fill="#ddd5d5" letter-spacing=".8">FILES</text>
+  <rect x="170" width="64" height="30" rx="4" fill="#110a0b" stroke="#3a1c1e"/>
+  <text x="202" y="19" text-anchor="middle" font-size="10" fill="#ddd5d5" letter-spacing=".8">OTA</text>
 </g>
 
-<!-- ==================== CARDS GRID (2x2 + 1) ==================== -->
-
-<!-- Card 1: Evil Portal -->
+<!-- Card: Evil Portal -->
 <g transform="translate(20, 300)" filter="url(#cardGlow)">
-  <rect x="0" y="0" width="370" height="195" rx="2" fill="#110a0b" stroke="#3a1c1e" stroke-width="1"/>
-  <rect x="0" y="0" width="3" height="195" rx="1" fill="#960a0c"/>
-  <!-- Top shimmer -->
+  <rect width="370" height="220" rx="2" fill="#110a0b" stroke="#3a1c1e"/><rect width="3" height="220" rx="1" fill="#960a0c"/>
   <line x1="3" y1="1" x2="260" y2="1" stroke="#960a0c" stroke-width="1" opacity="0.5"/>
-  <!-- Title -->
-  <text x="16" y="24" font-size="11" fill="#ff8a8a" font-weight="700" letter-spacing="2">ðŸº EVIL PORTAL</text>
-  <!-- Badge: Hunting -->
-  <rect x="260" y="8" width="96" height="20" rx="10" fill="rgba(48,163,108,0.15)" stroke="#30a36c" stroke-width="1"/>
-  <text x="308" y="22" text-anchor="middle" font-size="9" fill="#8ff0c4" font-weight="700" letter-spacing="1">â˜  HUNTING</text>
-  <!-- Separator -->
-  <line x1="12" y1="34" x2="358" y2="34" stroke="#3a1c1e" stroke-width="0.5" opacity="0.5"/>
-  <!-- Rows -->
-  <text x="16" y="54" font-size="11" fill="#8a7070">Lure SSID</text>
-  <text x="354" y="54" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">Wi-Fi Gratis</text>
-  <line x1="12" y1="62" x2="358" y2="62" stroke="#3a1c1e" stroke-width="0.3" opacity="0.3"/>
-
-  <text x="16" y="78" font-size="11" fill="#8a7070">Channel</text>
-  <text x="354" y="78" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">6</text>
-  <line x1="12" y1="86" x2="358" y2="86" stroke="#3a1c1e" stroke-width="0.3" opacity="0.3"/>
-
-  <text x="16" y="102" font-size="11" fill="#8a7070">Gateway</text>
-  <text x="354" y="102" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">172.0.0.1</text>
-  <line x1="12" y1="110" x2="358" y2="110" stroke="#3a1c1e" stroke-width="0.3" opacity="0.3"/>
-
-  <text x="16" y="126" font-size="11" fill="#8a7070">AP MAC</text>
-  <text x="354" y="126" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">3C:84:27:A1:FE:90</text>
-  <line x1="12" y1="134" x2="358" y2="134" stroke="#3a1c1e" stroke-width="0.3" opacity="0.3"/>
-
-  <text x="16" y="150" font-size="11" fill="#8a7070">Unique souls</text>
-  <text x="354" y="150" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">5</text>
-  <line x1="12" y1="158" x2="358" y2="158" stroke="#3a1c1e" stroke-width="0.3" opacity="0.3"/>
-
-  <text x="16" y="174" font-size="11" fill="#8a7070">Buffer</text>
-  <text x="354" y="174" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">7/50</text>
+  <text x="16" y="24" font-size="11" fill="#ff8a8a" font-weight="700" letter-spacing="2">EVIL PORTAL</text>
+  <rect x="260" y="8" width="96" height="20" rx="10" fill="rgba(48,163,108,0.15)" stroke="#30a36c"/>
+  <text x="308" y="22" text-anchor="middle" font-size="9" fill="#8ff0c4" font-weight="700" letter-spacing="1">&#x2620; HUNTING</text>
+  <line x1="12" y1="34" x2="358" y2="34" stroke="#3a1c1e" stroke-width=".5" opacity=".5"/>
+  <text x="16" y="54" font-size="11" fill="#8a7070">Lure SSID</text><text x="354" y="54" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">Wi-Fi Gratis</text>
+  <line x1="12" y1="62" x2="358" y2="62" stroke="#3a1c1e" stroke-width=".3" opacity=".3"/>
+  <text x="16" y="78" font-size="11" fill="#8a7070">Evil Twin</text><text x="354" y="78" text-anchor="end" font-size="11" fill="#30a36c" font-weight="700">ch6</text>
+  <line x1="12" y1="86" x2="358" y2="86" stroke="#3a1c1e" stroke-width=".3" opacity=".3"/>
+  <text x="16" y="102" font-size="11" fill="#8a7070">Channel</text><text x="354" y="102" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">6</text>
+  <line x1="12" y1="110" x2="358" y2="110" stroke="#3a1c1e" stroke-width=".3" opacity=".3"/>
+  <text x="16" y="126" font-size="11" fill="#8a7070">Gateway</text><text x="354" y="126" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">172.0.0.1</text>
+  <line x1="12" y1="134" x2="358" y2="134" stroke="#3a1c1e" stroke-width=".3" opacity=".3"/>
+  <text x="16" y="150" font-size="11" fill="#8a7070">AP MAC</text><text x="354" y="150" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">3C:84:27:A1:FE:90</text>
+  <line x1="12" y1="158" x2="358" y2="158" stroke="#3a1c1e" stroke-width=".3" opacity=".3"/>
+  <text x="16" y="174" font-size="11" fill="#8a7070">Unique souls</text><text x="354" y="174" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">5</text>
+  <line x1="12" y1="182" x2="358" y2="182" stroke="#3a1c1e" stroke-width=".3" opacity=".3"/>
+  <text x="16" y="198" font-size="11" fill="#8a7070">Buffer</text><text x="354" y="198" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">7/50</text>
 </g>
 
-<!-- Card 2: WiFi Duck -->
+<!-- Card: WiFi Duck -->
 <g transform="translate(406, 300)" filter="url(#cardGlow)">
-  <rect x="0" y="0" width="370" height="195" rx="2" fill="#110a0b" stroke="#3a1c1e" stroke-width="1"/>
-  <rect x="0" y="0" width="3" height="195" rx="1" fill="#960a0c"/>
+  <rect width="370" height="220" rx="2" fill="#110a0b" stroke="#3a1c1e"/><rect width="3" height="220" rx="1" fill="#960a0c"/>
   <line x1="3" y1="1" x2="260" y2="1" stroke="#960a0c" stroke-width="1" opacity="0.5"/>
-  <!-- Title -->
-  <text x="16" y="24" font-size="11" fill="#ff8a8a" font-weight="700" letter-spacing="2">ðŸ¦ WIFI DUCK</text>
-  <!-- Badge: Dormant -->
-  <rect x="268" y="8" width="88" height="20" rx="10" fill="rgba(90,60,60,0.15)" stroke="#3a1c1e" stroke-width="1"/>
+  <text x="16" y="24" font-size="11" fill="#ff8a8a" font-weight="700" letter-spacing="2">WIFI DUCK</text>
+  <rect x="268" y="8" width="88" height="20" rx="10" fill="rgba(90,60,60,0.15)" stroke="#3a1c1e"/>
   <text x="312" y="22" text-anchor="middle" font-size="9" fill="#8a7070" font-weight="700" letter-spacing="1">DORMANT</text>
-  <line x1="12" y1="34" x2="358" y2="34" stroke="#3a1c1e" stroke-width="0.5" opacity="0.5"/>
-  <!-- Rows -->
-  <text x="16" y="54" font-size="11" fill="#8a7070">Payload</text>
-  <text x="354" y="54" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">Idle</text>
-  <line x1="12" y1="62" x2="358" y2="62" stroke="#3a1c1e" stroke-width="0.3" opacity="0.3"/>
-
-  <text x="16" y="78" font-size="11" fill="#8a7070">Duck SSID</text>
-  <text x="354" y="78" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">VexDuck</text>
-  <line x1="12" y1="86" x2="358" y2="86" stroke="#3a1c1e" stroke-width="0.3" opacity="0.3"/>
-
-  <text x="16" y="102" font-size="11" fill="#8a7070">BLE Duck</text>
-  <text x="354" y="102" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">OFF</text>
-  <line x1="12" y1="110" x2="358" y2="110" stroke="#3a1c1e" stroke-width="0.3" opacity="0.3"/>
-
-  <text x="16" y="126" font-size="11" fill="#8a7070">Payloads</text>
-  <text x="354" y="126" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">3</text>
-  <line x1="12" y1="134" x2="358" y2="134" stroke="#3a1c1e" stroke-width="0.3" opacity="0.3"/>
-
-  <text x="16" y="150" font-size="11" fill="#8a7070">Auto-exec</text>
-  <text x="354" y="150" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">OFF</text>
+  <line x1="12" y1="34" x2="358" y2="34" stroke="#3a1c1e" stroke-width=".5" opacity=".5"/>
+  <text x="16" y="54" font-size="11" fill="#8a7070">Payload</text><text x="354" y="54" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">Idle</text>
+  <line x1="12" y1="62" x2="358" y2="62" stroke="#3a1c1e" stroke-width=".3" opacity=".3"/>
+  <text x="16" y="78" font-size="11" fill="#8a7070">Duck SSID</text><text x="354" y="78" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">VexDuck</text>
+  <line x1="12" y1="86" x2="358" y2="86" stroke="#3a1c1e" stroke-width=".3" opacity=".3"/>
+  <text x="16" y="102" font-size="11" fill="#8a7070">BLE Duck</text><text x="354" y="102" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">OFF</text>
+  <line x1="12" y1="110" x2="358" y2="110" stroke="#3a1c1e" stroke-width=".3" opacity=".3"/>
+  <text x="16" y="126" font-size="11" fill="#8a7070">Payloads</text><text x="354" y="126" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">3</text>
+  <line x1="12" y1="134" x2="358" y2="134" stroke="#3a1c1e" stroke-width=".3" opacity=".3"/>
+  <text x="16" y="150" font-size="11" fill="#8a7070">Auto-exec</text><text x="354" y="150" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">OFF</text>
 </g>
 
-<!-- Card 3: BLE Arsenal -->
-<g transform="translate(20, 510)" filter="url(#cardGlow)">
-  <rect x="0" y="0" width="370" height="170" rx="2" fill="#110a0b" stroke="#3a1c1e" stroke-width="1"/>
-  <rect x="0" y="0" width="3" height="170" rx="1" fill="#960a0c"/>
+<!-- Card: BLE Arsenal -->
+<g transform="translate(20, 536)" filter="url(#cardGlow)">
+  <rect width="370" height="170" rx="2" fill="#110a0b" stroke="#3a1c1e"/><rect width="3" height="170" rx="1" fill="#960a0c"/>
   <line x1="3" y1="1" x2="260" y2="1" stroke="#960a0c" stroke-width="1" opacity="0.5"/>
-  <text x="16" y="24" font-size="11" fill="#ff8a8a" font-weight="700" letter-spacing="2">ðŸ“¡ BLE ARSENAL</text>
-  <line x1="12" y1="34" x2="358" y2="34" stroke="#3a1c1e" stroke-width="0.5" opacity="0.5"/>
-
-  <text x="16" y="54" font-size="11" fill="#8a7070">BLE Spam</text>
-  <text x="354" y="54" text-anchor="end" font-size="11" fill="#30a36c" font-weight="700">Flooding</text>
-  <line x1="12" y1="62" x2="358" y2="62" stroke="#3a1c1e" stroke-width="0.3" opacity="0.3"/>
-
-  <text x="16" y="78" font-size="11" fill="#8a7070">Mode</text>
-  <text x="354" y="78" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">All</text>
-  <line x1="12" y1="86" x2="358" y2="86" stroke="#3a1c1e" stroke-width="0.3" opacity="0.3"/>
-
-  <text x="16" y="102" font-size="11" fill="#8a7070">Adverts</text>
-  <text x="354" y="102" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">1,247</text>
-  <line x1="12" y1="110" x2="358" y2="110" stroke="#3a1c1e" stroke-width="0.3" opacity="0.3"/>
-
-  <text x="16" y="126" font-size="11" fill="#8a7070">GATT Clone</text>
-  <text x="354" y="126" text-anchor="end" font-size="11" fill="#ff6b6b" font-weight="700">Off</text>
-  <line x1="12" y1="134" x2="358" y2="134" stroke="#3a1c1e" stroke-width="0.3" opacity="0.3"/>
-
-  <text x="16" y="150" font-size="11" fill="#8a7070">BLE devices</text>
-  <text x="354" y="150" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">8</text>
+  <text x="16" y="24" font-size="11" fill="#ff8a8a" font-weight="700" letter-spacing="2">BLE ARSENAL</text>
+  <line x1="12" y1="34" x2="358" y2="34" stroke="#3a1c1e" stroke-width=".5" opacity=".5"/>
+  <text x="16" y="54" font-size="11" fill="#8a7070">BLE Spam</text><text x="354" y="54" text-anchor="end" font-size="11" fill="#30a36c" font-weight="700">Flooding</text>
+  <line x1="12" y1="62" x2="358" y2="62" stroke="#3a1c1e" stroke-width=".3" opacity=".3"/>
+  <text x="16" y="78" font-size="11" fill="#8a7070">Mode</text><text x="354" y="78" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">All</text>
+  <line x1="12" y1="86" x2="358" y2="86" stroke="#3a1c1e" stroke-width=".3" opacity=".3"/>
+  <text x="16" y="102" font-size="11" fill="#8a7070">Adverts</text><text x="354" y="102" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">1,247</text>
+  <line x1="12" y1="110" x2="358" y2="110" stroke="#3a1c1e" stroke-width=".3" opacity=".3"/>
+  <text x="16" y="126" font-size="11" fill="#8a7070">GATT Clone</text><text x="354" y="126" text-anchor="end" font-size="11" fill="#ff6b6b" font-weight="700">Off</text>
+  <line x1="12" y1="134" x2="358" y2="134" stroke="#3a1c1e" stroke-width=".3" opacity=".3"/>
+  <text x="16" y="150" font-size="11" fill="#8a7070">BLE devices</text><text x="354" y="150" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">8</text>
 </g>
 
-<!-- Card 4: Network -->
-<g transform="translate(406, 510)" filter="url(#cardGlow)">
-  <rect x="0" y="0" width="370" height="170" rx="2" fill="#110a0b" stroke="#3a1c1e" stroke-width="1"/>
-  <rect x="0" y="0" width="3" height="170" rx="1" fill="#960a0c"/>
+<!-- Card: Network -->
+<g transform="translate(406, 536)" filter="url(#cardGlow)">
+  <rect width="370" height="170" rx="2" fill="#110a0b" stroke="#3a1c1e"/><rect width="3" height="170" rx="1" fill="#960a0c"/>
   <line x1="3" y1="1" x2="260" y2="1" stroke="#960a0c" stroke-width="1" opacity="0.5"/>
-  <text x="16" y="24" font-size="11" fill="#ff8a8a" font-weight="700" letter-spacing="2">ðŸŒ NETWORK</text>
-  <!-- Badge: STA Up -->
-  <rect x="268" y="8" width="88" height="20" rx="10" fill="rgba(48,163,108,0.15)" stroke="#30a36c" stroke-width="1"/>
+  <text x="16" y="24" font-size="11" fill="#ff8a8a" font-weight="700" letter-spacing="2">NETWORK</text>
+  <rect x="268" y="8" width="88" height="20" rx="10" fill="rgba(48,163,108,0.15)" stroke="#30a36c"/>
   <text x="312" y="22" text-anchor="middle" font-size="9" fill="#8ff0c4" font-weight="700" letter-spacing="1">STA UP</text>
-  <line x1="12" y1="34" x2="358" y2="34" stroke="#3a1c1e" stroke-width="0.5" opacity="0.5"/>
-
-  <text x="16" y="54" font-size="11" fill="#8a7070">Devices found</text>
-  <text x="354" y="54" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">12</text>
-  <line x1="12" y1="62" x2="358" y2="62" stroke="#3a1c1e" stroke-width="0.3" opacity="0.3"/>
-
-  <!-- Scan button -->
-  <rect x="16" y="74" width="130" height="26" rx="4" fill="linear-gradient(135deg,#4a0606,#960a0c)" stroke="#b11212" stroke-width="1"/>
-  <rect x="16" y="74" width="130" height="26" rx="4" fill="#4a0606"/>
-  <text x="81" y="91" text-anchor="middle" font-size="10" fill="#fff" font-weight="700" letter-spacing="0.5">ðŸ” SCAN NETWORK</text>
-
-  <!-- Network scan results preview -->
-  <rect x="16" y="110" width="338" height="46" rx="4" fill="#0a0304" stroke="#3a1c1e" stroke-width="0.5"/>
+  <line x1="12" y1="34" x2="358" y2="34" stroke="#3a1c1e" stroke-width=".5" opacity=".5"/>
+  <text x="16" y="54" font-size="11" fill="#8a7070">Devices found</text><text x="354" y="54" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">12</text>
+  <line x1="12" y1="62" x2="358" y2="62" stroke="#3a1c1e" stroke-width=".3" opacity=".3"/>
+  <rect x="16" y="74" width="130" height="26" rx="4" fill="#4a0606" stroke="#b11212"/>
+  <text x="81" y="91" text-anchor="middle" font-size="10" fill="#fff" font-weight="700">SCAN NETWORK</text>
+  <rect x="16" y="110" width="338" height="46" rx="4" fill="#0a0304" stroke="#3a1c1e" stroke-width=".5"/>
   <text x="24" y="126" font-size="9" fill="#8a7070">192.168.4.2    Apple Inc.           RSSI: -42</text>
   <text x="24" y="139" font-size="9" fill="#8a7070">192.168.4.5    Samsung Electronics   RSSI: -58</text>
   <text x="24" y="152" font-size="9" fill="#8a7070">192.168.4.8    Xiaomi Corp.          RSSI: -71</text>
 </g>
 
-<!-- Card 5: System -->
-<g transform="translate(20, 696)" filter="url(#cardGlow)">
-  <rect x="0" y="0" width="756" height="170" rx="2" fill="#110a0b" stroke="#3a1c1e" stroke-width="1"/>
-  <rect x="0" y="0" width="3" height="170" rx="1" fill="#960a0c"/>
+<!-- Card: System (full width) -->
+<g transform="translate(20, 722)" filter="url(#cardGlow)">
+  <rect width="756" height="170" rx="2" fill="#110a0b" stroke="#3a1c1e"/><rect width="3" height="170" rx="1" fill="#960a0c"/>
   <line x1="3" y1="1" x2="540" y2="1" stroke="#960a0c" stroke-width="1" opacity="0.5"/>
-  <text x="16" y="24" font-size="11" fill="#ff8a8a" font-weight="700" letter-spacing="2">âš™ SYSTEM</text>
-  <line x1="12" y1="34" x2="744" y2="34" stroke="#3a1c1e" stroke-width="0.5" opacity="0.5"/>
-
-  <!-- Left column -->
-  <text x="16" y="54" font-size="11" fill="#8a7070">Board</text>
-  <text x="354" y="54" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">M5StickS3</text>
-  <line x1="12" y1="62" x2="370" y2="62" stroke="#3a1c1e" stroke-width="0.3" opacity="0.3"/>
-
-  <text x="16" y="78" font-size="11" fill="#8a7070">Flash</text>
-  <text x="354" y="78" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">48/1408K</text>
-  <line x1="12" y1="86" x2="370" y2="86" stroke="#3a1c1e" stroke-width="0.3" opacity="0.3"/>
-
-  <text x="16" y="102" font-size="11" fill="#8a7070">MAC Randomizer</text>
-  <text x="354" y="102" text-anchor="end" font-size="11" fill="#30a36c" font-weight="700">ON</text>
-  <line x1="12" y1="110" x2="370" y2="110" stroke="#3a1c1e" stroke-width="0.3" opacity="0.3"/>
-
-  <!-- Right column -->
-  <text x="400" y="54" font-size="11" fill="#8a7070">Webhook</text>
-  <text x="740" y="54" text-anchor="end" font-size="11" fill="#30a36c" font-weight="700">ON</text>
-  <line x1="396" y1="62" x2="744" y2="62" stroke="#3a1c1e" stroke-width="0.3" opacity="0.3"/>
-
-  <text x="400" y="78" font-size="11" fill="#8a7070">Auth</text>
-  <text x="740" y="78" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">ON</text>
-  <line x1="396" y1="86" x2="744" y2="86" stroke="#3a1c1e" stroke-width="0.3" opacity="0.3"/>
-
-  <text x="400" y="102" font-size="11" fill="#8a7070">Template</text>
-  <text x="740" y="102" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">Facebook</text>
-  <line x1="396" y1="110" x2="744" y2="110" stroke="#3a1c1e" stroke-width="0.3" opacity="0.3"/>
-
-  <text x="16" y="126" font-size="11" fill="#8a7070">Sound</text>
-  <text x="354" y="126" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">ON (80%)</text>
-  <line x1="12" y1="134" x2="370" y2="134" stroke="#3a1c1e" stroke-width="0.3" opacity="0.3"/>
-
-  <text x="400" y="126" font-size="11" fill="#8a7070">Evil Laugh</text>
-  <text x="740" y="126" text-anchor="end" font-size="11" fill="#30a36c" font-weight="700">ON</text>
-  <line x1="396" y1="134" x2="744" y2="134" stroke="#3a1c1e" stroke-width="0.3" opacity="0.3"/>
-
-  <text x="16" y="150" font-size="11" fill="#8a7070">Free Heap</text>
-  <text x="354" y="150" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">142,320 bytes</text>
-
-  <text x="400" y="150" font-size="11" fill="#8a7070">PSRAM</text>
-  <text x="740" y="150" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">8,388,608 bytes</text>
+  <text x="16" y="24" font-size="11" fill="#ff8a8a" font-weight="700" letter-spacing="2">SYSTEM</text>
+  <line x1="12" y1="34" x2="744" y2="34" stroke="#3a1c1e" stroke-width=".5" opacity=".5"/>
+  <!-- Left col -->
+  <text x="16"  y="54" font-size="11" fill="#8a7070">Board</text><text x="354" y="54" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">M5StickS3</text>
+  <line x1="12" y1="62" x2="370" y2="62" stroke="#3a1c1e" stroke-width=".3" opacity=".3"/>
+  <text x="16"  y="78" font-size="11" fill="#8a7070">Flash</text><text x="354" y="78" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">48/1408K</text>
+  <line x1="12" y1="86" x2="370" y2="86" stroke="#3a1c1e" stroke-width=".3" opacity=".3"/>
+  <text x="16"  y="102" font-size="11" fill="#8a7070">MAC Randomizer</text><text x="354" y="102" text-anchor="end" font-size="11" fill="#30a36c" font-weight="700">ON</text>
+  <line x1="12" y1="110" x2="370" y2="110" stroke="#3a1c1e" stroke-width=".3" opacity=".3"/>
+  <text x="16"  y="126" font-size="11" fill="#8a7070">Sound</text><text x="354" y="126" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">ON (80%)</text>
+  <line x1="12" y1="134" x2="370" y2="134" stroke="#3a1c1e" stroke-width=".3" opacity=".3"/>
+  <text x="16"  y="150" font-size="11" fill="#8a7070">Free Heap</text><text x="354" y="150" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">142,320 bytes</text>
+  <!-- Right col -->
+  <text x="400" y="54" font-size="11" fill="#8a7070">Webhook</text><text x="740" y="54" text-anchor="end" font-size="11" fill="#30a36c" font-weight="700">ON</text>
+  <line x1="396" y1="62" x2="744" y2="62" stroke="#3a1c1e" stroke-width=".3" opacity=".3"/>
+  <text x="400" y="78" font-size="11" fill="#8a7070">Auth</text><text x="740" y="78" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">ON</text>
+  <line x1="396" y1="86" x2="744" y2="86" stroke="#3a1c1e" stroke-width=".3" opacity=".3"/>
+  <text x="400" y="102" font-size="11" fill="#8a7070">Template</text><text x="740" y="102" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">Facebook</text>
+  <line x1="396" y1="110" x2="744" y2="110" stroke="#3a1c1e" stroke-width=".3" opacity=".3"/>
+  <text x="400" y="126" font-size="11" fill="#8a7070">Evil Laugh</text><text x="740" y="126" text-anchor="end" font-size="11" fill="#30a36c" font-weight="700">ON</text>
+  <line x1="396" y1="134" x2="744" y2="134" stroke="#3a1c1e" stroke-width=".3" opacity=".3"/>
+  <text x="400" y="150" font-size="11" fill="#8a7070">PSRAM</text><text x="740" y="150" text-anchor="end" font-size="11" fill="#ddd5d5" font-weight="700">8,388,608 bytes</text>
 </g>
 
-<!-- ==================== BLOOD POOL SEPARATOR ==================== -->
-<rect x="40" y="886" width="720" height="3" rx="1.5" fill="#960a0c" opacity="0.4"/>
-<rect x="100" y="886" width="600" height="3" rx="1.5" fill="#6e0a0a" opacity="0.3"/>
+<!-- ===== BLOOD POOL SEPARATOR: SOULS ===== -->
+<g transform="translate(0, 920)">
+  <rect x="0" y="20" width="800" height="2" fill="#960a0c" opacity="0.4"/>
+  <ellipse cx="400" cy="20" rx="200" ry="8" fill="#960a0c" opacity="0.12"/>
+  <rect x="300" y="10" width="200" height="24" rx="4" fill="#080304"/>
+  <text x="400" y="27" text-anchor="middle" font-size="12" fill="#ff2420" font-weight="700" letter-spacing="3">&#x1F480; SOULS (7)</text>
+</g>
 
-<!-- ==================== FOOTER ==================== -->
-<text x="400" y="910" text-anchor="middle" font-size="9" fill="#3a1c1e" letter-spacing="3">VEXZORD Â· M5STICKS3 Â· ESP32-S3</text>
+<!-- ===== TAB 2: SOULS ===== -->
+<!-- Export buttons + filter -->
+<g transform="translate(20, 964)">
+  <rect width="130" height="30" rx="4" fill="#4a0606" stroke="#b11212"/>
+  <text x="65" y="20" text-anchor="middle" font-size="10" fill="#fff" font-weight="700">EXPORT ALL (CSV)</text>
+  <rect x="140" width="130" height="30" rx="4" fill="#110a0b" stroke="#3a1c1e"/>
+  <text x="205" y="20" text-anchor="middle" font-size="10" fill="#ddd5d5">CLEAR BUFFER</text>
+  <rect x="470" width="306" height="30" rx="4" fill="#0a0304" stroke="#3a1c1e"/>
+  <text x="484" y="20" font-size="10" fill="#8a7070">Filter by email, URL or template...</text>
+</g>
 
-<!-- ==================== BROWSER CHROME (subtle) ==================== -->
-<!-- URL bar at very top to show it's a web page -->
-<rect y="-1" width="800" height="1" fill="#1a0304"/>
+<!-- Credentials table -->
+<g transform="translate(20, 1008)" filter="url(#cardGlow)">
+  <rect width="756" height="260" rx="2" fill="#110a0b" stroke="#3a1c1e"/><rect width="3" height="260" rx="1" fill="#960a0c"/>
+  <line x1="3" y1="1" x2="540" y2="1" stroke="#960a0c" stroke-width="1" opacity="0.5"/>
+  
+  <!-- Table header -->
+  <rect x="3" y="2" width="750" height="28" fill="#0a0304"/>
+  <text x="16" y="21" font-size="9" fill="#8a7070" font-weight="700" letter-spacing="1.5">#</text>
+  <text x="40" y="21" font-size="9" fill="#8a7070" font-weight="700" letter-spacing="1.5">EMAIL / USER</text>
+  <text x="260" y="21" font-size="9" fill="#8a7070" font-weight="700" letter-spacing="1.5">PASSWORD</text>
+  <text x="430" y="21" font-size="9" fill="#8a7070" font-weight="700" letter-spacing="1.5">TEMPLATE</text>
+  <text x="560" y="21" font-size="9" fill="#8a7070" font-weight="700" letter-spacing="1.5">IP</text>
+  <text x="680" y="21" font-size="9" fill="#8a7070" font-weight="700" letter-spacing="1.5">TIME</text>
+  <line x1="12" y1="30" x2="744" y2="30" stroke="#3a1c1e" stroke-width="1"/>
+  
+  <!-- Row 1 -->
+  <text x="16" y="50" font-size="10" fill="#8a7070">1</text>
+  <text x="40" y="50" font-size="10" fill="#ddd5d5">john.doe@gmail.com</text>
+  <rect x="254" y="38" width="140" height="18" rx="3" fill="#0a0304" stroke="#3a1c1e" stroke-width=".5"/>
+  <text x="260" y="51" font-size="10" fill="#7ee2b8" font-family="monospace">P@ssw0rd!2024</text>
+  <text x="430" y="50" font-size="10" fill="#ff8a8a">Facebook</text>
+  <text x="560" y="50" font-size="10" fill="#8a7070">192.168.4.2</text>
+  <text x="680" y="50" font-size="10" fill="#8a7070">12:34</text>
+  <line x1="12" y1="58" x2="744" y2="58" stroke="#3a1c1e" stroke-width=".3" opacity=".3"/>
+  
+  <!-- Row 2 -->
+  <text x="16" y="78" font-size="10" fill="#8a7070">2</text>
+  <text x="40" y="78" font-size="10" fill="#ddd5d5">maria.santos@outlook.com</text>
+  <rect x="254" y="66" width="140" height="18" rx="3" fill="#0a0304" stroke="#3a1c1e" stroke-width=".5"/>
+  <text x="260" y="79" font-size="10" fill="#7ee2b8" font-family="monospace">Maria#2024!!</text>
+  <text x="430" y="78" font-size="10" fill="#ff8a8a">Google</text>
+  <text x="560" y="78" font-size="10" fill="#8a7070">192.168.4.5</text>
+  <text x="680" y="78" font-size="10" fill="#8a7070">12:38</text>
+  <line x1="12" y1="86" x2="744" y2="86" stroke="#3a1c1e" stroke-width=".3" opacity=".3"/>
+  
+  <!-- Row 3 -->
+  <text x="16" y="106" font-size="10" fill="#8a7070">3</text>
+  <text x="40" y="106" font-size="10" fill="#ddd5d5">carlos.lima@hotmail.com</text>
+  <rect x="254" y="94" width="140" height="18" rx="3" fill="#0a0304" stroke="#3a1c1e" stroke-width=".5"/>
+  <text x="260" y="107" font-size="10" fill="#7ee2b8" font-family="monospace">carlos123abc</text>
+  <text x="430" y="106" font-size="10" fill="#ff8a8a">Microsoft</text>
+  <text x="560" y="106" font-size="10" fill="#8a7070">192.168.4.3</text>
+  <text x="680" y="106" font-size="10" fill="#8a7070">12:41</text>
+  <line x1="12" y1="114" x2="744" y2="114" stroke="#3a1c1e" stroke-width=".3" opacity=".3"/>
+  
+  <!-- Row 4 -->
+  <text x="16" y="134" font-size="10" fill="#8a7070">4</text>
+  <text x="40" y="134" font-size="10" fill="#ddd5d5">ana.ferreira@icloud.com</text>
+  <rect x="254" y="122" width="140" height="18" rx="3" fill="#0a0304" stroke="#3a1c1e" stroke-width=".5"/>
+  <text x="260" y="135" font-size="10" fill="#7ee2b8" font-family="monospace">An4F3rr!2025</text>
+  <text x="430" y="134" font-size="10" fill="#ff8a8a">Instagram</text>
+  <text x="560" y="134" font-size="10" fill="#8a7070">192.168.4.8</text>
+  <text x="680" y="134" font-size="10" fill="#8a7070">12:45</text>
+  <line x1="12" y1="142" x2="744" y2="142" stroke="#3a1c1e" stroke-width=".3" opacity=".3"/>
+  
+  <!-- Row 5 -->
+  <text x="16" y="162" font-size="10" fill="#8a7070">5</text>
+  <text x="40" y="162" font-size="10" fill="#ddd5d5">pedro.silva@yahoo.com.br</text>
+  <rect x="254" y="150" width="140" height="18" rx="3" fill="#0a0304" stroke="#3a1c1e" stroke-width=".5"/>
+  <text x="260" y="163" font-size="10" fill="#7ee2b8" font-family="monospace">Str0ngP@ss!</text>
+  <text x="430" y="162" font-size="10" fill="#ff8a8a">Amazon</text>
+  <text x="560" y="162" font-size="10" fill="#8a7070">192.168.4.2</text>
+  <text x="680" y="162" font-size="10" fill="#8a7070">12:50</text>
+  <line x1="12" y1="170" x2="744" y2="170" stroke="#3a1c1e" stroke-width=".3" opacity=".3"/>
+  
+  <!-- Row 6 -->
+  <text x="16" y="190" font-size="10" fill="#8a7070">6</text>
+  <text x="40" y="190" font-size="10" fill="#ddd5d5">lucas.rocha@gmail.com</text>
+  <rect x="254" y="178" width="140" height="18" rx="3" fill="#0a0304" stroke="#3a1c1e" stroke-width=".5"/>
+  <text x="260" y="191" font-size="10" fill="#7ee2b8" font-family="monospace">LucasR!2024</text>
+  <text x="430" y="190" font-size="10" fill="#ff8a8a">Starlink</text>
+  <text x="560" y="190" font-size="10" fill="#8a7070">192.168.4.5</text>
+  <text x="680" y="190" font-size="10" fill="#8a7070">13:02</text>
+  <line x1="12" y1="198" x2="744" y2="198" stroke="#3a1c1e" stroke-width=".3" opacity=".3"/>
+  
+  <!-- Row 7 -->
+  <text x="16" y="218" font-size="10" fill="#8a7070">7</text>
+  <text x="40" y="218" font-size="10" fill="#ddd5d5">julia.mendes@live.com</text>
+  <rect x="254" y="206" width="140" height="18" rx="3" fill="#0a0304" stroke="#3a1c1e" stroke-width=".5"/>
+  <text x="260" y="219" font-size="10" fill="#7ee2b8" font-family="monospace">Jul!@M3nd35</text>
+  <text x="430" y="218" font-size="10" fill="#ff8a8a">Google</text>
+  <text x="560" y="218" font-size="10" fill="#8a7070">192.168.4.3</text>
+  <text x="680" y="218" font-size="10" fill="#8a7070">13:15</text>
+  
+  <!-- Footer summary -->
+  <rect x="3" y="230" width="750" height="28" fill="#0a0304"/>
+  <text x="16" y="249" font-size="10" fill="#8a7070">Showing 7 of 7 souls</text>
+  <text x="740" y="249" text-anchor="end" font-size="10" fill="#ff2420" font-weight="700">7 harvested</text>
+</g>
+
+<!-- ===== BLOOD POOL SEPARATOR: DUCK ===== -->
+<g transform="translate(0, 1296)">
+  <rect x="0" y="20" width="800" height="2" fill="#960a0c" opacity="0.4"/>
+  <ellipse cx="400" cy="20" rx="200" ry="8" fill="#960a0c" opacity="0.12"/>
+  <rect x="300" y="10" width="200" height="24" rx="4" fill="#080304"/>
+  <text x="400" y="27" text-anchor="middle" font-size="12" fill="#ff2420" font-weight="700" letter-spacing="3">&#x1F426; WIFI DUCK</text>
+</g>
+
+<!-- ===== TAB 3: DUCK ===== -->
+<!-- DuckyScript Editor -->
+<g transform="translate(20, 1340)" filter="url(#cardGlow)">
+  <rect width="470" height="260" rx="2" fill="#110a0b" stroke="#3a1c1e"/><rect width="3" height="260" rx="1" fill="#960a0c"/>
+  <line x1="3" y1="1" x2="340" y2="1" stroke="#960a0c" stroke-width="1" opacity="0.5"/>
+  <text x="16" y="24" font-size="11" fill="#ff8a8a" font-weight="700" letter-spacing="2">DUCKYSCRIPT EDITOR</text>
+  <line x1="12" y1="34" x2="458" y2="34" stroke="#3a1c1e" stroke-width=".5" opacity=".5"/>
+  
+  <!-- Editor textarea mock -->
+  <rect x="12" y="42" width="446" height="162" rx="4" fill="#0a0304" stroke="#3a1c1e" stroke-width=".5"/>
+  <text x="20" y="58" font-size="10" fill="#8a7070" font-family="monospace">1</text>
+  <text x="40" y="58" font-size="10" fill="#ff8a8a" font-family="monospace">REM</text>
+  <text x="68" y="58" font-size="10" fill="#7ee2b8" font-family="monospace"> WiFi exfil payload</text>
+  <text x="20" y="74" font-size="10" fill="#8a7070" font-family="monospace">2</text>
+  <text x="40" y="74" font-size="10" fill="#ddd5d5" font-family="monospace">DELAY 1000</text>
+  <text x="20" y="90" font-size="10" fill="#8a7070" font-family="monospace">3</text>
+  <text x="40" y="90" font-size="10" fill="#ddd5d5" font-family="monospace">GUI r</text>
+  <text x="20" y="106" font-size="10" fill="#8a7070" font-family="monospace">4</text>
+  <text x="40" y="106" font-size="10" fill="#ddd5d5" font-family="monospace">DELAY 500</text>
+  <text x="20" y="122" font-size="10" fill="#8a7070" font-family="monospace">5</text>
+  <text x="40" y="122" font-size="10" fill="#ddd5d5" font-family="monospace">STRING powershell -w h -ep bypass</text>
+  <text x="20" y="138" font-size="10" fill="#8a7070" font-family="monospace">6</text>
+  <text x="40" y="138" font-size="10" fill="#ddd5d5" font-family="monospace">ENTER</text>
+  <text x="20" y="154" font-size="10" fill="#8a7070" font-family="monospace">7</text>
+  <text x="40" y="154" font-size="10" fill="#ddd5d5" font-family="monospace">DELAY 2000</text>
+  <text x="20" y="170" font-size="10" fill="#8a7070" font-family="monospace">8</text>
+  <text x="40" y="170" font-size="10" fill="#ff8a8a" font-family="monospace">REM</text>
+  <text x="68" y="170" font-size="10" fill="#7ee2b8" font-family="monospace"> Exfiltrate via HTTP</text>
+  <text x="20" y="186" font-size="10" fill="#8a7070" font-family="monospace">9</text>
+  <text x="40" y="186" font-size="10" fill="#ddd5d5" font-family="monospace">STRING $d = Get-ComputerInfo</text>
+  <text x="20" y="198" font-size="10" fill="#8a7070" font-family="monospace" opacity="0.3">|</text>
+  
+  <!-- Buttons -->
+  <rect x="12" y="214" width="90" height="30" rx="4" fill="#4a0606" stroke="#b11212"/>
+  <text x="57" y="233" text-anchor="middle" font-size="10" fill="#fff" font-weight="700">RUN</text>
+  <rect x="110" y="214" width="90" height="30" rx="4" fill="#110a0b" stroke="#e5484d"/>
+  <text x="155" y="233" text-anchor="middle" font-size="10" fill="#e5484d" font-weight="700">STOP</text>
+  <rect x="208" y="214" width="90" height="30" rx="4" fill="#110a0b" stroke="#3a1c1e"/>
+  <text x="253" y="233" text-anchor="middle" font-size="10" fill="#ddd5d5">SAVE</text>
+  <rect x="306" y="214" width="150" height="30" rx="4" fill="#110a0b" stroke="#3a1c1e"/>
+  <text x="381" y="233" text-anchor="middle" font-size="10" fill="#ddd5d5">UPLOAD SCRIPT</text>
+</g>
+
+<!-- Saved Payloads card -->
+<g transform="translate(506, 1340)" filter="url(#cardGlow)">
+  <rect width="270" height="260" rx="2" fill="#110a0b" stroke="#3a1c1e"/><rect width="3" height="260" rx="1" fill="#960a0c"/>
+  <line x1="3" y1="1" x2="200" y2="1" stroke="#960a0c" stroke-width="1" opacity="0.5"/>
+  <text x="16" y="24" font-size="11" fill="#ff8a8a" font-weight="700" letter-spacing="2">SAVED PAYLOADS</text>
+  <line x1="12" y1="34" x2="258" y2="34" stroke="#3a1c1e" stroke-width=".5" opacity=".5"/>
+  
+  <rect x="12" y="42" width="246" height="26" rx="3" fill="#0a0304" stroke="#30a36c" stroke-width=".5"/>
+  <circle cx="24" cy="55" r="4" fill="#30a36c"/>
+  <text x="34" y="59" font-size="10" fill="#ddd5d5">wifi_exfil.txt</text>
+  <text x="234" y="59" text-anchor="end" font-size="9" fill="#8a7070">1.2K</text>
+  
+  <rect x="12" y="74" width="246" height="26" rx="3" fill="#0a0304" stroke="#3a1c1e" stroke-width=".5"/>
+  <circle cx="24" cy="87" r="4" fill="#8a7070"/>
+  <text x="34" y="91" font-size="10" fill="#ddd5d5">recon_scan.txt</text>
+  <text x="234" y="91" text-anchor="end" font-size="9" fill="#8a7070">0.8K</text>
+  
+  <rect x="12" y="106" width="246" height="26" rx="3" fill="#0a0304" stroke="#3a1c1e" stroke-width=".5"/>
+  <circle cx="24" cy="119" r="4" fill="#8a7070"/>
+  <text x="34" y="123" font-size="10" fill="#ddd5d5">persistence.txt</text>
+  <text x="234" y="123" text-anchor="end" font-size="9" fill="#8a7070">2.1K</text>
+  
+  <!-- Library reference -->
+  <line x1="12" y1="142" x2="258" y2="142" stroke="#3a1c1e" stroke-width=".5" opacity=".5"/>
+  <text x="16" y="162" font-size="10" fill="#ff8a8a" font-weight="600" letter-spacing="1">LIBRARY (44 payloads)</text>
+  <text x="16" y="180" font-size="9" fill="#8a7070">Recon (5) | Exfil (4) | Access (3)</text>
+  <text x="16" y="194" font-size="9" fill="#8a7070">Network (5) | macOS (4) | Linux (4)</text>
+  <text x="16" y="208" font-size="9" fill="#8a7070">Windows (8) | Text (3) | Awareness (2)</text>
+  <text x="16" y="222" font-size="9" fill="#8a7070">Examples (4) | Funny (2)</text>
+  
+  <!-- DuckyScript commands -->
+  <line x1="12" y1="232" x2="258" y2="232" stroke="#3a1c1e" stroke-width=".5" opacity=".5"/>
+  <text x="16" y="252" font-size="9" fill="#8a7070">Commands: STRING DELAY GUI ENTER CTRL ALT...</text>
+</g>
+
+<!-- ===== BLOOD POOL SEPARATOR: RECON ===== -->
+<g transform="translate(0, 1628)">
+  <rect x="0" y="20" width="800" height="2" fill="#960a0c" opacity="0.4"/>
+  <ellipse cx="400" cy="20" rx="200" ry="8" fill="#960a0c" opacity="0.12"/>
+  <rect x="300" y="10" width="200" height="24" rx="4" fill="#080304"/>
+  <text x="400" y="27" text-anchor="middle" font-size="12" fill="#ff2420" font-weight="700" letter-spacing="3">&#x1F4E1; RECON (14)</text>
+</g>
+
+<!-- ===== TAB 4: RECON ===== -->
+<!-- 14 tool cards in grid: 4 columns x 4 rows -->
+<g transform="translate(20, 1672)">
+  <!-- Row 1 -->
+  <g filter="url(#cardGlow)">
+    <rect width="178" height="62" rx="2" fill="#110a0b" stroke="#3a1c1e"/><rect width="2" height="62" rx="1" fill="#30a36c"/>
+    <text x="14" y="18" font-size="9" fill="#ff8a8a" font-weight="700" letter-spacing="1">PROBE SNIFF</text>
+    <circle cx="166" cy="12" r="4" fill="#30a36c"/><text x="14" y="36" font-size="9" fill="#8a7070">Probes captured</text>
+    <text x="14" y="52" font-size="14" font-weight="700" fill="#ddd5d5">247</text>
+  </g>
+  <g transform="translate(192,0)" filter="url(#cardGlow)">
+    <rect width="178" height="62" rx="2" fill="#110a0b" stroke="#3a1c1e"/><rect width="2" height="62" rx="1" fill="#30a36c"/>
+    <text x="14" y="18" font-size="9" fill="#ff8a8a" font-weight="700" letter-spacing="1">DEAUTH SCAN</text>
+    <circle cx="166" cy="12" r="4" fill="#30a36c"/><text x="14" y="36" font-size="9" fill="#8a7070">Deauths detected</text>
+    <text x="14" y="52" font-size="14" font-weight="700" fill="#ddd5d5">12</text>
+  </g>
+  <g transform="translate(384,0)" filter="url(#cardGlow)">
+    <rect width="178" height="62" rx="2" fill="#110a0b" stroke="#3a1c1e"/><rect width="2" height="62" rx="1" fill="#30a36c"/>
+    <text x="14" y="18" font-size="9" fill="#ff8a8a" font-weight="700" letter-spacing="1">BEACON FLOOD</text>
+    <circle cx="166" cy="12" r="4" fill="#30a36c"/><text x="14" y="36" font-size="9" fill="#8a7070">Beacons sent</text>
+    <text x="14" y="52" font-size="14" font-weight="700" fill="#ddd5d5">1,840</text>
+  </g>
+  <g transform="translate(576,0)" filter="url(#cardGlow)">
+    <rect width="178" height="62" rx="2" fill="#110a0b" stroke="#3a1c1e"/><rect width="2" height="62" rx="1" fill="#8a7070"/>
+    <text x="14" y="18" font-size="9" fill="#ff8a8a" font-weight="700" letter-spacing="1">EVIL TWIN</text>
+    <circle cx="166" cy="12" r="4" fill="#8a7070"/><text x="14" y="36" font-size="9" fill="#8a7070">Twin APs</text>
+    <text x="14" y="52" font-size="14" font-weight="700" fill="#ddd5d5">0</text>
+  </g>
+  
+  <!-- Row 2 -->
+  <g transform="translate(0,76)" filter="url(#cardGlow)">
+    <rect width="178" height="62" rx="2" fill="#110a0b" stroke="#3a1c1e"/><rect width="2" height="62" rx="1" fill="#30a36c"/>
+    <text x="14" y="18" font-size="9" fill="#ff8a8a" font-weight="700" letter-spacing="1">AP SCAN</text>
+    <circle cx="166" cy="12" r="4" fill="#30a36c"/><text x="14" y="36" font-size="9" fill="#8a7070">Networks found</text>
+    <text x="14" y="52" font-size="14" font-weight="700" fill="#ddd5d5">34</text>
+  </g>
+  <g transform="translate(192,76)" filter="url(#cardGlow)">
+    <rect width="178" height="62" rx="2" fill="#110a0b" stroke="#3a1c1e"/><rect width="2" height="62" rx="1" fill="#30a36c"/>
+    <text x="14" y="18" font-size="9" fill="#ff8a8a" font-weight="700" letter-spacing="1">STA SCAN</text>
+    <circle cx="166" cy="12" r="4" fill="#30a36c"/><text x="14" y="36" font-size="9" fill="#8a7070">Stations found</text>
+    <text x="14" y="52" font-size="14" font-weight="700" fill="#ddd5d5">67</text>
+  </g>
+  <g transform="translate(384,76)" filter="url(#cardGlow)">
+    <rect width="178" height="62" rx="2" fill="#110a0b" stroke="#3a1c1e"/><rect width="2" height="62" rx="1" fill="#8a7070"/>
+    <text x="14" y="18" font-size="9" fill="#ff8a8a" font-weight="700" letter-spacing="1">CHANNEL HOP</text>
+    <circle cx="166" cy="12" r="4" fill="#8a7070"/><text x="14" y="36" font-size="9" fill="#8a7070">Current channel</text>
+    <text x="14" y="52" font-size="14" font-weight="700" fill="#ddd5d5">--</text>
+  </g>
+  <g transform="translate(576,76)" filter="url(#cardGlow)">
+    <rect width="178" height="62" rx="2" fill="#110a0b" stroke="#3a1c1e"/><rect width="2" height="62" rx="1" fill="#30a36c"/>
+    <text x="14" y="18" font-size="9" fill="#ff8a8a" font-weight="700" letter-spacing="1">KARMA AP</text>
+    <circle cx="166" cy="12" r="4" fill="#30a36c"/><text x="14" y="36" font-size="9" fill="#8a7070">Victims joined</text>
+    <text x="14" y="52" font-size="14" font-weight="700" fill="#ddd5d5">3</text>
+  </g>
+  
+  <!-- Row 3 -->
+  <g transform="translate(0,152)" filter="url(#cardGlow)">
+    <rect width="178" height="62" rx="2" fill="#110a0b" stroke="#3a1c1e"/><rect width="2" height="62" rx="1" fill="#30a36c"/>
+    <text x="14" y="18" font-size="9" fill="#ff8a8a" font-weight="700" letter-spacing="1">PCAP DUMP</text>
+    <circle cx="166" cy="12" r="4" fill="#30a36c"/><text x="14" y="36" font-size="9" fill="#8a7070">Packets captured</text>
+    <text x="14" y="52" font-size="14" font-weight="700" fill="#ddd5d5">5,412</text>
+  </g>
+  <g transform="translate(192,152)" filter="url(#cardGlow)">
+    <rect width="178" height="62" rx="2" fill="#110a0b" stroke="#3a1c1e"/><rect width="2" height="62" rx="1" fill="#30a36c"/>
+    <text x="14" y="18" font-size="9" fill="#ff8a8a" font-weight="700" letter-spacing="1">HANDSHAKE</text>
+    <circle cx="166" cy="12" r="4" fill="#30a36c"/><text x="14" y="36" font-size="9" fill="#8a7070">WPA handshakes</text>
+    <text x="14" y="52" font-size="14" font-weight="700" fill="#ddd5d5">2</text>
+  </g>
+  <g transform="translate(384,152)" filter="url(#cardGlow)">
+    <rect width="178" height="62" rx="2" fill="#110a0b" stroke="#3a1c1e"/><rect width="2" height="62" rx="1" fill="#8a7070"/>
+    <text x="14" y="18" font-size="9" fill="#ff8a8a" font-weight="700" letter-spacing="1">PMKID GRAB</text>
+    <circle cx="166" cy="12" r="4" fill="#8a7070"/><text x="14" y="36" font-size="9" fill="#8a7070">PMKIDs captured</text>
+    <text x="14" y="52" font-size="14" font-weight="700" fill="#ddd5d5">0</text>
+  </g>
+  <g transform="translate(576,152)" filter="url(#cardGlow)">
+    <rect width="178" height="62" rx="2" fill="#110a0b" stroke="#3a1c1e"/><rect width="2" height="62" rx="1" fill="#30a36c"/>
+    <text x="14" y="18" font-size="9" fill="#ff8a8a" font-weight="700" letter-spacing="1">BLE SCAN</text>
+    <circle cx="166" cy="12" r="4" fill="#30a36c"/><text x="14" y="36" font-size="9" fill="#8a7070">BLE devices</text>
+    <text x="14" y="52" font-size="14" font-weight="700" fill="#ddd5d5">8</text>
+  </g>
+  
+  <!-- Row 4 (last 2 tools) -->
+  <g transform="translate(0,228)" filter="url(#cardGlow)">
+    <rect width="178" height="62" rx="2" fill="#110a0b" stroke="#3a1c1e"/><rect width="2" height="62" rx="1" fill="#30a36c"/>
+    <text x="14" y="18" font-size="9" fill="#ff8a8a" font-weight="700" letter-spacing="1">WARDRIVING</text>
+    <circle cx="166" cy="12" r="4" fill="#30a36c"/><text x="14" y="36" font-size="9" fill="#8a7070">APs logged</text>
+    <text x="14" y="52" font-size="14" font-weight="700" fill="#ddd5d5">156</text>
+  </g>
+  <g transform="translate(192,228)" filter="url(#cardGlow)">
+    <rect width="178" height="62" rx="2" fill="#110a0b" stroke="#3a1c1e"/><rect width="2" height="62" rx="1" fill="#8a7070"/>
+    <text x="14" y="18" font-size="9" fill="#ff8a8a" font-weight="700" letter-spacing="1">PACKET MONITOR</text>
+    <circle cx="166" cy="12" r="4" fill="#8a7070"/><text x="14" y="36" font-size="9" fill="#8a7070">Packet rate</text>
+    <text x="14" y="52" font-size="14" font-weight="700" fill="#ddd5d5">--</text>
+  </g>
+</g>
+
+<!-- ===== FOOTER ===== -->
+<g transform="translate(0, 1988)">
+  <rect x="0" y="0" width="800" height="2" fill="#960a0c" opacity="0.3"/>
+  <ellipse cx="400" cy="0" rx="300" ry="6" fill="#960a0c" opacity="0.08"/>
+  <text x="400" y="24" text-anchor="middle" font-size="10" fill="#8a7070" letter-spacing="1">VEXZORD // M5StickS3 // 172.0.0.1/admin</text>
+  <text x="400" y="42" text-anchor="middle" font-size="9" fill="#3a1c1e" letter-spacing="1">ESP32-S3 | 8MB Flash | 8MB PSRAM</text>
+  
+  <!-- Bottom blood pool -->
+  <rect x="0" y="58" width="800" height="2" fill="#960a0c" opacity="0.2"/>
+  <rect x="100" y="62" width="600" height="1" fill="#960a0c" opacity="0.1"/>
+</g>
 
 </svg>
-
-
