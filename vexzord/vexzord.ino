@@ -1100,22 +1100,36 @@ String creds() {
     "<div class=\"footer\">&#9760; vexzord &#9760;</div>"
 
     "<script>"
-    "var _laughAudio=null,_laughReady=false;"
-    "fetch('/api/laugh.wav').then(function(r){return r.arrayBuffer()}).then(function(b){"
-    "var A=new(window.AudioContext||window.webkitAudioContext)();"
-    "return A.decodeAudioData(b).then(function(buf){_laughAudio={ctx:A,buf:buf};_laughReady=true;});"
-    "}).catch(function(){});"
+    "var _lCtx=null,_lBuf=null;"
+    "function _buildLaugh(){"
+    "if(_lBuf)return;"
+    "_lCtx=new(window.AudioContext||window.webkitAudioContext)();"
+    "var SR=_lCtx.sampleRate,NS=7,sD=.16,gD=.06,sF=300,eF=165;"
+    "var tot=Math.ceil(SR*NS*(sD+gD))+8;"
+    "_lBuf=_lCtx.createBuffer(1,tot,SR);"
+    "var d=_lBuf.getChannelData(0),idx=0,rng=0x1234abcd;"
+    "var sN=Math.floor(SR*sD),gN=Math.floor(SR*gD),P=Math.PI*2;"
+    "for(var s=0;s<NS;s++){"
+    "var f0=sF+(eF-sF)*(s/6),p1=0,p2=0,p3=0;"
+    "for(var n=0;n<sN&&idx<tot;n++,idx++){"
+    "var t=n/sN,env=Math.exp(-4.2*t)*(t<.03?t/.03:1);"
+    "var vib=1+.02*Math.sin(P*6*n/SR);"
+    "var ff=f0*(1-.12*t)*vib;"
+    "p1+=P*ff/SR;p2+=P*ff*2/SR;p3+=P*ff*3/SR;"
+    "var v=(Math.sin(p1)+.5*Math.sin(p2)+.25*Math.sin(p3))/1.75;"
+    "rng=(rng*1664525+1013904223)>>>0;"
+    "var ns=((rng>>>16)-32768)/32768;"
+    "d[idx]=env*(.9*v+.1*ns)*.275;}"
+    "for(var n=0;n<gN&&idx<tot;n++,idx++)d[idx]=0;}}"
     "function skullLaugh(){"
     "var s=document.getElementById('sk');"
     "if(s.classList.contains('laughing'))return;"
     "s.classList.add('laughing');"
     "setTimeout(function(){s.classList.remove('laughing')},1600);"
-    "if(_laughReady){"
-    "var src=_laughAudio.ctx.createBufferSource();"
-    "src.buffer=_laughAudio.buf;"
-    "src.connect(_laughAudio.ctx.destination);"
-    "if(_laughAudio.ctx.state==='suspended')_laughAudio.ctx.resume();"
-    "src.start(0);}}"
+    "_buildLaugh();"
+    "if(_lCtx.state==='suspended')_lCtx.resume();"
+    "var src=_lCtx.createBufferSource();"
+    "src.buffer=_lBuf;src.connect(_lCtx.destination);src.start(0);}"
     "setTimeout(function(){skullLaugh()},18000+Math.random()*12000);"
     "function doScan(){"
     "var b=document.getElementById('sb'),l=document.getElementById('nlog');"
@@ -3794,30 +3808,6 @@ void registerRoutes() {
     j += ",\"pscan_busy\":" + String(pscanBusy ? "true" : "false");
     j += "}";
     webServer.send(HTTP_CODE, "application/json", j);
-  });
-
-  webServer.on("/api/laugh.wav", []() {
-    buildLaugh();
-    if (!laughBuf || !laughLen) { webServer.send(503, "text/plain", "no audio"); return; }
-    size_t dataBytes = laughLen * 2;
-    size_t fileSize  = 44 + dataBytes;
-    uint8_t hdr[44];
-    memcpy(hdr, "RIFF", 4);
-    uint32_t tmp = fileSize - 8; memcpy(hdr + 4, &tmp, 4);
-    memcpy(hdr + 8, "WAVEfmt ", 8);
-    tmp = 16; memcpy(hdr + 16, &tmp, 4);
-    uint16_t s16 = 1; memcpy(hdr + 20, &s16, 2);
-    s16 = 1; memcpy(hdr + 22, &s16, 2);
-    tmp = LAUGH_SR; memcpy(hdr + 24, &tmp, 4);
-    tmp = LAUGH_SR * 2; memcpy(hdr + 28, &tmp, 4);
-    s16 = 2; memcpy(hdr + 32, &s16, 2);
-    s16 = 16; memcpy(hdr + 34, &s16, 2);
-    memcpy(hdr + 36, "data", 4);
-    tmp = dataBytes; memcpy(hdr + 40, &tmp, 4);
-    WiFiClient cl = webServer.client();
-    cl.print("HTTP/1.1 200 OK\r\nContent-Type:audio/wav\r\nContent-Length:" + String(fileSize) + "\r\nCache-Control:max-age=3600\r\n\r\n");
-    cl.write(hdr, 44);
-    cl.write((const uint8_t*)laughBuf, dataBytes);
   });
 
   webServer.on("/api/netscan", []() {
