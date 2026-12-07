@@ -19,8 +19,6 @@ _Built for Wi-Fi security awareness, live demos, and research._
   <img src="https://img.shields.io/badge/Firmware-VEXZORD-8b0000?style=for-the-badge" alt="Firmware: VEXZORD">
 </p>
 
-**Author:** [@raphntc](https://github.com/raphntc/) &nbsp;·&nbsp; **License:** [MIT](LICENSE)
-
 </div>
 
 ---
@@ -68,7 +66,7 @@ Este projeto **não é afiliado, endossado ou suportado pelo Facebook/Meta** nem
 <td align="center"><b>Recon Suite (14 tools)</b></td>
 </tr>
 <tr>
-<td><img src="media/dashboard.svg" alt="Evil Portal dashboard — SSID, victim count, 3D mascot skull" width="360"></td>
+<td><img src="media/dashboard.svg" alt="Evil Portal dashboard — SSID, victim count, skull mascot" width="360"></td>
 <td><img src="media/recon.svg" alt="Recon submenu — Probe Sniffer, Beacon Flood, Karma, BLE Scan, BLE Spam + 9 more" width="360"></td>
 </tr>
 </table>
@@ -86,8 +84,14 @@ Este projeto **não é afiliado, endossado ou suportado pelo Facebook/Meta** nem
 - [About](#about)
 - [Screenshots](#-screenshots)
 - [Features](#features)
+  - [Evil Portal](#-evil-portal)
+  - [Operator Dashboard](#️-operator-dashboard-admin)
+  - [WiFi Duck](#-wifi-duck-badusb)
+  - [Recon Suite (14 tools)](#️-recon-suite-14-tools)
+  - [Webhook Exfil](#-webhook-exfil-sta-uplink)
+  - [Horror Theme](#-horror-theme)
+  - [OTA & Misc](#️-ota-updates--misc)
 - [Menu structure](#menu-structure)
-- [Admin access — default login](#login)
 - [Hardware](#hardware)
 - [Requirements](#requirements)
 - [Installation / Flashing](#install)
@@ -96,15 +100,14 @@ Este projeto **não é afiliado, endossado ou suportado pelo Facebook/Meta** nem
 - [Configuration](#config)
 - [Pages / endpoints](#endpoints)
 - [Roadmap](#roadmap)
-- [Credits](#credits)
 
 ---
 
 ## <a id="about"></a>📖 About
 
-**VEXZORD** is a multi-tool offensive-security firmware for the **M5StickS3** (ESP32-S3). It packs an **Evil Portal** (captive-portal honeypot), **WiFi Duck** (USB/BLE keyboard injection), **BLE Spam** (Apple/Samsung/Google/Windows popup flood), **Evil BLE GATT Clone** (scan, dump, and replay any BLE device), **Network Scanner** (ARP recon with vendor identification), **WPA handshake capture**, and a full **Recon suite** — all in a pocket-sized device with a horror-themed UI.
+**VEXZORD** is a multi-tool offensive-security firmware for the **M5StickS3** (ESP32-S3). Everything — captive-portal phishing, USB/BLE keystroke injection, BLE advertisement flooding, GATT device cloning, WPA handshake capture, and a 14-tool recon suite — runs on a single pocket-sized device with a horror-themed UI.
 
-Built on the **M5Unified** driver stack. The main menu lets you pick which tool to run; a **MAC Randomizer** in the config menu randomizes your AP address on every portal start.
+Built on the **M5Unified** driver stack with **LittleFS** persistence (captures, payloads, and settings survive reboots). The MAC randomizer in the config menu rotates your AP address on every portal start.
 
 ---
 
@@ -121,6 +124,21 @@ Built on the **M5Unified** driver stack. The main menu lets you pick which tool 
 - **Captures persisted to flash** — every submission is appended to LittleFS (8 MB flash); the RAM ring buffer (newest 50) feeds the live LCD/dashboard; CSV/JSON exports stream the full history. Auto-rotation keeps the log bounded.
 - **On-screen QR loot retrieval** — tap **BtnA** on the live dashboard to show a QR code for `/admin` or `/export.csv`. Join the AP, scan, pull loot to a phone.
 - **Reactive mascot** — the boot skull lives on the dashboard: bored with no one connected, hunting when devices join, cackling on each capture, eyes flare when a WPA handshake lands.
+
+### 🖥️ Operator Dashboard (`/admin`)
+
+<img src="media/dashboard.svg" alt="Operator dashboard — tabbed web panel with status cards, capture table, Duck editor, and recon overview" width="720">
+
+The web dashboard at `http://172.0.0.1/admin` is the central control panel for the operator. It features four tabs:
+
+| Tab | What it shows |
+| --- | --- |
+| **Overview** | Live status cards — Evil Portal (SSID, channel, souls, AP MAC), WiFi Duck (payload status, BLE mode), BLE Arsenal (spam mode, GATT clone target), Network (STA uplink, devices found), System (flash usage, webhook, auth, template, sound). Quick links to Config, Files, and OTA. |
+| **Souls** | Captured credentials table with real-time filter, export (CSV / JSON / PCAP), and purge. Newest 50 in RAM; full history on flash. |
+| **Duck** | DuckyScript editor with Run / Stop, saved payloads manager, built-in payload library (44 payloads), import/export, and auto-exec toggle. |
+| **Recon** | Live status of all 14 recon tools — running state, hit counts, and descriptions at a glance. |
+
+The dashboard auto-refreshes via AJAX, is protected by HTTP Basic Auth (configurable), and includes horror-themed CSS with blood drip animations, glitch effects, and a reactive skull mascot that changes mood based on portal activity.
 
 ### 🐤 WiFi Duck (BadUSB)
 - **USB keyboard injection** — the ESP32-S3's native USB-OTG enumerates as a real HID keyboard; DuckyScript payloads are typed into the host, triggered over Wi-Fi.
@@ -214,20 +232,6 @@ Navigate with **BtnB** (move) and **BtnA** (select). **Hold BtnB ~1 s** to go ba
 
 ---
 
-## <a id="login"></a>🔐 Admin Access — Default Login
-
-> [!IMPORTANT]
-> The operator dashboard (`/admin`) and all operator endpoints are protected by HTTP Basic Auth. **Default credentials:**
->
-> | | |
-> |:--|:--|
-> | **User** | `admin` |
-> | **Password** | `huebr` |
->
-> **Change them before any real use** — on the `/settings` page, or by editing `ADMIN_USER_DEF` / `ADMIN_PASS_DEF` at the top of the sketch. The login can be disabled from `/settings`. Victim-facing routes (`/`, `/post`) are never gated.
-
----
-
 ## <a id="hardware"></a>🛠️ Hardware
 
 | Spec | Value |
@@ -310,6 +314,16 @@ The build writes to the **`firmware/`** folder:
 5. On submission, the device beeps (+ evil laugh), bumps the LCD count, and the client sees an animated "validating access" page.
 6. Review captures (while connected to the AP) at `http://172.0.0.1/admin` — filter, export CSV/JSON, open `/settings`, or clear the list.
 7. While any tool is running, **hold BtnB ~1 s** to stop it and return to the menu.
+
+> [!IMPORTANT]
+> The operator dashboard (`/admin`) and all operator endpoints are protected by HTTP Basic Auth. **Default credentials:**
+>
+> | | |
+> |:--|:--|
+> | **User** | `admin` |
+> | **Password** | `huebr` |
+>
+> **Change them before any real use** — on the `/settings` page, or by editing `ADMIN_USER_DEF` / `ADMIN_PASS_DEF` at the top of the sketch. The login can be disabled from `/settings`. Victim-facing routes (`/`, `/post`) are never gated.
 
 ---
 
@@ -411,14 +425,8 @@ Runtime settings (beep, speaker volume, brightness, screen flip, portal SSID, lo
 
 ---
 
-## <a id="credits"></a>🙌 Credits
-
-- [raphntc](https://github.com/raphntc) — author and developer
-
----
-
 <div align="center">
 
-Made with ⚡ for Wi-Fi security education · **[MIT](LICENSE)**
+**[MIT](LICENSE)**
 
 </div>
