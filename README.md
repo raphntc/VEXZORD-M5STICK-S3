@@ -52,16 +52,24 @@ Este projeto **não é afiliado, endossado ou suportado pelo Facebook/Meta** nem
 <td align="center"><b>Main Menu</b></td>
 </tr>
 <tr>
-<td><img src="media/boot.svg" alt="VEXZORD boot sequence — skull with blood drips" width="360"></td>
-<td><img src="media/menu.svg" alt="Main menu — Evil Portal, WiFi Duck, Recon, Configuration" width="360"></td>
+<td><img src="media/boot.svg" alt="VEXZORD boot — 3D skull with blood drips and specular lighting" width="360"></td>
+<td><img src="media/menu.svg" alt="Main menu — Evil Portal, WiFi Duck, Recon, Configuration, Exit" width="360"></td>
+</tr>
+<tr>
+<td align="center"><b>Evil Portal</b></td>
+<td align="center"><b>WiFi Duck</b></td>
+</tr>
+<tr>
+<td><img src="media/portal.svg" alt="Evil Portal submenu — Start Portal, Evil Twin, Capture WPA, Device Info, Reset" width="360"></td>
+<td><img src="media/duck.svg" alt="WiFi Duck submenu — Start Duck, BLE Duck, Device Info" width="360"></td>
 </tr>
 <tr>
 <td align="center"><b>Live Dashboard</b></td>
-<td align="center"><b>Recon Suite</b></td>
+<td align="center"><b>Recon Suite (14 tools)</b></td>
 </tr>
 <tr>
-<td><img src="media/dashboard.svg" alt="Evil Portal dashboard — SSID, victim count, mascot" width="360"></td>
-<td><img src="media/recon.svg" alt="Recon submenu — Probe Sniffer, Beacon Flood, Karma, BLE tools" width="360"></td>
+<td><img src="media/dashboard.svg" alt="Evil Portal dashboard — SSID, victim count, 3D mascot skull" width="360"></td>
+<td><img src="media/recon.svg" alt="Recon submenu — Probe Sniffer, Beacon Flood, Karma, BLE Scan, BLE Spam + 9 more" width="360"></td>
 </tr>
 </table>
 

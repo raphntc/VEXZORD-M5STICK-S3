@@ -12,6 +12,19 @@
       <feGaussianBlur stdDeviation="1.5" result="blur"/>
       <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
+    <radialGradient id="miniSkull" cx="0.45" cy="0.38" r="0.55" fx="0.38" fy="0.30">
+      <stop offset="0%" stop-color="#f0ece8"/>
+      <stop offset="50%" stop-color="#d8d0cc"/>
+      <stop offset="100%" stop-color="#8a807a"/>
+    </radialGradient>
+    <radialGradient id="miniJaw" cx="0.45" cy="0.3" r="0.6">
+      <stop offset="0%" stop-color="#e0d8d4"/>
+      <stop offset="100%" stop-color="#8a807a"/>
+    </radialGradient>
+    <radialGradient id="miniEye" cx="0.45" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#ff4030"/>
+      <stop offset="100%" stop-color="#600808"/>
+    </radialGradient>
   </defs>
   <!-- Background -->
   <rect width="240" height="135" fill="url(#bgGrad)"/>
@@ -37,13 +50,21 @@
   <text x="44" y="86" fill="#d2302c" font-family="monospace" font-size="6">http://172.0.0.1/admin</text>
   <!-- Victim count card -->
   <rect x="3" y="96" width="234" height="36" rx="8" fill="#1e0f11"/>
-  <!-- Mini mascot skull (hunting mood) -->
-  <circle cx="30" cy="112" r="8" fill="#e2dedc"/>
-  <rect x="24" y="118" rx="3" width="12" height="6" fill="#e2dedc"/>
+  <!-- Mini mascot skull (3D shaded) -->
+  <ellipse cx="30" cy="111" rx="9" ry="8" fill="url(#miniSkull)"/>
+  <ellipse cx="29" cy="109" rx="7" ry="6" fill="#f0ece8" opacity="0.25"/>
+  <path d="M23,117 Q22,115 23,114 L26,113 L34,113 L37,114 Q38,115 37,117 L36,120 Q34,121 30,121 Q26,121 24,120Z" fill="url(#miniJaw)"/>
   <ellipse cx="26" cy="111" rx="3" ry="3.5" fill="#080304"/>
   <ellipse cx="34" cy="111" rx="3" ry="3.5" fill="#080304"/>
-  <ellipse cx="26" cy="112" rx="1.8" ry="2" fill="#ff2420" filter="url(#eyeGlow)"/>
-  <ellipse cx="34" cy="112" rx="1.8" ry="2" fill="#ff2420" filter="url(#eyeGlow)"/>
+  <ellipse cx="26" cy="112" rx="1.8" ry="2" fill="url(#miniEye)" filter="url(#eyeGlow)"/>
+  <ellipse cx="34" cy="112" rx="1.8" ry="2" fill="url(#miniEye)" filter="url(#eyeGlow)"/>
+  <circle cx="25.5" cy="111" r="0.6" fill="#ffffff" opacity="0.5"/>
+  <circle cx="33.5" cy="111" r="0.6" fill="#ffffff" opacity="0.5"/>
+  <polygon points="28,114 32,114 30,117" fill="#080304" transform="scale(0.8) translate(7.5,14)"/>
+  <rect x="26" y="118" width="8" height="1.5" rx="0.5" fill="#d8d0cc"/>
+  <line x1="28" y1="118" x2="28" y2="119.5" stroke="#a09890" stroke-width="0.4"/>
+  <line x1="30" y1="118" x2="30" y2="119.5" stroke="#a09890" stroke-width="0.4"/>
+  <line x1="32" y1="118" x2="32" y2="119.5" stroke="#a09890" stroke-width="0.4"/>
   <text x="20" y="131" fill="#9c8080" font-family="monospace" font-size="5">hunting...</text>
   <!-- Big counter -->
   <text x="228" y="120" text-anchor="end" fill="#ff4a3a" font-family="monospace" font-weight="bold" font-size="28">3</text>

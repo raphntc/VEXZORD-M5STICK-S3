@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 135" width="480" height="270">
+  <defs>
+    <linearGradient id="hdr" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#a8181a"/>
+      <stop offset="100%" stop-color="#44080a"/>
+    </linearGradient>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0e0607"/>
+      <stop offset="100%" stop-color="#040102"/>
+    </linearGradient>
+    <linearGradient id="selGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#a8181a"/>
+      <stop offset="100%" stop-color="#46080a"/>
+    </linearGradient>
+    <filter id="cardShadow">
+      <feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="#030102" flood-opacity="0.8"/>
+    </filter>
+    <radialGradient id="hdrSkull" cx="0.42" cy="0.38" r="0.55" fx="0.36" fy="0.30">
+      <stop offset="0%" stop-color="#f5f0ed"/>
+      <stop offset="50%" stop-color="#d8d0cc"/>
+      <stop offset="100%" stop-color="#907870"/>
+    </radialGradient>
+    <radialGradient id="hdrEye" cx="0.4" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#ff4030"/>
+      <stop offset="100%" stop-color="#600808"/>
+    </radialGradient>
+  </defs>
+  <!-- Background -->
+  <rect width="240" height="135" fill="url(#bgGrad)"/>
+  <!-- Header bar -->
+  <rect x="0" y="0" width="240" height="26" fill="url(#hdr)"/>
+  <!-- Mini skull in header (3D) -->
+  <ellipse cx="12" cy="11" rx="6" ry="5.5" fill="url(#hdrSkull)"/>
+  <ellipse cx="11.5" cy="10" rx="4" ry="3.5" fill="#f5f0ed" opacity="0.2"/>
+  <path d="M8,15 Q7,14 8,13.5 L10,13 L14,13 L16,13.5 Q17,14 16,15 L15,16.5 Q14,17 12,17 Q10,17 9,16.5Z" fill="#c0b6b0"/>
+  <ellipse cx="10" cy="11.5" rx="2" ry="2.3" fill="#080304"/>
+  <ellipse cx="14" cy="11.5" rx="2" ry="2.3" fill="#080304"/>
+  <ellipse cx="10" cy="12" rx="1.2" ry="1.4" fill="url(#hdrEye)"/>
+  <ellipse cx="14" cy="12" rx="1.2" ry="1.4" fill="url(#hdrEye)"/>
+  <circle cx="9.6" cy="11.5" r="0.4" fill="#fff" opacity="0.5"/>
+  <circle cx="13.6" cy="11.5" r="0.4" fill="#fff" opacity="0.5"/>
+  <polygon points="11.3,13 12.7,13 12,14.5" fill="#080304"/>
+  <rect x="9.5" y="15" width="5" height="1.2" rx="0.4" fill="#d8d0cc"/>
+  <line x1="11" y1="15" x2="11" y2="16.2" stroke="#a09890" stroke-width="0.3"/>
+  <line x1="12" y1="15" x2="12" y2="16.2" stroke="#a09890" stroke-width="0.3"/>
+  <line x1="13" y1="15" x2="13" y2="16.2" stroke="#a09890" stroke-width="0.3"/>
+  <text x="24" y="17" fill="white" font-family="monospace" font-weight="bold" font-size="12">WIFI DUCK</text>
+  <!-- Battery -->
+  <rect x="206" y="6" width="24" height="12" rx="2" fill="none" stroke="white" stroke-width="1"/>
+  <rect x="230" y="9" width="3" height="6" rx="1" fill="white"/>
+  <rect x="208" y="8" width="14" height="8" rx="1" fill="#46a55c"/>
+  <!-- Blood drips from header -->
+  <line x1="0" y1="26" x2="240" y2="26" stroke="#480406" stroke-width="1"/>
+  <line x1="0" y1="27" x2="240" y2="27" stroke="#960a0c" stroke-width="1"/>
+  <rect x="1" y="28" width="2" height="38" fill="#960a0c"/>
+  <circle cx="2" cy="66" r="2" fill="#960a0c"/>
+  <rect x="236" y="28" width="2" height="52" fill="#960a0c"/>
+  <circle cx="237" cy="80" r="2" fill="#960a0c"/>
+  <!-- Row 1: Start Duck (SELECTED) -->
+  <rect x="10" y="32" width="220" height="22" rx="4" fill="url(#selGrad)" filter="url(#cardShadow)"/>
+  <rect x="10" y="32" width="220" height="1" fill="#e03a36" opacity="0.5"/>
+  <text x="22" y="47" fill="white" font-family="monospace" font-size="9">▶</text>
+  <text x="38" y="47" fill="white" font-family="monospace" font-weight="bold" font-size="10">Start Duck</text>
+  <!-- Row 2: BLE Duck -->
+  <rect x="10" y="56" width="220" height="22" rx="4" fill="#1e0f11" filter="url(#cardShadow)"/>
+  <rect x="10" y="56" width="220" height="1" fill="#421e20" opacity="0.5"/>
+  <text x="22" y="71" fill="#9c8080" font-family="monospace" font-size="9">▶</text>
+  <text x="38" y="71" fill="#9c8080" font-family="monospace" font-size="10">BLE Duck</text>
+  <!-- Row 3: Device Info -->
+  <rect x="10" y="80" width="220" height="22" rx="4" fill="#1e0f11" filter="url(#cardShadow)"/>
+  <rect x="10" y="80" width="220" height="1" fill="#421e20" opacity="0.5"/>
+  <text x="22" y="95" fill="#9c8080" font-family="monospace" font-size="9">ℹ</text>
+  <text x="38" y="95" fill="#9c8080" font-family="monospace" font-size="10">Device Info</text>
+  <!-- Row 4: Back -->
+  <rect x="10" y="104" width="220" height="22" rx="4" fill="#1e0f11" filter="url(#cardShadow)"/>
+  <rect x="10" y="104" width="220" height="1" fill="#421e20" opacity="0.5"/>
+  <text x="22" y="119" fill="#9c8080" font-family="monospace" font-size="9">◀</text>
+  <text x="38" y="119" fill="#9c8080" font-family="monospace" font-size="10">Back</text>
+  <!-- Footer -->
+  <text x="10" y="133" fill="#686062" font-family="monospace" font-size="7">B:move  holdB:back  A:ok</text>
+  <text x="234" y="133" text-anchor="end" fill="#686062" font-family="monospace" font-size="7">1/4</text>
+  <!-- Device frame -->
+  <rect x="0" y="0" width="240" height="135" rx="4" fill="none" stroke="#333" stroke-width="2"/>
+</svg>

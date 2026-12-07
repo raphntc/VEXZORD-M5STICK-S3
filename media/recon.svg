@@ -15,16 +15,34 @@
     <filter id="shadow">
       <feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="#030102" flood-opacity="0.8"/>
     </filter>
+    <radialGradient id="hdrSkull" cx="0.42" cy="0.38" r="0.55" fx="0.36" fy="0.30">
+      <stop offset="0%" stop-color="#f5f0ed"/>
+      <stop offset="50%" stop-color="#d8d0cc"/>
+      <stop offset="100%" stop-color="#907870"/>
+    </radialGradient>
+    <radialGradient id="hdrEye" cx="0.4" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#ff4030"/>
+      <stop offset="100%" stop-color="#600808"/>
+    </radialGradient>
   </defs>
   <rect width="240" height="135" fill="url(#bgGrad)"/>
   <!-- Header -->
   <rect x="0" y="0" width="240" height="26" fill="url(#hdr)"/>
-  <circle cx="12" cy="12" r="5" fill="#f0ece8"/>
-  <rect x="9" y="16" rx="1" width="6" height="3" fill="#f0ece8"/>
-  <circle cx="10" cy="12" r="1.5" fill="#080304"/>
-  <circle cx="14" cy="12" r="1.5" fill="#080304"/>
-  <circle cx="10" cy="12" r="0.8" fill="#ff2420"/>
-  <circle cx="14" cy="12" r="0.8" fill="#ff2420"/>
+  <!-- Mini skull (3D) -->
+  <ellipse cx="12" cy="11" rx="6" ry="5.5" fill="url(#hdrSkull)"/>
+  <ellipse cx="11.5" cy="10" rx="4" ry="3.5" fill="#f5f0ed" opacity="0.2"/>
+  <path d="M8,15 Q7,14 8,13.5 L10,13 L14,13 L16,13.5 Q17,14 16,15 L15,16.5 Q14,17 12,17 Q10,17 9,16.5Z" fill="#c0b6b0"/>
+  <ellipse cx="10" cy="11.5" rx="2" ry="2.3" fill="#080304"/>
+  <ellipse cx="14" cy="11.5" rx="2" ry="2.3" fill="#080304"/>
+  <ellipse cx="10" cy="12" rx="1.2" ry="1.4" fill="url(#hdrEye)"/>
+  <ellipse cx="14" cy="12" rx="1.2" ry="1.4" fill="url(#hdrEye)"/>
+  <circle cx="9.6" cy="11.5" r="0.4" fill="#fff" opacity="0.5"/>
+  <circle cx="13.6" cy="11.5" r="0.4" fill="#fff" opacity="0.5"/>
+  <polygon points="11.3,13 12.7,13 12,14.5" fill="#080304"/>
+  <rect x="9.5" y="15" width="5" height="1.2" rx="0.4" fill="#d8d0cc"/>
+  <line x1="11" y1="15" x2="11" y2="16.2" stroke="#a09890" stroke-width="0.3"/>
+  <line x1="12" y1="15" x2="12" y2="16.2" stroke="#a09890" stroke-width="0.3"/>
+  <line x1="13" y1="15" x2="13" y2="16.2" stroke="#a09890" stroke-width="0.3"/>
   <text x="24" y="17" fill="white" font-family="monospace" font-weight="bold" font-size="12">RECON</text>
   <!-- Battery -->
   <rect x="206" y="6" width="24" height="12" rx="2" fill="none" stroke="white" stroke-width="1"/>
@@ -65,7 +83,8 @@
   <!-- Scroll indicator -->
   <text x="232" y="78" text-anchor="middle" fill="#686062" font-family="monospace" font-size="8">▼</text>
   <!-- Footer hint -->
-  <text x="120" y="133" text-anchor="middle" fill="#686062" font-family="monospace" font-size="7">+10 more ▼  hold B:back</text>
+  <text x="10" y="133" fill="#686062" font-family="monospace" font-size="7">B:move  holdB:back  A:ok</text>
+  <text x="234" y="133" text-anchor="end" fill="#686062" font-family="monospace" font-size="7">1/15</text>
   <!-- Device frame -->
   <rect x="0" y="0" width="240" height="135" rx="4" fill="none" stroke="#333" stroke-width="2"/>
 </svg>
