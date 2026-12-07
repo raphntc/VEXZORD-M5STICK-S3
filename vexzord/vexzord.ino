@@ -840,6 +840,7 @@ String creds() {
     "@keyframes bloodFill{0%{width:0}100%{width:100%}}"
     "@keyframes fadeUp{0%{opacity:0;transform:translateY(12px)}100%{opacity:1;transform:translateY(0)}}"
     "@keyframes scanline{0%{top:-100%}100%{top:200%}}"
+    "@keyframes laugh{0%,100%{transform:scale(1) rotate(0)}8%{transform:scale(1.3) rotate(-8deg)}16%{transform:scale(1.25) rotate(6deg)}24%{transform:scale(1.3) rotate(-6deg)}32%{transform:scale(1.2) rotate(5deg)}40%{transform:scale(1.25) rotate(-4deg)}50%{transform:scale(1.15) rotate(3deg)}60%{transform:scale(1.1) rotate(-2deg)}75%{transform:scale(1.05) rotate(1deg)}}"
 
     "*{box-sizing:border-box;margin:0;padding:0}"
     "body{background:var(--bg);color:var(--txt);font-family:'Courier New',Consolas,monospace;line-height:1.5;min-height:100vh;"
@@ -855,7 +856,9 @@ String creds() {
     ".top h1{font-size:36px;letter-spacing:10px;font-weight:900;text-transform:uppercase;"
     "animation:glitch 3s infinite;color:#ff2420;"
     "text-shadow:0 0 10px #ff2420,0 0 30px rgba(150,10,12,.8),0 0 60px rgba(150,10,12,.4),0 2px 0 #3a0607;margin:0}"
-    ".skull{font-size:30px;margin-bottom:6px;animation:heartbeat 2s infinite;display:inline-block}"
+    ".skull{font-size:30px;margin-bottom:6px;animation:heartbeat 2s infinite;display:inline-block;cursor:pointer;transition:filter .3s}"
+    ".skull:hover{filter:drop-shadow(0 0 12px #ff2420)}"
+    ".skull.laughing{animation:laugh 1.6s ease-out!important;filter:drop-shadow(0 0 20px #ff2420) drop-shadow(0 0 40px rgba(150,10,12,.6))}"
     ".top p{margin:8px 0 0;color:#6a4040;font-size:10px;letter-spacing:4px;text-transform:uppercase}"
 
     ".drips{position:absolute;left:0;right:0;top:100%;height:60px;z-index:4;pointer-events:none}"
@@ -983,7 +986,7 @@ String creds() {
     "<title>VEXZORD</title><style>" + css + "</style></head><body>"
 
     "<div class=\"top\">"
-    "<div class=\"skull\">&#128128;</div>"
+    "<div class=\"skull\" id=\"sk\" onclick=\"skullLaugh()\">&#128128;</div>"
     "<h1>VEXZORD</h1>"
     "<p>&#9760; offensive security multi-tool &#9760;</p>"
     "<div class=\"drips\">"
@@ -1097,6 +1100,23 @@ String creds() {
     "<div class=\"footer\">&#9760; vexzord &#9760;</div>"
 
     "<script>"
+    "var _laughAudio=null,_laughReady=false;"
+    "fetch('/api/laugh.wav').then(function(r){return r.arrayBuffer()}).then(function(b){"
+    "var A=new(window.AudioContext||window.webkitAudioContext)();"
+    "return A.decodeAudioData(b).then(function(buf){_laughAudio={ctx:A,buf:buf};_laughReady=true;});"
+    "}).catch(function(){});"
+    "function skullLaugh(){"
+    "var s=document.getElementById('sk');"
+    "if(s.classList.contains('laughing'))return;"
+    "s.classList.add('laughing');"
+    "setTimeout(function(){s.classList.remove('laughing')},1600);"
+    "if(_laughReady){"
+    "var src=_laughAudio.ctx.createBufferSource();"
+    "src.buffer=_laughAudio.buf;"
+    "src.connect(_laughAudio.ctx.destination);"
+    "if(_laughAudio.ctx.state==='suspended')_laughAudio.ctx.resume();"
+    "src.start(0);}}"
+    "setTimeout(function(){skullLaugh()},18000+Math.random()*12000);"
     "function doScan(){"
     "var b=document.getElementById('sb'),l=document.getElementById('nlog');"
     "b.textContent='Scanning...';"
@@ -3774,6 +3794,30 @@ void registerRoutes() {
     j += ",\"pscan_busy\":" + String(pscanBusy ? "true" : "false");
     j += "}";
     webServer.send(HTTP_CODE, "application/json", j);
+  });
+
+  webServer.on("/api/laugh.wav", []() {
+    buildLaugh();
+    if (!laughBuf || !laughLen) { webServer.send(503, "text/plain", "no audio"); return; }
+    size_t dataBytes = laughLen * 2;
+    size_t fileSize  = 44 + dataBytes;
+    uint8_t hdr[44];
+    memcpy(hdr, "RIFF", 4);
+    uint32_t tmp = fileSize - 8; memcpy(hdr + 4, &tmp, 4);
+    memcpy(hdr + 8, "WAVEfmt ", 8);
+    tmp = 16; memcpy(hdr + 16, &tmp, 4);
+    uint16_t s16 = 1; memcpy(hdr + 20, &s16, 2);
+    s16 = 1; memcpy(hdr + 22, &s16, 2);
+    tmp = LAUGH_SR; memcpy(hdr + 24, &tmp, 4);
+    tmp = LAUGH_SR * 2; memcpy(hdr + 28, &tmp, 4);
+    s16 = 2; memcpy(hdr + 32, &s16, 2);
+    s16 = 16; memcpy(hdr + 34, &s16, 2);
+    memcpy(hdr + 36, "data", 4);
+    tmp = dataBytes; memcpy(hdr + 40, &tmp, 4);
+    WiFiClient cl = webServer.client();
+    cl.print("HTTP/1.1 200 OK\r\nContent-Type:audio/wav\r\nContent-Length:" + String(fileSize) + "\r\nCache-Control:max-age=3600\r\n\r\n");
+    cl.write(hdr, 44);
+    cl.write((const uint8_t*)laughBuf, dataBytes);
   });
 
   webServer.on("/api/netscan", []() {
