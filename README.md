@@ -52,7 +52,7 @@ Este projeto **não é afiliado, endossado ou suportado pelo Facebook/Meta** nem
 <td align="center"><b>Main Menu</b></td>
 </tr>
 <tr>
-<td><img src="media/boot.svg" alt="VEXZORD boot — 3D skull with blood drips and specular lighting" width="360"></td>
+<td><img src="media/boot_anim.svg" alt="VEXZORD boot animation — anatomical skull with CRT power-on, blood drips, and glowing eyes" width="360"></td>
 <td><img src="media/menu.svg" alt="Main menu — Evil Portal, WiFi Duck, Recon, Configuration, Exit" width="360"></td>
 </tr>
 <tr>
