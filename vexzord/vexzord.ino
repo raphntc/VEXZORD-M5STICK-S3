@@ -483,12 +483,14 @@ const char* skullMoodName() {
   return "faminta";
 }
 
+// The skull speaks pt-BR, short and macabre (see docs/PLANO.md section 9).
+// Mood names above stay stable for /api/status; only the phrases get darker.
 const char* skullMoodPhrase() {
   int s = skullActivityScore();
-  if (s >= 65) return "que banquete!";
-  if (s >= 35) return "to gostando daqui";
-  if (s >= 10) return "sinto cheiro de rede";
-  return "cade as redes?";
+  if (s >= 65) return "MUAHAHA! que banquete sombrio!";
+  if (s >= 35) return "a cacada esta rendendo...";
+  if (s >= 10) return "sinto cheiro de almas no ar";
+  return "o cemiterio esta quieto...";
 }
 
 // -------- Capture ring buffer --------
@@ -1241,6 +1243,7 @@ String dashboardPage() {
     "text-shadow:0 0 10px #ff2420,0 0 30px rgba(150,10,12,.8),0 2px 0 #3a0607;margin:0}"
     ".skull{font-size:24px;margin-bottom:4px;animation:heartbeat 2s infinite;display:inline-block}"
     ".top p{margin:6px 0 0;color:#6a4040;font-size:10px;letter-spacing:4px;text-transform:uppercase}"
+    ".top .omen{margin:8px 0 0;color:#c98a8a;font-size:11px;letter-spacing:1px;text-transform:none;font-style:italic;text-shadow:0 0 8px rgba(255,36,32,.35)}"
     ".drips{position:absolute;left:0;right:0;top:100%;height:60px;z-index:4;pointer-events:none}"
     ".drip{position:absolute;top:20px;width:3px;background:linear-gradient(180deg,#b11212,#6e0a0a 60%,#3a0607);"
     "border-radius:0 0 50% 50%;animation:drip 4s ease-in infinite}"
@@ -1365,6 +1368,7 @@ String dashboardPage() {
 
   h += "<div class=\"top\"><div class=\"skull\">&#128128;</div>"
        "<h1>VEXZORD</h1><p>&#9760; offensive security multi-tool &#9760;</p>"
+       "<p class=\"omen\">&ldquo;" + String(skullMoodPhrase()) + "&rdquo;</p>"
        "<div class=\"drips\"><div class=\"drip\"></div><div class=\"drip\"></div>"
        "<div class=\"drip\"></div><div class=\"drip\"></div><div class=\"drip\"></div>"
        "<div class=\"drip\"></div><div class=\"drip\"></div></div></div>";
@@ -1476,13 +1480,14 @@ String dashboardPage() {
   h += "<div class=\"card\"><h2>&#128128; Skull Session <span class=\"badge b-data\">" + String(skullMoodName()) + "</span></h2>";
   h += "<div class=\"row\"><span class=\"l\">Mood</span><span class=\"r\">" + String(skullMoodPhrase()) + "</span></div>";
   h += "<div class=\"row\"><span class=\"l\">Session</span><span class=\"r\">" + fmtUptime(millis()) + "</span></div>";
-  h += "<div class=\"row\"><span class=\"l\">Epoch</span><span class=\"r\">#" + String(skullEpoch()) + " (" + String(skullEpochPct()) + "%)</span></div>";
+  h += "<div class=\"row\"><span class=\"l\">Vigil epoch</span><span class=\"r\">#" + String(skullEpoch()) + " (" + String(skullEpochPct()) + "%)</span></div>";
   h += "<div class=\"prog\"><div class=\"fill fb\" style=\"width:" + String(skullEpochPct()) + "%\"></div></div>";
-  h += "<div class=\"row\"><span class=\"l\">Activity</span><span class=\"r\">" + String(skullActivityScore()) + "/100</span></div>";
+  h += "<div class=\"row\"><span class=\"l\">Hunger (activity)</span><span class=\"r\">" + String(skullActivityScore()) + "/100</span></div>";
   h += "<div class=\"prog\"><div class=\"fill fr\" style=\"width:" + String(skullActivityScore()) + "%\"></div></div>";
   h += "<div class=\"row\"><span class=\"l\">Observed</span><span class=\"r\">BLE " + String(bleCount) + " &middot; LAN " + String(netDevCount) + " &middot; STA " + String(staCount) + "</span></div>";
   h += "<div class=\"row\"><span class=\"l\">Pwnagotchis seen</span><span class=\"r\">" + String(pwnaCount) + "</span></div>";
   h += "<div class=\"row\"><span class=\"l\">Souls (lifetime)</span><span class=\"r\">" + String(capcount) + "</span></div>";
+  h += "<div class=\"row\"><span class=\"l\">Evil laugh</span><span class=\"r " + String(laughOn ? "on" : "off") + "\">" + String(laughOn ? "Armed" : "Silenced") + "</span></div>";
   h += "</div>";
 
   h += "</div>"; // grid
@@ -2322,7 +2327,12 @@ void buildLaugh() {
 
 // Play the evil laugh once (used on each capture). Lazily builds the PCM buffer
 // if needed; falls back to a short beep if it couldn't be allocated.
+// Anti-spam: captures in a burst do not retrigger the cackle back-to-back --
+// the laugh stays a special event (boot plays it directly, unaffected), and
+// the jaw only animates when the sound actually plays.
+#define LAUGH_COOLDOWN_MS 8000UL
 void playLaugh() {
+  if (laughStartMs && millis() - laughStartMs < LAUGH_COOLDOWN_MS) return;
   buildLaugh();
   laughStartMs = millis();   // jaw animation syncs to this instant
   if (laughBuf && laughLen) M5.Speaker.playRaw(laughBuf, laughLen, LAUGH_SR, false, 1);
@@ -2644,10 +2654,10 @@ Mood mascotEffectiveMood() {
 // A short taunt for the given mood (pt-br, kept <=14 chars to fit the card).
 const char* mascotPickPhrase(Mood m) {
   switch (m) {
-    case MOOD_HAPPY:    { static const char* P[] = {"peguei!", "mais um!", "MUAHAHA!", "delicia", "obrigado ;)"}; return P[random(5)]; }
-    case MOOD_THRILLED: { static const char* P[] = {"HANDSHAKE!", "que delicia", "pego!"};                       return P[random(3)]; }
-    case MOOD_HUNTING:  { static const char* P[] = {"farejando...", "chega mais", "quase la", "to de olho"};      return P[random(4)]; }
-    default:            { static const char* P[] = {"tudo quieto", "cade voces?", "que tedio", "zzz...", "com fome"}; return P[random(5)]; }
+    case MOOD_HAPPY:    { static const char* P[] = {"MUAHAHA!", "alma pega!", "mais uma alma", "que banquete", "delicia..."}; return P[random(5)]; }
+    case MOOD_THRILLED: { static const char* P[] = {"HANDSHAKE!", "alma selada!", "MUAHAHAHA!"};                          return P[random(3)]; }
+    case MOOD_HUNTING:  { static const char* P[] = {"farejando...", "vem, alma...", "cheiro de rede", "olhos abertos"};     return P[random(4)]; }
+    default:            { static const char* P[] = {"silencio...", "cade as almas", "fome sombria", "tumulo quieto", "zzz... nao"}; return P[random(5)]; }
   }
 }
 

@@ -207,6 +207,62 @@ M5StickS3, com a caveira como mascote e o dashboard `/admin` como centro.
 - E-ink de baixo consumo: nosso LCD consome mais; humor/animação precisam
   de redraw econômico e brilho adaptativo para a bateria de 250 mAh.
 
+### 9. Identidade macabra (a proposta do projeto)
+O VEXZORD é um projeto de tema **macabro**: caveira mascote viva, risada
+maligna, sangue, almas e cemitério — em tudo, do boot ao dashboard. Não é
+enfeite solto: é a identidade que amarra LCD, web e README. Toda entrega
+nova deve soar/ parecer VEXZORD sem esconder o estado real da ferramenta.
+
+**Visual**
+- Paleta única: osso (`C_BONE*` / `--bone`), sangue fresco e seco
+  (`C_BLOOD*`, `C_HDR_*` / `--blood`, `--eye`), cinza de cinzas para texto
+  secundário (`C_MUTED` / `--mut`) e fundo quase-preto quente. Verde só
+  como sinal funcional de "ativo/ok", nunca como cor de marca.
+- A caveira do código é O mascote: olhos vermelhos que olham para os
+  lados devagar, piscam, respiram (bob) e abrem a mandíbula rindo. Nada
+  de mascote novo nem emoji genérico substituindo ela no LCD; no web, o
+  💀 do topo é o avatar dela e reage (heartbeat/glitch/gotas de sangue).
+- Sangue com parcimônia: gotas nas margens/header, poça no rodapé,
+  respingo em captura. Nunca cobrir menu, número ou botão; legibilidade
+  e contraste vêm antes do efeito. Redraw econômico por causa da bateria.
+
+**Sons**
+- A risada maligna sintetizada (7 sílabas "ha" descendentes) é a
+  assinatura sonora. Momentos certos: boot, captura nova e handshake —
+  nunca em navegação, scan passivo ou repetição em rajada.
+- Anti-spam: cooldown mínimo entre risadas de captura (a mandíbula só
+  anima quando o som realmente toca); toggle e volume sempre respeitados
+  (`laughOn`/`soundOn`/`spkVol`). No navegador, sem autoplay: risada web
+  só por clique na caveira.
+- Sons funcionais (beep de navegação/alerta) continuam curtos e secos,
+  para a risada seguir sendo o evento especial.
+
+**Frases**
+- A caveira fala pt-BR curto e sombrio, por humor/evento: faminta
+  ("o cemiterio esta quieto..."), farejando ("sinto cheiro de almas no
+  ar"), animada ("a cacada esta rendendo..."), eufórica ("MUAHAHA! que
+  banquete sombrio!"). No LCD, frases ≤14 caracteres para caber no card.
+- Rótulos do dashboard seguem o padrão atual em inglês (Souls, Hunting,
+  Dormant, Purge...), com a frase da caveira em pt-BR como "presságio"
+  no topo e no card Skull Session. Nomes técnicos (SSID, MAC, epoch)
+  não são renomeados a ponto de confundir a operação.
+- Sem repetir a mesma frase em sequência e sem frase que prometa o que a
+  ferramenta não fez (humor deriva de contadores reais observados).
+
+**Dashboard `/admin`**
+- Mesma identidade do LCD: topo com caveira + glitch + gotas, cards
+  osso/sangue, abas Overview/Souls/Duck/Recon e o card Skull Session
+  mostrando humor, frase, época da vigília, fome/atividade e se a risada
+  está armada. Toda ferramenta nova nasce nesse tema, com estado,
+  progresso, erro e exportação — macabro, mas operável.
+- [x] **Primeira harmonização:** frases de humor mais sombrias (dashboard
+  + LCD), presságio da caveira no topo do `/admin`, linha "Evil laugh"
+  no Skull Session e cooldown anti-spam na risada de captura.
+- [ ] Frases por evento (cliente novo, handshake, bateria baixa) sem
+  repetição, editáveis pelo dashboard.
+- [ ] `prefers-reduced-motion` no web e modo "silêncio do túmulo"
+  (sem animação/som) para uso discreto em lab.
+
 ## Regras de execução
 1. Uma entrega pequena e verificável por vez; CI verde antes de considerar pronto.
 2. Sem hardware para testar: mudança de UI delimitada + revisão estática; validar no aparelho depois.
