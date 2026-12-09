@@ -6,7 +6,7 @@
 
 ### Multi-tool Wi-Fi + BLE offensive-security firmware for the **M5StickS3** (ESP32-S3)
 
-**Evil Portal** · **Evil Twin** · **WPA Capture** · **WiFi Duck** · **BLE Spam** · **BLE GATT Clone** · **Network Scanner** · **Recon Suite** · **MAC Randomizer** · **OTA Updates**
+**Evil Portal** · **Evil Twin** · **WPA Capture** · **WiFi Duck** · **BLE Spam** · **BLE GATT Clone** · **Network Scanner** · **Recon Suite** · **IR Lab** · **MAC Randomizer** · **OTA Updates**
 
 _Built for Wi-Fi security awareness, live demos, and research._
 
@@ -99,7 +99,7 @@ Este projeto **não é afiliado, endossado ou suportado pelo Facebook/Meta** nem
   - [Evil Portal](#-evil-portal)
   - [Operator Dashboard](#️-operator-dashboard-admin)
   - [WiFi Duck](#-wifi-duck-badusb)
-  - [Recon Suite (14 tools)](#️-recon-suite-14-tools)
+  - [Recon Suite (15 tools)](#️-recon-suite-15-tools)
   - [Webhook Exfil](#-webhook-exfil-sta-uplink)
   - [Horror Theme](#-horror-theme)
   - [OTA & Misc](#️-ota-updates--misc)
@@ -149,7 +149,7 @@ The web dashboard at `http://172.0.0.1/admin` is the central control panel for t
 | **Overview** | Live status cards — Evil Portal (SSID, channel, souls, AP MAC), WiFi Duck (payload status, BLE mode), BLE Arsenal (spam mode, GATT clone target), Network (STA uplink, devices found), System (flash usage, webhook, auth, template, sound). Quick links to Config, Files, and OTA. |
 | **Souls** | Captured credentials table with real-time filter, export (CSV / JSON / PCAP), and purge. Newest 50 in RAM; full history on flash. |
 | **Duck** | DuckyScript editor with Run / Stop, saved payloads manager, built-in payload library (44 payloads), import/export, and auto-exec toggle. |
-| **Recon** | Live status of all 14 recon tools — running state, hit counts, and descriptions at a glance. |
+| **Recon** | Live status of all 15 recon tools — running state, hit counts, and descriptions at a glance. |
 
 The dashboard auto-refreshes via AJAX, is protected by HTTP Basic Auth (configurable), and includes horror-themed CSS with blood drip animations, glitch effects, and a reactive skull mascot that changes mood based on portal activity.
 
@@ -162,7 +162,7 @@ The dashboard auto-refreshes via AJAX, is protected by HTTP Basic Auth (configur
 - **On-device arming** — **BtnB** cycles the armed payload (shown on LCD), **BtnA** fires it, **hold BtnB** to exit.
 - **Auto-exec on start** — the saved default payload fires the instant the Duck starts (plug-and-go drop).
 
-### 🛰️ Recon Suite (14 tools)
+### 🛰️ Recon Suite (15 tools)
 - **Probe Sniffer** — passively captures probe requests from nearby phones; lists the SSIDs they seek with a hit count.
 - **Karma** — same probe scan, but tap **BtnA** to instantly clone the most-requested SSID into an open captive portal.
 - **Beacon Flood** — sprays junk SSIDs across channels, flooding nearby device lists.
@@ -176,6 +176,7 @@ The dashboard auto-refreshes via AJAX, is protected by HTTP Basic Auth (configur
 - **Port Scanner** — TCP connect scan on hosts discovered by the Network Scanner. Probes 22 common ports (SSH, HTTP, SMB, RDP, VNC, MySQL, MQTT, etc.) with service name identification. Accessible from Network Scanner via BtnA or directly from the Recon menu.
 - **SSDP Discovery** — sends a UPnP M-SEARCH multicast and collects responses, discovering smart TVs, routers, IoT devices, media servers, and other UPnP-enabled devices on the network. Shows IP, server string, and USN.
 - **DNS Logger** — when the portal is running, logs all domain names that connected clients attempt to visit (captured from HTTP Host headers). Shows browsing intent in real time — what sites victims were trying to reach.
+- **IR Lab** — learn a remote control's infrared signal with the onboard RX (GPIO42, RMT), save up to 8 raw captures to flash (NEC frames are auto-named), and replay them through the IR LED (GPIO46, 38 kHz). Speaker amp is muted while learning, per M5Stack guidance; keep the remote 30 cm+ away. Replay/delete/export also from the dashboard's Recon tab (IR Crypt card).
 - **Pwnagotchi Detector** — passively scans for Pwnagotchi devices by identifying their characteristic beacon frames (ESSIDs containing "pwn"/"agotchi" or vendor-specific IEs with the "pwnd" identity tag). Alerts with an audible tone when one is detected, with RSSI for proximity.
 
 ### 📡 Webhook Exfil (STA Uplink)
@@ -232,6 +233,7 @@ MAIN MENU
 │   ├── SSDP Discover        (UPnP device discovery)
 │   ├── DNS Logger           (log victim browsing domains)
 │   ├── Pwna Detect          (find Pwnagotchis nearby)
+│   ├── IR Lab               (learn / replay / delete IR signals)
 │   └── Back
 ├── Configuration
 │   ├── Beep: ON/OFF
@@ -409,6 +411,7 @@ Runtime settings (beep, speaker volume, brightness, screen flip, portal SSID, lo
 | `/clear` | 🛡️ Operator 🔑 | Clears all stored entries |
 | `/api/status` | 🛡️ Operator 🔑 | Live JSON status (captures, uptime, heap, battery, recon module data) |
 | `/api/netscan` | 🛡️ Operator 🔑 | Network scan results as JSON |
+| `/api/ir/list` · `/api/ir/replay` · `/api/ir/delete` · `/api/ir/export.json` | 🛡️ Operator 🔑 | IR Lab: list, replay, delete and export saved IR captures |
 
 ### WiFi Duck mode
 

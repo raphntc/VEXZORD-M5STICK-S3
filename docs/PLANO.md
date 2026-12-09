@@ -138,8 +138,8 @@ deve ser organização, dashboard e uso dos periféricos próprios do StickS3.
       banners HTTP/SSH/FTP/SMTP/Telnet/MQTT e fingerprint como inferência
 - [ ] **BLE lab:** timeline de advertisers, detecção heurística de trackers,
       explorer GATT (serviços/características/permissões) e clone controlado
-- [ ] **IR lab:** aprender pelo RX, biblioteca nomeada, replay pelo TX e
-      importação/exportação de códigos pelo dashboard
+- [x] **IR lab:** aprender pelo RX, biblioteca nomeada, replay pelo TX e
+      exportação de códigos pelo dashboard (importação fica para depois)
 - [ ] **USB/HID lab:** biblioteca de payloads, prévia, confirmação física,
       registro de execução e parada imediata
 - [ ] **Sensores:** IMU para wake/tamper, áudio para alertas e CSI para
@@ -283,3 +283,33 @@ nova deve soar/ parecer VEXZORD sem esconder o estado real da ferramenta.
 1. Uma entrega pequena e verificável por vez; CI verde antes de considerar pronto.
 2. Sem hardware para testar: mudança de UI delimitada + revisão estática; validar no aparelho depois.
 3. Nada de copiar código de outros projetos sem licença/crédito — inspiração de conceito, implementação própria.
+
+### 10. IR Lab — aprender, salvar, reproduzir (entregue)
+Pesquisa: a doc oficial do StickS3 fixa IR TX em GPIO46 e RX em GPIO42,
+recepção obrigatoriamente pelo periférico RMT (GPIO não funciona) e exige o
+amplificador do speaker desligado durante a recepção; distância mínima
+recomendada de 30 cm entre controle e receptor. Projetos de controle
+universal em ESP32 (IRremoteESP8266 e afins) mostram o padrão: capturar
+timings brutos como fallback universal, decodificar protocolos conhecidos
+só para nomear, biblioteca persistente e replay pela web. Implementação
+própria, sem biblioteca nova — direto no driver RMT do ESP-IDF.
+
+- [x] **Aprender:** Recon > IR Lab > Learn Signal desliga o speaker, arma o
+      RMT RX (1 µs/tick, gap de 20 ms fecha o frame), ignora repeat NEC,
+      achata os símbolos active-low em mark/space e salva em LittleFS
+      (`/ir/slotN.ir`, até 8 slots, 512 timings). NEC é reconhecido só para
+      nomear (`NEC Axxxx Cxx`); o resto vira `RAW n pulses`.
+- [x] **Reproduzir:** RMT TX com portadora de 38 kHz / duty 33%, mark =
+      portadora ligada; picker no LCD (Replay/Delete) e replay pelo
+      dashboard. Canal RMT é criado e destruído a cada uso.
+- [x] **Dashboard:** tile IR Lab + card "IR Crypt" na aba Recon com
+      replay/delete por slot, exportação JSON (`/api/ir/export.json`),
+      lista (`/api/ir/list`) e `ir_saved` em `/api/status` — tudo atrás da
+      mesma autenticação do `/admin`.
+- [ ] Importação de códigos pelo dashboard, renomear slots, portadora
+      configurável (36/38/40 kHz) e presets de TV/AC.
+- Limites honestos: sem hardware nesta entrega — pinos/timings conferidos
+      na documentação oficial e lógica validada fora do aparelho; alcance
+      real, polaridade no LED e captura de controles de AC (frames longos)
+      precisam de teste no StickS3. Frame é um snapshot: replay repete
+      exatamente o que foi aprendido, sem repeat automático ao segurar.

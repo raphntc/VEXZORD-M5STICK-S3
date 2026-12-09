@@ -10,6 +10,9 @@
 #include <Update.h>      // OTA: flash a new firmware .bin over Wi-Fi
 #include <BLE.h>          // BLE scanner (ESP32 core 4.x unified BLE library)
 #include <math.h>        // sinf/expf for the synthesized boot laugh
+#include "driver/rmt_rx.h"      // IR learn: StickS3 RX (GPIO42) must use RMT
+#include "driver/rmt_tx.h"      // IR replay: StickS3 TX (GPIO46) via RMT
+#include "driver/rmt_encoder.h" // copy encoder for raw IR symbols
 #include "templates.h"   // ready-made captive-portal login pages (Google/MS/...)
 
 // ---- WiFi Duck (BadUSB) : native USB-HID keyboard on the ESP32-S3 ----
@@ -72,9 +75,16 @@ enum AppState { ST_MENU_MAIN, ST_MENU_PORTAL, ST_MENU_DUCK, ST_MENU_CONFIG, ST_M
                 ST_MENU_RECON, ST_PROBE, ST_BEACON, ST_KARMA, ST_BLE_SCAN,
                 ST_BLE_SPAM, ST_NET_SCAN, ST_BLE_CLONE_PICK, ST_BLE_CLONE_RUN,
                 ST_PKT_MON, ST_DEAUTH_DET, ST_STATION_SNIFF, ST_PORT_SCAN,
-                ST_SSDP, ST_DNS_LOG, ST_PWNA_DET };
+                ST_SSDP, ST_DNS_LOG, ST_PWNA_DET, ST_MENU_IR, ST_IR_LEARN, ST_IR_PICK };
 enum ScanPurpose { SCAN_TWIN, SCAN_SNIFF };
 enum Mood { MOOD_BORED, MOOD_HUNTING, MOOD_HAPPY, MOOD_THRILLED };
+
+// IR Lab (defined with the menu code below; declared here for the dashboard)
+int    irSavedCount();
+String irSlotLabel(int slot);
+bool   irReplaySlot(int slot);
+bool   irDeleteSlot(int slot);
+String irExportJson();
 
 inline void ledInit()  { if (LED_PIN >= 0) { pinMode(LED_PIN, OUTPUT); digitalWrite(LED_PIN, HIGH); } }
 inline void ledWrite(bool on) { if (LED_PIN >= 0) digitalWrite(LED_PIN, on ? LOW : HIGH); } // active-LOW
@@ -1693,6 +1703,7 @@ String dashboardPage() {
   rt("&#128225;", "SSDP Discovery", appState==ST_SSDP||ssdpBusy, ssdpCount>0, mSsdp.c_str(), "UPnP device discovery");
   rt("&#128203;", "DNS Logger", dnsLogOn, dnsLogCount>0, mDns.c_str(), "Portal domain capture");
   rt("&#128123;", "Pwnagotchi Det", appState==ST_PWNA_DET, pwnaCount>0, mPwn.c_str(), "Pwnagotchi beacon scan");
+  rt("&#128308;", "IR Lab", appState==ST_IR_LEARN, irSavedCount()>0, String(irSavedCount()).c_str(), "Learn / save / replay IR");
 
   h += "</div>"; // rgrid
 
@@ -1726,6 +1737,25 @@ String dashboardPage() {
        "<div id=\"rlog\" style=\"display:none;max-height:260px;overflow-y:auto;font-size:11px;"
        "background:#0a0304;border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:10px\"></div>"
        "</div>";
+
+  // IR Lab: saved raw captures (learned on the LCD) with replay/delete/export.
+  h += "<div class=\"card\" style=\"margin-top:12px\"><h2>&#128308; IR Crypt</h2>"
+       "<p style=\"color:var(--mut);font-size:12px;margin:0 0 10px\">"
+       "Infrared signals learned on the device (Recon &gt; IR Lab &gt; Learn), "
+       "saved to flash as raw timings and replayed at 38 kHz. "
+       "Point the StickS3 at your own equipment.</p>";
+  if (irSavedCount() == 0) {
+    h += "<p class=\"note\">No souls captured yet. Learn one from the LCD menu.</p>";
+  } else {
+    for (int i = 0; i < 8; i++) {
+      String lbl = irSlotLabel(i);
+      if (!lbl.length()) continue;
+      h += "<div class=\"row\"><span class=\"l\">Slot " + String(i + 1) + " &middot; " + attrEsc(lbl) + "</span>"
+           "<span class=\"r\"><a class=\"btn sm primary\" href=\"#\" onclick=\"return irAct('replay'," + String(i) + ")\">Replay</a> "
+           "<a class=\"btn sm\" href=\"#\" onclick=\"return irAct('delete'," + String(i) + ")\">Delete</a></span></div>";
+    }
+  }
+  h += "<div style=\"margin-top:8px\"><a class=\"btn sm\" href=\"/api/ir/export.json\">Export IR JSON</a></div></div>";
 
   h += "</div>"; // panel p4
 
@@ -1771,6 +1801,10 @@ String dashboardPage() {
        "var a=document.createElement('a');"
        "a.href=URL.createObjectURL(new Blob([body],{type:mime}));a.download=name;a.click();"
        "URL.revokeObjectURL(a.href);return false;}";
+  h += "function irAct(a,slot){if(a=='delete'&&!confirm('Delete IR slot '+(slot+1)+'?'))return false;"
+       "fetch('/api/ir/'+a,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},"
+       "body:'slot='+slot}).then(r=>r.json()).then(d=>{alert(d.ok?(a=='replay'?'IR sent':'Deleted'):'IR error');"
+       "if(a=='delete')location.reload();}).catch(()=>alert('IR error'));return false;}";
   h += "function dkP(u,b){return fetch(u,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:b});}";
   h += "function dkE(o){return Object.keys(o).map(k=>encodeURIComponent(k)+'='+encodeURIComponent(o[k])).join('&');}";
   h += "function dkRun(){dkP('/duck/run',dkE({script:document.getElementById('ds').value})).then(dkPoll);}";
@@ -4245,6 +4279,7 @@ void registerRoutes() {
     j += ",\"life_bored_sec\":" + String(skullLifeBoredSec);
     j += ",\"session_captures\":" + String(skullSessionCaptures());
     j += ",\"pscan_busy\":" + String(pscanBusy ? "true" : "false");
+    j += ",\"ir_saved\":" + String(irSavedCount());
     j += "}";
     webServer.send(HTTP_CODE, "application/json", j);
   });
@@ -4297,6 +4332,37 @@ void registerRoutes() {
     }
     j += "]}";
     webServer.send(HTTP_CODE, "application/json", j);
+  });
+
+  // ---- IR Lab (operator-only): list / replay / delete / export captures ----
+  webServer.on("/api/ir/list", []() {
+    if (!requireAuth()) return;
+    String j = "{\"ok\":true,\"count\":" + String(irSavedCount()) + ",\"slots\":[";
+    bool first = true;
+    for (int i = 0; i < 8; i++) {
+      String lbl = irSlotLabel(i);
+      if (!lbl.length()) continue;
+      if (!first) j += ",";
+      first = false;
+      j += "{\"slot\":" + String(i) + ",\"label\":" + jsonStr(lbl) + "}";
+    }
+    j += "]}";
+    webServer.send(HTTP_CODE, "application/json", j);
+  });
+  webServer.on("/api/ir/replay", HTTP_POST, []() {
+    if (!requireAuth()) return;
+    bool ok = irReplaySlot(webServer.arg("slot").toInt());
+    webServer.send(HTTP_CODE, "application/json", String("{\"ok\":") + (ok ? "true" : "false") + "}");
+  });
+  webServer.on("/api/ir/delete", HTTP_POST, []() {
+    if (!requireAuth()) return;
+    bool ok = irDeleteSlot(webServer.arg("slot").toInt());
+    webServer.send(HTTP_CODE, "application/json", String("{\"ok\":") + (ok ? "true" : "false") + "}");
+  });
+  webServer.on("/api/ir/export.json", []() {
+    if (!requireAuth()) return;
+    webServer.sendHeader("Content-Disposition", "attachment; filename=vexzord-ir.json");
+    webServer.send(HTTP_CODE, "application/json", irExportJson());
   });
 
   // Everything else: the WiFi Duck panel while the Duck is active, otherwise
@@ -6504,7 +6570,8 @@ int currentMenuCount() {
   if (appState == ST_MENU_MAIN)   return 5;  // Evil Portal / WiFi Duck / Recon / Config / Exit
   if (appState == ST_MENU_PORTAL) return 6;  // Start / Evil Twin / Capture WPA / Info / Reset / Back
   if (appState == ST_MENU_DUCK)   return 4;  // Start Duck / BLE Duck / Info / Back
-  if (appState == ST_MENU_RECON)  return 15; // Probe Sniffer / Beacon Flood / Karma / BLE Scan / BLE Spam / Net Scan / BLE Clone / Pkt Monitor / Deauth Detect / Station Sniff / Port Scan / SSDP / DNS Log / Pwna Detect / Back
+  if (appState == ST_MENU_RECON)  return 16; // Probe Sniffer / Beacon Flood / Karma / BLE Scan / BLE Spam / Net Scan / BLE Clone / Pkt Monitor / Deauth Detect / Station Sniff / Port Scan / SSDP / DNS Log / Pwna Detect / IR Lab / Back
+  if (appState == ST_MENU_IR)     return 4;  // Learn Signal / Replay Saved / Delete Saved / Back
   return 6;                                  // Beep / LED / Brightness / Flip / MAC Random / Back
 }
 
@@ -6539,13 +6606,17 @@ void menuItem(int i, String &label, int &icon) {
     label = L[i]; icon = I[i];
   } else if (appState == ST_MENU_RECON) {
     const char* L[] = {"Probe Sniffer", "Beacon Flood", "Karma", "BLE Scan", "BLE Spam", "Net Scanner", "BLE Clone",
-                        "Pkt Monitor", "Deauth Detect", "Station Sniff", "Port Scan", "SSDP Discover", "DNS Logger", "Pwna Detect", "Back"};
+                        "Pkt Monitor", "Deauth Detect", "Station Sniff", "Port Scan", "SSDP Discover", "DNS Logger", "Pwna Detect", "IR Lab", "Back"};
     const int   I[] = {IC_TWIN, IC_TWIN, IC_KEY, IC_TWIN, IC_TWIN, IC_TWIN, IC_TWIN,
-                        IC_TWIN, IC_KEY, IC_TWIN, IC_TWIN, IC_TWIN, IC_TWIN, IC_KEY, IC_BACK};
+                        IC_TWIN, IC_KEY, IC_TWIN, IC_TWIN, IC_TWIN, IC_TWIN, IC_KEY, IC_TWIN, IC_BACK};
     label = L[i]; icon = I[i];
   } else if (appState == ST_MENU_PORTAL) {
     const char* L[] = {"Start Portal", "Evil Twin", "Capture WPA", "Device Info", "Reset Captures", "Back"};
     const int   I[] = {IC_PLAY, IC_TWIN, IC_KEY, IC_INFO, IC_TRASH, IC_BACK};
+    label = L[i]; icon = I[i];
+  } else if (appState == ST_MENU_IR) {
+    const char* L[] = {"Learn Signal", "Replay Saved", "Delete Saved", "Back"};
+    const int   I[] = {IC_PLAY, IC_TWIN, IC_TRASH, IC_BACK};
     label = L[i]; icon = I[i];
   } else if (appState == ST_MENU_DUCK) {
     const char* L[] = {"Start Duck", "BLE Duck", "Device Info", "Back"};
@@ -6652,7 +6723,8 @@ void drawMenu(bool animate) {
   const char* title = (appState == ST_MENU_MAIN)   ? "MAIN MENU"
                      : (appState == ST_MENU_PORTAL) ? "EVIL PORTAL"
                      : (appState == ST_MENU_DUCK)   ? "WIFI DUCK"
-                     : (appState == ST_MENU_RECON)  ? "RECON" : "CONFIG";
+                     : (appState == ST_MENU_RECON)  ? "RECON"
+                     : (appState == ST_MENU_IR)     ? "IR CRYPT" : "CONFIG";
   uiHeaderBar(title, true);
   drawBatteryAt(206, 6, C_BONE_DIM, C_HDR_MID);
 
@@ -6788,11 +6860,420 @@ void flipScreen() {
   drawMenu(true);
 }
 
+// ======================= IR Lab (learn / save / replay) =======================
+// StickS3 hardware (M5Stack docs): IR TX on GPIO46, IR RX on GPIO42, and
+// reception MUST go through the ESP32 RMT peripheral (GPIO polling does not
+// work). The speaker amplifier must be off while receiving, so learn mode
+// ends the speaker and restores it afterwards. Signals are stored as raw
+// mark/space timings (microseconds) in LittleFS, so unknown remotes replay
+// without needing a protocol decoder; NEC frames are recognised only to
+// give the capture a readable name. Replay uses a 38 kHz carrier, 33% duty.
+// Ideas (learn -> named library -> replay, raw fallback) follow the pattern
+// of ESP32 universal-remote projects; this implementation is our own.
+#define IR_TX_PIN        46
+#define IR_RX_PIN        42
+#define IR_SLOTS         8
+#define IR_MAX_DUR       512          // mark/space entries (256 RMT symbols)
+#define IR_CARRIER_HZ    38000
+#define IR_LEARN_MS      20000        // learn window before giving up
+#define IR_DIR           "/ir"
+
+static rmt_symbol_word_t irRxSymbols[IR_MAX_DUR / 2];
+static volatile bool     irRxDone = false;
+static volatile size_t   irRxNum  = 0;
+static rmt_channel_handle_t irRxChan = NULL;
+static unsigned long irLearnDeadline = 0;
+static unsigned long irLearnDrawn = 0;
+static int  irPickMode = 0;           // 0 = replay, 1 = delete
+static int  irPickSlots[IR_SLOTS];
+static int  irPickCount = 0;
+static int  irPickSel = 0;
+static String irLastMsg;              // last learn/replay result for the LCD
+
+static bool irRxCallback(rmt_channel_handle_t, const rmt_rx_done_event_data_t *edata, void *) {
+  irRxNum  = edata->num_symbols;
+  irRxDone = true;
+  return true;
+}
+
+static String irSlotPath(int slot) {
+  return String(IR_DIR) + "/slot" + String(slot) + ".ir";
+}
+
+// File format (text, one value per line):
+//   VEXIR1 / <label> / <carrier Hz> / <count> / d0,d1,d2,...  (us, mark first)
+static bool irLoadSlot(int slot, String &label, uint16_t *dur, int &count) {
+  label = ""; count = 0;
+  if (slot < 0 || slot >= IR_SLOTS) return false;
+  File f = LittleFS.open(irSlotPath(slot), FILE_READ);
+  if (!f) return false;
+  String all = f.readString();
+  f.close();
+  int p1 = all.indexOf('\n'); if (p1 < 0) return false;
+  if (all.substring(0, p1) != "VEXIR1") return false;
+  int p2 = all.indexOf('\n', p1 + 1); if (p2 < 0) return false;
+  label = all.substring(p1 + 1, p2);
+  int p3 = all.indexOf('\n', p2 + 1); if (p3 < 0) return false;   // carrier (fixed 38 kHz for now)
+  int p4 = all.indexOf('\n', p3 + 1); if (p4 < 0) return false;
+  int want = all.substring(p3 + 1, p4).toInt();
+  if (want < 4 || want > IR_MAX_DUR) return false;
+  String csv = all.substring(p4 + 1);
+  int start = 0;
+  while (start < (int)csv.length() && count < want) {
+    int comma = csv.indexOf(',', start);
+    String tok = (comma < 0) ? csv.substring(start) : csv.substring(start, comma);
+    long v = tok.toInt();
+    if (v < 50 || v > 30000) return false;
+    dur[count++] = (uint16_t)v;
+    if (comma < 0) break;
+    start = comma + 1;
+  }
+  return count == want;
+}
+
+String irSlotLabel(int slot) {
+  static uint16_t scratch[IR_MAX_DUR];
+  String label; int count;
+  return irLoadSlot(slot, label, scratch, count) ? label : String("");
+}
+
+int irSavedCount() {
+  int n = 0;
+  for (int i = 0; i < IR_SLOTS; i++) if (LittleFS.exists(irSlotPath(i))) n++;
+  return n;
+}
+
+bool irDeleteSlot(int slot) {
+  if (slot < 0 || slot >= IR_SLOTS) return false;
+  return LittleFS.remove(irSlotPath(slot));
+}
+
+static bool irSaveSlot(int slot, const String &label, const uint16_t *dur, int count) {
+  LittleFS.mkdir(IR_DIR);
+  File f = LittleFS.open(irSlotPath(slot), FILE_WRITE);
+  if (!f) return false;
+  f.println("VEXIR1");
+  f.println(label);
+  f.println(IR_CARRIER_HZ);
+  f.println(count);
+  for (int i = 0; i < count; i++) {
+    if (i) f.print(',');
+    f.print(dur[i]);
+  }
+  f.println();
+  f.close();
+  return true;
+}
+
+// Recognise a standard NEC frame (9 ms / 4.5 ms header, 32 bits LSB-first)
+// purely to name the capture; replay always uses the raw timings.
+static String irDescribe(const uint16_t *d, int n) {
+  if (n >= 66 && d[0] > 8000 && d[0] < 10000 && d[1] > 4000 && d[1] < 5000) {
+    uint32_t raw = 0;
+    bool ok = true;
+    for (int i = 0; i < 32; i++) {
+      uint16_t mark = d[2 + i * 2], space = d[3 + i * 2];
+      if (mark < 300 || mark > 900) { ok = false; break; }
+      if (space > 1000) raw |= (1UL << i);
+    }
+    if (ok) {
+      char buf[28];
+      snprintf(buf, sizeof(buf), "NEC A%04X C%02X",
+               (unsigned)(raw & 0xFFFF), (unsigned)((raw >> 16) & 0xFF));
+      return String(buf);
+    }
+  }
+  return "RAW " + String(n / 2) + " pulses";
+}
+
+static bool irIsNecRepeat(const uint16_t *d, int n) {
+  return n <= 4 && n >= 2 && d[0] > 8000 && d[1] > 2000 && d[1] < 3000;
+}
+
+// Flatten RMT symbols into alternating mark/space durations. The receiver
+// output is active-low (mark = level 0, space = level 1 per the M5Stack
+// example dump), so convert by level, merging equal neighbours.
+static int irFlatten(const rmt_symbol_word_t *sym, size_t num, uint16_t *dur) {
+  int n = 0;
+  for (size_t i = 0; i < num; i++) {
+    const uint16_t ds[2] = { sym[i].duration0, sym[i].duration1 };
+    const uint8_t  ls[2] = { (uint8_t)sym[i].level0, (uint8_t)sym[i].level1 };
+    for (int h = 0; h < 2; h++) {
+      if (ds[h] == 0) continue;
+      bool isMark = (ls[h] == 0);
+      if (n == 0 && !isMark) continue;              // skip leading idle space
+      bool wantMark = (n % 2 == 0);
+      if (isMark == wantMark) {
+        if (n >= IR_MAX_DUR) return n;
+        dur[n++] = ds[h];
+      } else if (n > 0) {
+        uint32_t merged = (uint32_t)dur[n - 1] + ds[h];
+        dur[n - 1] = merged > 30000 ? 30000 : (uint16_t)merged;
+      }
+    }
+  }
+  if (n % 2 == 0 && n > 0) n--;                    // drop trailing space
+  return n;
+}
+
+// Replay raw timings: mark = carrier on (level 1), space = off (level 0).
+static bool irReplayDurations(const uint16_t *dur, int count) {
+  if (count < 4 || appState == ST_IR_LEARN) return false;
+  rmt_channel_handle_t tx = NULL;
+  rmt_encoder_handle_t enc = NULL;
+  rmt_tx_channel_config_t cfg = {};
+  cfg.gpio_num = (gpio_num_t)IR_TX_PIN;
+  cfg.clk_src = RMT_CLK_SRC_DEFAULT;
+  cfg.resolution_hz = 1000000;                     // 1 us per tick
+  cfg.mem_block_symbols = 128;
+  cfg.trans_queue_depth = 4;
+  if (rmt_new_tx_channel(&cfg, &tx) != ESP_OK) return false;
+  rmt_carrier_config_t carrier = {};
+  carrier.frequency_hz = IR_CARRIER_HZ;
+  carrier.duty_cycle = 0.33f;
+  bool ok = rmt_apply_carrier(tx, &carrier) == ESP_OK;
+  rmt_copy_encoder_config_t encCfg = {};
+  ok = ok && rmt_new_copy_encoder(&encCfg, &enc) == ESP_OK;
+  ok = ok && rmt_enable(tx) == ESP_OK;
+  if (ok) {
+    static rmt_symbol_word_t sym[IR_MAX_DUR / 2];
+    int nsym = 0;
+    for (int i = 0; i < count; i += 2) {
+      sym[nsym].duration0 = dur[i];
+      sym[nsym].level0 = 1;
+      sym[nsym].duration1 = (i + 1 < count) ? dur[i + 1] : 0;
+      sym[nsym].level1 = 0;
+      nsym++;
+    }
+    rmt_transmit_config_t txCfg = {};
+    txCfg.loop_count = 0;
+    ok = rmt_transmit(tx, enc, sym, nsym * sizeof(rmt_symbol_word_t), &txCfg) == ESP_OK;
+    if (ok) ok = rmt_tx_wait_all_done(tx, 2000) == ESP_OK;
+  }
+  if (tx) { rmt_disable(tx); rmt_del_channel(tx); }
+  if (enc) rmt_del_encoder(enc);
+  return ok;
+}
+
+bool irReplaySlot(int slot) {
+  static uint16_t dur[IR_MAX_DUR];
+  String label; int count;
+  if (!irLoadSlot(slot, label, dur, count)) return false;
+  bool ok = irReplayDurations(dur, count);
+  irLastMsg = ok ? ("Sent " + label) : "IR send failed";
+  return ok;
+}
+
+String irExportJson() {
+  String j = "{\"slots\":[";
+  bool first = true;
+  static uint16_t dur[IR_MAX_DUR];
+  for (int i = 0; i < IR_SLOTS; i++) {
+    String label; int count;
+    if (!irLoadSlot(i, label, dur, count)) continue;
+    if (!first) j += ",";
+    first = false;
+    j += "{\"slot\":" + String(i) + ",\"label\":" + jsonStr(label) +
+         ",\"carrier_hz\":" + String(IR_CARRIER_HZ) + ",\"durations_us\":[";
+    for (int k = 0; k < count; k++) { if (k) j += ","; j += String(dur[k]); }
+    j += "]}";
+  }
+  j += "]}";
+  return j;
+}
+
+static void irDrawScreen(const char* title, const String &l1, const String &l2, const String &l3) {
+  fillBgBand(0, 135);
+  uiHeaderBar(title, true);
+  drawBatteryAt(206, 6, C_BONE_DIM, C_HDR_MID);
+  uiCard(8, 36, 224, 72, false);
+  M5.Lcd.setTextDatum(ML_DATUM);
+  M5.Lcd.setTextSize(2);
+  M5.Lcd.setTextColor(C_BONE_HI, C_PANEL);
+  M5.Lcd.drawString(l1, 18, 52);
+  M5.Lcd.setTextSize(1);
+  M5.Lcd.setTextColor(C_ASH, C_PANEL);
+  M5.Lcd.drawString(l2, 18, 76);
+  M5.Lcd.drawString(l3, 18, 92);
+  drawBloodFrame();
+}
+
+static void irStopLearn(bool restoreSpeaker) {
+  if (irRxChan) {
+    rmt_disable(irRxChan);
+    rmt_del_channel(irRxChan);
+    irRxChan = NULL;
+  }
+  if (restoreSpeaker) { M5.Speaker.begin(); applyVolume(); }
+}
+
+static void irBackToMenu() {
+  appState = ST_MENU_IR;
+  menuSel = 0;
+  drawMenu(true);
+}
+
+void startIrLearn() {
+  M5.Speaker.end();   // amp noise breaks IR RX on the StickS3 (M5Stack docs)
+  rmt_rx_channel_config_t cfg = {};
+  cfg.gpio_num = (gpio_num_t)IR_RX_PIN;
+  cfg.clk_src = RMT_CLK_SRC_DEFAULT;
+  cfg.resolution_hz = 1000000;                     // 1 us per tick
+  cfg.mem_block_symbols = 128;
+  irRxDone = false; irRxNum = 0;
+  bool ok = rmt_new_rx_channel(&cfg, &irRxChan) == ESP_OK;
+  if (ok) {
+    rmt_rx_event_callbacks_t cbs = {};
+    cbs.on_recv_done = irRxCallback;
+    ok = rmt_rx_register_event_callbacks(irRxChan, &cbs, NULL) == ESP_OK;
+  }
+  ok = ok && rmt_enable(irRxChan) == ESP_OK;
+  if (ok) {
+    rmt_receive_config_t rxCfg = {};
+    rxCfg.signal_range_min_ns = 1000;
+    rxCfg.signal_range_max_ns = 20000000;          // 20 ms gap ends a frame
+    ok = rmt_receive(irRxChan, irRxSymbols, sizeof(irRxSymbols), &rxCfg) == ESP_OK;
+  }
+  if (!ok) {
+    irStopLearn(true);
+    toastMsg("IR RX failed");
+    irBackToMenu();
+    return;
+  }
+  appState = ST_IR_LEARN;
+  irLearnDeadline = millis() + IR_LEARN_MS;
+  irLearnDrawn = 0;
+  irDrawScreen("IR LEARN", "Point remote here",
+               "30cm+ away, press a button", "BtnA cancels - speaker off");
+}
+
+static void handleIrLearn() {
+  webServer.handleClient();
+  if (M5.BtnA.wasPressed()) {
+    irStopLearn(true);
+    irLastMsg = "Learn cancelled";
+    irBackToMenu();
+    return;
+  }
+  if (irRxDone) {
+    irRxDone = false;
+    static uint16_t dur[IR_MAX_DUR];
+    int n = irFlatten(irRxSymbols, irRxNum, dur);
+    if (irIsNecRepeat(dur, n) || n < 4) {
+      // Repeat/idle frame: keep listening for the real one.
+      rmt_receive_config_t rxCfg = {};
+      rxCfg.signal_range_min_ns = 1000;
+      rxCfg.signal_range_max_ns = 20000000;
+      rmt_receive(irRxChan, irRxSymbols, sizeof(irRxSymbols), &rxCfg);
+      return;
+    }
+    String label = irDescribe(dur, n);
+    int slot = 0;
+    while (slot < IR_SLOTS && LittleFS.exists(irSlotPath(slot))) slot++;
+    if (slot >= IR_SLOTS) slot = 0;                // library full: reuse slot 1
+    bool saved = irSaveSlot(slot, label, dur, n);
+    irStopLearn(true);
+    irLastMsg = saved ? ("Saved slot " + String(slot + 1) + ": " + label)
+                      : "Save failed";
+    if (saved && soundOn) sfxSelect();
+    toastMsg(saved ? "Soul captured!" : "Save failed");
+    irBackToMenu();
+    return;
+  }
+  long left = (long)irLearnDeadline - (long)millis();
+  if (left <= 0) {
+    irStopLearn(true);
+    irLastMsg = "Nothing heard";
+    toastMsg("Nothing heard");
+    irBackToMenu();
+    return;
+  }
+  if (millis() - irLearnDrawn > 500) {
+    irLearnDrawn = millis();
+    irDrawScreen("IR LEARN", "Listening...",
+                 "30cm+ away, press a button",
+                 String(left / 1000) + "s left - BtnA cancels");
+  }
+}
+
+static void irDrawPick() {
+  fillBgBand(0, 135);
+  uiHeaderBar(irPickMode == 0 ? "IR REPLAY" : "IR DELETE", true);
+  drawBatteryAt(206, 6, C_BONE_DIM, C_HDR_MID);
+  int vis = irPickCount < 5 ? irPickCount : 5;
+  int top = irPickSel >= vis ? irPickSel - vis + 1 : 0;
+  for (int s = 0; s < vis; s++) {
+    int i = top + s;
+    int y = 32 + s * 18;
+    bool sel = (i == irPickSel);
+    uiCard(8, y, 224, 16, sel);
+    M5.Lcd.setTextDatum(ML_DATUM);
+    M5.Lcd.setTextSize(1);
+    M5.Lcd.setTextColor(sel ? C_BONE_HI : C_BONE_DIM, sel ? C_SEL : C_PANEL);
+    M5.Lcd.drawString(String(irPickSlots[i] + 1) + "  " + irSlotLabel(irPickSlots[i]), 18, y + 8);
+  }
+  M5.Lcd.setTextDatum(ML_DATUM);
+  M5.Lcd.setTextSize(1);
+  M5.Lcd.setTextColor(C_ASH);
+  M5.Lcd.drawString("B:move  holdB:back  A:ok", 10, 130);
+  drawBloodFrame();
+}
+
+void startIrPick(int mode) {
+  irPickMode = mode;
+  irPickCount = 0;
+  for (int i = 0; i < IR_SLOTS; i++)
+    if (LittleFS.exists(irSlotPath(i))) irPickSlots[irPickCount++] = i;
+  if (irPickCount == 0) {
+    toastMsg("No IR saved");
+    irBackToMenu();
+    return;
+  }
+  irPickSel = 0;
+  appState = ST_IR_PICK;
+  irDrawPick();
+}
+
+static void handleIrPick() {
+  webServer.handleClient();
+  static bool backArmed = false;
+  if (M5.BtnB.pressedFor(600)) {
+    if (!backArmed) { backArmed = true; sfxBack(); irBackToMenu(); }
+    return;
+  }
+  if (M5.BtnB.wasReleased()) {
+    if (backArmed) { backArmed = false; return; }
+    irPickSel = (irPickSel + 1) % irPickCount;
+    sfxMove();
+    irDrawPick();
+  }
+  if (M5.BtnA.wasPressed()) {
+    int slot = irPickSlots[irPickSel];
+    if (irPickMode == 0) {
+      bool ok = irReplaySlot(slot);
+      if (ok && soundOn) sfxSelect();
+      toastMsg(ok ? "IR sent!" : "IR failed");
+      irDrawPick();
+    } else {
+      irDeleteSlot(slot);
+      toastMsg("Deleted");
+      startIrPick(1);                              // refresh list (or back if empty)
+    }
+  }
+}
+
+void startIrMenu() {
+  appState = ST_MENU_IR;
+  menuSel = 0;
+  drawMenu(true);
+}
+
 // Act on the highlighted item in the current menu.
 void selectCurrent() {
   // "Back" rows groan descending; the sound toggle only confirms when it
   // ends up ON (turning sound off stays silent, as it should).
-  bool isBack = (appState == ST_MENU_RECON  && menuSel == 14) ||
+  bool isBack = (appState == ST_MENU_RECON  && menuSel == 15) ||
+                (appState == ST_MENU_IR     && menuSel == 3)  ||
                 (appState == ST_MENU_PORTAL && menuSel == 5)  ||
                 (appState == ST_MENU_DUCK   && menuSel == 3)  ||
                 (appState == ST_MENU_CONFIG && menuSel == 5);
@@ -6820,7 +7301,13 @@ void selectCurrent() {
     else if (menuSel == 11) { startSsdp(); }
     else if (menuSel == 12) { startDnsLog(); }
     else if (menuSel == 13) { startPwnaDet(); }
+    else if (menuSel == 14) { startIrMenu(); }
     else                    { appState = ST_MENU_MAIN; menuSel = 2; drawMenu(true); }
+  } else if (appState == ST_MENU_IR) {
+    if (menuSel == 0)      { startIrLearn(); }
+    else if (menuSel == 1) { startIrPick(0); }
+    else if (menuSel == 2) { startIrPick(1); }
+    else                   { appState = ST_MENU_RECON; menuSel = 14; drawMenu(true); }
   } else if (appState == ST_MENU_PORTAL) {
     if (menuSel == 0)      { startPortal(); }               // -> ST_RUNNING (plain open AP)
     else if (menuSel == 1) { enterScan(SCAN_TWIN); }        // Evil Twin -> scan + pick target
@@ -6857,6 +7344,7 @@ void handleMenuButtons() {
       if      (appState == ST_MENU_PORTAL) { appState = ST_MENU_MAIN; menuSel = 0; drawMenu(true); }
       else if (appState == ST_MENU_DUCK)   { appState = ST_MENU_MAIN; menuSel = 1; drawMenu(true); }
       else if (appState == ST_MENU_RECON)  { appState = ST_MENU_MAIN; menuSel = 2; drawMenu(true); }
+      else if (appState == ST_MENU_IR)     { appState = ST_MENU_RECON; menuSel = 14; drawMenu(true); }
       else if (appState == ST_MENU_CONFIG) { appState = ST_MENU_MAIN; menuSel = 3; drawMenu(true); }
     }
     return;                                      // main menu has no parent
@@ -7320,7 +7808,10 @@ void loop() {
     return;
   }
 
-  // Menu states (ST_MENU_MAIN / ST_MENU_PORTAL / ST_MENU_DUCK / ST_MENU_RECON / ST_MENU_CONFIG)
+  if (appState == ST_IR_LEARN) { handleIrLearn(); return; }
+  if (appState == ST_IR_PICK)  { handleIrPick();  return; }
+
+  // Menu states (ST_MENU_MAIN / ST_MENU_PORTAL / ST_MENU_DUCK / ST_MENU_RECON / ST_MENU_IR / ST_MENU_CONFIG)
   handleMenuButtons();
 
   // Keep the header battery live without a full repaint. Guarded so it doesn't
