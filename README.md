@@ -44,9 +44,9 @@ Este projeto **não é afiliado, endossado ou suportado pelo Facebook/Meta** nem
 
 ## 📸 Screenshots
 
-> Screen images below are **renders/mockups generated from the firmware layout** (`scripts/gen_media.py`), not photos of the device.
+> Screen images below are **rendered by replaying the firmware's own LCD drawing calls** (`scripts/gen_media.py` transcribes `bootScreen()` / `drawMenu()` / the skull geometry from `vexzord.ino` at native 240×135), not photos of the device. Font glyphs and random boot details (glitch chars, drip lengths) are approximations; geometry, colors and layout are the firmware's.
 
-<img src="media/layout_anim.gif" alt="VEXZORD menu layout animation — render/mockup, not a photo" width="480">
+<img src="media/layout_anim.gif" alt="VEXZORD boot sequence and main menu, rendered from the firmware drawing code" width="480">
 
 <table>
 <tr>
@@ -54,7 +54,7 @@ Este projeto **não é afiliado, endossado ou suportado pelo Facebook/Meta** nem
 <td align="center"><b>Main Menu</b></td>
 </tr>
 <tr>
-<td><img src="media/boot_anim.svg" alt="VEXZORD boot animation — anatomical skull with CRT power-on, blood drips, and glowing eyes" width="360"></td>
+<td><img src="media/boot_anim.svg" alt="VEXZORD boot skull (drawSkullJaw geometry) with blood tears" width="360"></td>
 <td><img src="media/menu.svg" alt="Main menu — Evil Portal, WiFi Duck, Recon, Configuration, Exit" width="360"></td>
 </tr>
 <tr>
