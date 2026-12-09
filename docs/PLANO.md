@@ -154,6 +154,59 @@ deve ser organização, dashboard e uso dos periféricos próprios do StickS3.
 - Ações ativas exigem escopo autorizado visível e confirmação; resultados
   passivos ficam separados de ações que transmitem.
 
+### 8. Personalidade viva (inspirado no Pwnagotchi, implementação própria)
+Referência estudada: [jayofelony/pwnagotchi](https://github.com/jayofelony/pwnagotchi)
+(fork atual do projeto do evilsocket, GPL3). É um Raspberry Pi rodando
+bettercap que vive do ambiente Wi-Fi ao redor: captura material WPA
+(handshakes/PMKID em PCAPNG), tem personalidade com humores/expressões/frases
+na tela, mede o tempo em épocas (epochs), expõe web UI e plugins, e unidades
+próximas se anunciam por um protocolo próprio sobre 802.11. A versão atual
+removeu a IA (A2C) por instabilidade do firmware Wi-Fi e bateria — lição
+direta para nós: **personalidade e observação sim, "aprendizado" pesado não**.
+Nada de código/assets copiados; só as ideias abaixo, reimplementadas para o
+M5StickS3, com a caveira como mascote e o dashboard `/admin` como centro.
+
+**O que aproveitar**
+- [x] **Humor por atividade + sessão/épocas no dashboard:** card "Skull
+      Session" na Overview com época atual (janelas de 5 min de uptime),
+      progresso da época, humor derivado da atividade observada
+      (clientes/BLE/hosts/estações/Pwnagotchis vistos), frase da caveira e
+      contadores da sessão; mesmos dados em `/api/status`
+      (`epoch`, `epoch_pct`, `activity`, `skull_mood`). O humor do mascote
+      no LCD também passa a farejar quando há atividade, não só cliente AP.
+- [ ] **Frases por contexto:** repertório pt-BR por humor/evento (cliente
+      novo, captura, handshake, ambiente vazio, bateria baixa), sem repetir
+      a mesma frase em sequência; frases editáveis pelo dashboard.
+- [ ] **Memória de ambiente (observação, não IA):** resumo por canal/AP
+      visto (RSSI médio, última vez, clientes) persistido em LittleFS/NVS
+      com teto de tamanho, para a caveira "lembrar" onde já esteve e o
+      survey sugerir canal/tempo de permanência — heurística simples e
+      explicável, nada de rede neural no ESP32-S3.
+- [ ] **Estatísticas de vida:** sessões, épocas totais, capturas/handshakes
+      por sessão, recorde de atividade, tempo caçando vs. entediada;
+      gráfico simples no dashboard e exportação JSON.
+- [ ] **Módulos no lugar de plugins:** registro interno de ferramentas
+      (nome, rádio, estado, último resultado) alimentando LCD + dashboard
+      da mesma tabela — sem carregar código externo em runtime.
+- [ ] **Encontro com outras unidades:** aproveitar o detector de
+      Pwnagotchi já existente e, depois, anúncio próprio VEXZORD↔VEXZORD
+      (ESP-NOW ou IE customizado) com nome/humor/época no dashboard —
+      só em lab, sem interferir no rádio principal.
+- [ ] **Modos de operação nomeados:** MANU (USB/config), AUTO (observação
+      passiva) e LAB (ferramentas ativas com escopo autorizado), visíveis
+      no LCD e no dashboard, com troca segura pelo radio manager.
+
+**O que NÃO cabe no ESP32-S3**
+- bettercap/Linux, PCAPNG longo e cracking: captura é curta e a análise é
+  offline no PC; o aparelho coleta e exporta, não quebra senha.
+- IA/RL (A2C/LSTM) e plugins Python: CPU/RAM/bateria não comportam; o
+  substituto é heurística leve + estatísticas persistidas.
+- Monitor mode contínuo multicanal como num Pi com adaptador dedicado:
+  um rádio 2,4 GHz só, compartilhado com AP/dashboard/BLE — observação
+  sempre em janelas, com channel hopping e pausas para a web UI.
+- E-ink de baixo consumo: nosso LCD consome mais; humor/animação precisam
+  de redraw econômico e brilho adaptativo para a bateria de 250 mAh.
+
 ## Regras de execução
 1. Uma entrega pequena e verificável por vez; CI verde antes de considerar pronto.
 2. Sem hardware para testar: mudança de UI delimitada + revisão estática; validar no aparelho depois.

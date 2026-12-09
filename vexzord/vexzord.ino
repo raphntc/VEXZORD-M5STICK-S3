@@ -447,6 +447,50 @@ String fmtUptime(unsigned long ms) {
   return String(buf);
 }
 
+// -------- Skull session (personality layer) --------
+// Own take on the "living mascot" idea: the skull has a session divided
+// into 5-minute epochs and a mood derived from what it has observed so
+// far (clients, BLE devices, LAN hosts, stations, nearby Pwnagotchis).
+// Pure observation of counters the tools already maintain -- no new
+// radio work, no AI, nothing transmitted. Shown on the /admin Overview
+// and in /api/status; the LCD mascot reuses the same activity score.
+#define SKULL_EPOCH_MS 300000UL   // one epoch = 5 minutes of uptime
+
+int skullEpoch() { return (int)(millis() / SKULL_EPOCH_MS) + 1; }
+int skullEpochPct() {
+  return (int)((millis() % SKULL_EPOCH_MS) * 100UL / SKULL_EPOCH_MS);
+}
+
+// 0..100 activity score from already-observed counters (each capped so a
+// single noisy tool cannot pin the mood at maximum on its own).
+int skullActivityScore() {
+  int clients = portalStarted ? WiFi.softAPgetStationNum() : 0;
+  int s = clients * 25
+        + min(bleCount, 10) * 3
+        + min(netDevCount, 10) * 3
+        + min(staCount, 10) * 2
+        + min(pwnaCount, 5) * 5
+        + (portalStarted ? 10 : 0)
+        + (twinActive ? 15 : 0);
+  return s > 100 ? 100 : s;
+}
+
+const char* skullMoodName() {
+  int s = skullActivityScore();
+  if (s >= 65) return "euforica";
+  if (s >= 35) return "animada";
+  if (s >= 10) return "farejando";
+  return "faminta";
+}
+
+const char* skullMoodPhrase() {
+  int s = skullActivityScore();
+  if (s >= 65) return "que banquete!";
+  if (s >= 35) return "to gostando daqui";
+  if (s >= 10) return "sinto cheiro de rede";
+  return "cade as redes?";
+}
+
 // -------- Capture ring buffer --------
 
 // Replace tab/newline so each field stays on a single flash log line.
@@ -1424,6 +1468,21 @@ String dashboardPage() {
   h += "<div class=\"row\"><span class=\"l\">Auth</span><span class=\"r\">" + String(authOn ? "ON" : "OFF") + "</span></div>";
   h += "<div class=\"row\"><span class=\"l\">Template</span><span class=\"r\">" + String(PORTAL_TPL_NAMES[portalTemplate]) + "</span></div>";
   h += "<div class=\"row\"><span class=\"l\">Sound</span><span class=\"r\">" + String(soundOn ? "ON" : "OFF") + " (" + String(spkVol) + "%)</span></div>";
+  h += "</div>";
+
+  // Skull Session: the mascot's "life" on the dashboard -- session time,
+  // current epoch (5-min windows), mood from observed activity and the
+  // counters behind it. Read-only; tools keep their existing controls.
+  h += "<div class=\"card\"><h2>&#128128; Skull Session <span class=\"badge b-data\">" + String(skullMoodName()) + "</span></h2>";
+  h += "<div class=\"row\"><span class=\"l\">Mood</span><span class=\"r\">" + String(skullMoodPhrase()) + "</span></div>";
+  h += "<div class=\"row\"><span class=\"l\">Session</span><span class=\"r\">" + fmtUptime(millis()) + "</span></div>";
+  h += "<div class=\"row\"><span class=\"l\">Epoch</span><span class=\"r\">#" + String(skullEpoch()) + " (" + String(skullEpochPct()) + "%)</span></div>";
+  h += "<div class=\"prog\"><div class=\"fill fb\" style=\"width:" + String(skullEpochPct()) + "%\"></div></div>";
+  h += "<div class=\"row\"><span class=\"l\">Activity</span><span class=\"r\">" + String(skullActivityScore()) + "/100</span></div>";
+  h += "<div class=\"prog\"><div class=\"fill fr\" style=\"width:" + String(skullActivityScore()) + "%\"></div></div>";
+  h += "<div class=\"row\"><span class=\"l\">Observed</span><span class=\"r\">BLE " + String(bleCount) + " &middot; LAN " + String(netDevCount) + " &middot; STA " + String(staCount) + "</span></div>";
+  h += "<div class=\"row\"><span class=\"l\">Pwnagotchis seen</span><span class=\"r\">" + String(pwnaCount) + "</span></div>";
+  h += "<div class=\"row\"><span class=\"l\">Souls (lifetime)</span><span class=\"r\">" + String(capcount) + "</span></div>";
   h += "</div>";
 
   h += "</div>"; // grid
@@ -2577,7 +2636,9 @@ void mascotEvent(Mood m, unsigned long ms) { mascotMood = m; mascotMoodUntil = m
 Mood mascotEffectiveMood() {
   if (millis() < mascotMoodUntil) return mascotMood;
   int clients = portalStarted ? WiFi.softAPgetStationNum() : 0;
-  return clients > 0 ? MOOD_HUNTING : MOOD_BORED;
+  // Hunting when clients are on the AP or the environment is busy enough
+  // (same activity score the dashboard Skull Session card shows).
+  return (clients > 0 || skullActivityScore() >= 35) ? MOOD_HUNTING : MOOD_BORED;
 }
 
 // A short taunt for the given mood (pt-br, kept <=14 chars to fit the card).
@@ -3935,6 +3996,10 @@ void registerRoutes() {
     j += ",\"dns_count\":" + String(dnsLogCount);
     j += ",\"dns_on\":" + String(dnsLogOn ? "true" : "false");
     j += ",\"pwna_count\":" + String(pwnaCount);
+    j += ",\"epoch\":" + String(skullEpoch());
+    j += ",\"epoch_pct\":" + String(skullEpochPct());
+    j += ",\"activity\":" + String(skullActivityScore());
+    j += ",\"skull_mood\":" + jsonStr(skullMoodName());
     j += ",\"pscan_busy\":" + String(pscanBusy ? "true" : "false");
     j += "}";
     webServer.send(HTTP_CODE, "application/json", j);
