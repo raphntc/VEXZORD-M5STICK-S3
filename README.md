@@ -136,6 +136,7 @@ Built on the **M5Unified** driver stack with **LittleFS** persistence (captures,
 - **Captures persisted to flash** — every submission is appended to LittleFS (8 MB flash); the RAM ring buffer (newest 50) feeds the live LCD/dashboard; CSV/JSON exports stream the full history. Auto-rotation keeps the log bounded.
 - **On-screen QR loot retrieval** — tap **BtnA** on the live dashboard to show a QR code for `/admin` or `/export.csv`. Join the AP, scan, pull loot to a phone.
 - **Reactive mascot** — the boot skull lives on the dashboard: bored with no one connected, hunting when devices join, cackling on each capture, eyes flare when a WPA handshake lands.
+- **Skull Life** — the mascot remembers its life across reboots (NVS, written at most once a minute): life sessions, completed 5-minute vigil epochs, best hunger (activity) ever, hunting vs. bored time and souls this session vs. lifetime. Shown in the **Skull Session** card on `/admin`, exposed in `/api/status` and exportable as JSON at `/api/skull-life.json`. Its pt-BR phrases rotate per mood without repeating in sequence, on the LCD and on the web.
 
 ### 🖥️ Operator Dashboard (`/admin`)
 

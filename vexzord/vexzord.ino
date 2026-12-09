@@ -496,12 +496,117 @@ const char* skullMoodName() {
 
 // The skull speaks pt-BR, short and macabre (see docs/PLANO.md section 9).
 // Mood names above stay stable for /api/status; only the phrases get darker.
+// Each mood has a small repertoire and the pick never repeats the previous
+// phrase for that mood. The choice is cached for a minute (or until the
+// mood changes) so the omen and the Skull Session card agree on one page.
 const char* skullMoodPhrase() {
+  static const char* P[4][4] = {
+    {"o cemiterio esta quieto...", "nenhuma alma por perto",
+     "a fome aperta...", "so o vento entre os tumulos"},
+    {"sinto cheiro de almas no ar", "algo se move no escuro",
+     "ouco passos distantes...", "a vigilia comecou"},
+    {"a cacada esta rendendo...", "almas rondando por aqui",
+     "o banquete se aproxima", "olhos bem abertos"},
+    {"MUAHAHA! que banquete sombrio!", "que noite sombria!",
+     "almas para todo lado!", "a caveira esta feliz"}
+  };
   int s = skullActivityScore();
-  if (s >= 65) return "MUAHAHA! que banquete sombrio!";
-  if (s >= 35) return "a cacada esta rendendo...";
-  if (s >= 10) return "sinto cheiro de almas no ar";
-  return "o cemiterio esta quieto...";
+  int mood = (s >= 65) ? 3 : (s >= 35) ? 2 : (s >= 10) ? 1 : 0;
+  static const char* cached = nullptr;
+  static int cachedMood = -1;
+  static unsigned long cachedAt = 0;
+  static int lastIdx[4] = {-1, -1, -1, -1};
+  if (!cached || mood != cachedMood || millis() - cachedAt >= 60000UL) {
+    int idx;
+    if (lastIdx[mood] < 0) idx = (int)((millis() / 1000UL) % 4UL);
+    else idx = (lastIdx[mood] + 1 + (int)((millis() / 1000UL) % 3UL)) % 4;
+    lastIdx[mood] = idx;
+    cached = P[mood][idx];
+    cachedMood = mood;
+    cachedAt = millis();
+  }
+  return cached;
+}
+
+// -------- Skull life statistics (persisted personality) --------
+// Lifetime memory for the mascot, own heuristic take on the living-pet
+// idea: how many sessions (boots) it has lived, epochs completed, the
+// best activity score ever seen and time spent hunting vs. bored.
+// Persisted in NVS, written at most once a minute (flash wear), and
+// shown/exported from the dashboard. Observation only -- the counters
+// behind the score are the ones the tools already maintain.
+uint32_t      skullLifeSessions   = 0;
+uint32_t      skullLifeEpochs     = 0;   // completed 5-min epochs, lifetime
+uint32_t      skullLifeHuntingSec = 0;   // activity >= 35
+uint32_t      skullLifeBoredSec    = 0;   // activity < 35
+int           skullLifeBest       = 0;   // best activity score ever (0..100)
+int           skullSessionCapBase = 0;   // capcount at boot
+bool          skullLifeLoaded     = false;
+bool          skullLifeDirty      = false;
+unsigned long skullLifeLastTick   = 0;
+unsigned long skullLifeLastSave   = 0;
+int           skullLifeLastEpoch  = 1;
+
+int skullSessionCaptures() {
+  if (capcount < skullSessionCapBase) skullSessionCapBase = capcount;
+  return capcount - skullSessionCapBase;
+}
+
+String fmtDurationSec(uint32_t sec) {
+  char buf[16];
+  snprintf(buf, sizeof(buf), "%lu:%02lu:%02lu",
+           (unsigned long)(sec / 3600), (unsigned long)((sec % 3600) / 60),
+           (unsigned long)(sec % 60));
+  return String(buf);
+}
+
+void skullLifeSave(bool force = false) {
+  if (!skullLifeLoaded) return;
+  if (!force && !skullLifeDirty) return;
+  if (!force && millis() - skullLifeLastSave < 60000UL) return;
+  prefs.begin("portal", false);
+  prefs.putUInt("sk_sessions", skullLifeSessions);
+  prefs.putUInt("sk_epochs",   skullLifeEpochs);
+  prefs.putUInt("sk_hunt_s",   skullLifeHuntingSec);
+  prefs.putUInt("sk_bored_s",  skullLifeBoredSec);
+  prefs.putInt("sk_best",      skullLifeBest);
+  prefs.end();
+  skullLifeDirty = false;
+  skullLifeLastSave = millis();
+}
+
+// Called once from setup(), after loadSettings() restored the counters:
+// this boot is a new session in the skull's life.
+void skullLifeBeginSession() {
+  skullLifeSessions++;
+  skullSessionCapBase = capcount;
+  skullLifeLastEpoch = skullEpoch();
+  skullLifeLastTick = millis();
+  skullLifeLoaded = true;
+  skullLifeDirty = true;
+  skullLifeSave(true);
+}
+
+// 1 Hz bookkeeping from loop(): cheap, no radio work, NVS write throttled.
+void skullLifeTick() {
+  if (!skullLifeLoaded) return;
+  unsigned long now = millis();
+  if (now - skullLifeLastTick < 1000UL) return;
+  uint32_t elapsed = (uint32_t)((now - skullLifeLastTick) / 1000UL);
+  skullLifeLastTick += (unsigned long)elapsed * 1000UL;
+  if (elapsed > 10) elapsed = 10;  // a blocking tool held the loop: don't
+                                   // credit a long gap to one mood
+  int score = skullActivityScore();
+  if (score > skullLifeBest) skullLifeBest = score;
+  if (score >= 35) skullLifeHuntingSec += elapsed;
+  else             skullLifeBoredSec   += elapsed;
+  int epoch = skullEpoch();
+  if (epoch > skullLifeLastEpoch) {
+    skullLifeEpochs += (uint32_t)(epoch - skullLifeLastEpoch);
+    skullLifeLastEpoch = epoch;
+  }
+  skullLifeDirty = true;
+  skullLifeSave();
 }
 
 // -------- Capture ring buffer --------
@@ -726,7 +831,14 @@ void loadSettings() {
   webhookUrl  = prefs.getString("whurl", "");
   webhookOn   = prefs.getBool("whon", false);
   macRandomize = prefs.getBool("macrand", false);
+  skullLifeSessions   = prefs.getUInt("sk_sessions", 0);
+  skullLifeEpochs     = prefs.getUInt("sk_epochs", 0);
+  skullLifeHuntingSec = prefs.getUInt("sk_hunt_s", 0);
+  skullLifeBoredSec   = prefs.getUInt("sk_bored_s", 0);
+  skullLifeBest       = prefs.getInt("sk_best", 0);
   prefs.end();
+  if (skullLifeBest < 0) skullLifeBest = 0;
+  if (skullLifeBest > 100) skullLifeBest = 100;
   if (spkVol > 100) spkVol = 100;
   if (duckSsid.length() == 0) duckSsid = DUCK_SSID_DEF;
   if (duckPass.length() < 8)  duckPass = DUCK_PASS_DEF;   // WPA2 needs >=8 chars
@@ -1498,7 +1610,13 @@ String dashboardPage() {
   h += "<div class=\"row\"><span class=\"l\">Observed</span><span class=\"r\">BLE " + String(bleCount) + " &middot; LAN " + String(netDevCount) + " &middot; STA " + String(staCount) + "</span></div>";
   h += "<div class=\"row\"><span class=\"l\">Pwnagotchis seen</span><span class=\"r\">" + String(pwnaCount) + "</span></div>";
   h += "<div class=\"row\"><span class=\"l\">Souls (lifetime)</span><span class=\"r\">" + String(capcount) + "</span></div>";
+  h += "<div class=\"row\"><span class=\"l\">Souls (this session)</span><span class=\"r\">" + String(skullSessionCaptures()) + "</span></div>";
+  h += "<div class=\"row\"><span class=\"l\">Life sessions</span><span class=\"r\">" + String(skullLifeSessions) + "</span></div>";
+  h += "<div class=\"row\"><span class=\"l\">Epochs lived</span><span class=\"r\">" + String(skullLifeEpochs) + " completed</span></div>";
+  h += "<div class=\"row\"><span class=\"l\">Best hunger</span><span class=\"r\">" + String(skullLifeBest) + "/100</span></div>";
+  h += "<div class=\"row\"><span class=\"l\">Hunting / bored</span><span class=\"r\">" + fmtDurationSec(skullLifeHuntingSec) + " / " + fmtDurationSec(skullLifeBoredSec) + "</span></div>";
   h += "<div class=\"row\"><span class=\"l\">Evil laugh</span><span class=\"r " + String(laughOn ? "on" : "off") + "\">" + String(laughOn ? "Armed" : "Silenced") + "</span></div>";
+  h += "<div style=\"margin:8px 0 0\"><a class=\"btn sm\" href=\"/api/skull-life.json\">&#128190; Skull life JSON</a></div>";
   h += "</div>";
 
   h += "</div>"; // grid
@@ -2732,13 +2850,23 @@ Mood mascotEffectiveMood() {
 }
 
 // A short taunt for the given mood (pt-br, kept <=14 chars to fit the card).
+// Never repeats the previous phrase for the same mood.
 const char* mascotPickPhrase(Mood m) {
-  switch (m) {
-    case MOOD_HAPPY:    { static const char* P[] = {"MUAHAHA!", "alma pega!", "mais uma alma", "que banquete", "delicia..."}; return P[random(5)]; }
-    case MOOD_THRILLED: { static const char* P[] = {"HANDSHAKE!", "alma selada!", "MUAHAHAHA!"};                          return P[random(3)]; }
-    case MOOD_HUNTING:  { static const char* P[] = {"farejando...", "vem, alma...", "cheiro de rede", "olhos abertos"};     return P[random(4)]; }
-    default:            { static const char* P[] = {"silencio...", "cade as almas", "fome sombria", "tumulo quieto", "zzz... nao"}; return P[random(5)]; }
-  }
+  static const char* P[4][5] = {
+    {"silencio...", "cade as almas", "fome sombria", "tumulo quieto", "zzz... nao"},
+    {"farejando...", "vem, alma...", "cheiro de rede", "olhos abertos", nullptr},
+    {"MUAHAHA!", "alma pega!", "mais uma alma", "que banquete", "delicia..."},
+    {"HANDSHAKE!", "alma selada!", "MUAHAHAHA!", nullptr, nullptr}
+  };
+  static const int N[4] = {5, 4, 5, 3};
+  static int lastIdx[4] = {-1, -1, -1, -1};
+  int mi = (int)m;
+  if (mi < 0 || mi > 3) mi = 0;
+  int n = N[mi];
+  int idx = (int)random(n);
+  if (n > 1 && idx == lastIdx[mi]) idx = (idx + 1) % n;
+  lastIdx[mi] = idx;
+  return P[mi][idx];
 }
 
 // A compact shaded skull (~24px) for the mascot. `open` drops the jaw, `blink`
@@ -4110,8 +4238,43 @@ void registerRoutes() {
     j += ",\"epoch_pct\":" + String(skullEpochPct());
     j += ",\"activity\":" + String(skullActivityScore());
     j += ",\"skull_mood\":" + jsonStr(skullMoodName());
+    j += ",\"life_sessions\":" + String(skullLifeSessions);
+    j += ",\"life_epochs_completed\":" + String(skullLifeEpochs);
+    j += ",\"life_best_activity\":" + String(skullLifeBest);
+    j += ",\"life_hunting_sec\":" + String(skullLifeHuntingSec);
+    j += ",\"life_bored_sec\":" + String(skullLifeBoredSec);
+    j += ",\"session_captures\":" + String(skullSessionCaptures());
     j += ",\"pscan_busy\":" + String(pscanBusy ? "true" : "false");
     j += "}";
+    webServer.send(HTTP_CODE, "application/json", j);
+  });
+
+  // Skull life statistics export: lifetime sessions/epochs, best hunger,
+  // hunting vs. bored time and souls, as a downloadable JSON.
+  webServer.on("/api/skull-life.json", []() {
+    if (!requireAuth()) return;
+    skullLifeTick();
+    String j = "{";
+    j += "\"mood\":" + jsonStr(skullMoodName());
+    j += ",\"phrase\":" + jsonStr(skullMoodPhrase());
+    j += ",\"activity\":" + String(skullActivityScore());
+    j += ",\"session_sec\":" + String(millis() / 1000);
+    j += ",\"epoch_current\":" + String(skullEpoch());
+    j += ",\"epoch_pct\":" + String(skullEpochPct());
+    j += ",\"life_sessions\":" + String(skullLifeSessions);
+    j += ",\"life_epochs_completed\":" + String(skullLifeEpochs);
+    j += ",\"life_best_activity\":" + String(skullLifeBest);
+    j += ",\"life_hunting_sec\":" + String(skullLifeHuntingSec);
+    j += ",\"life_bored_sec\":" + String(skullLifeBoredSec);
+    j += ",\"souls_lifetime\":" + String(capcount);
+    j += ",\"souls_session\":" + String(skullSessionCaptures());
+    j += ",\"observed\":{\"ble\":" + String(bleCount);
+    j += ",\"lan\":" + String(netDevCount);
+    j += ",\"sta\":" + String(staCount);
+    j += ",\"pwnagotchis\":" + String(pwnaCount) + "}";
+    j += "}";
+    webServer.sendHeader("Content-Disposition",
+                         "attachment; filename=vexzord-skull-life.json");
     webServer.send(HTTP_CODE, "application/json", j);
   });
 
@@ -6722,6 +6885,7 @@ void setup() {
 #endif
 
   loadSettings();     // restore persisted config (SSID, login, toggles, lifetime)
+  skullLifeBeginSession();  // a new session in the skull's life (persisted)
   lifetimeLast = capcount;        // sync batch counter so we don't write immediately
   lifetimeTimer = millis();
   if (!LittleFS.begin(true)) {   // true = format on first boot / mount failure
@@ -6757,6 +6921,7 @@ void setup() {
 
 void loop() {
   M5.update();  // refresh button states every tick
+  skullLifeTick();  // 1 Hz life bookkeeping (epochs, hunting/bored, best)
 
   if (appState == ST_RUNNING) {
     // Hold the side button (BtnB) to stop the portal and return to the menu.

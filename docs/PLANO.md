@@ -178,14 +178,20 @@ M5StickS3, com a caveira como mascote e o dashboard `/admin` como centro.
 - [ ] **Frases por contexto:** repertório pt-BR por humor/evento (cliente
       novo, captura, handshake, ambiente vazio, bateria baixa), sem repetir
       a mesma frase em sequência; frases editáveis pelo dashboard.
+      (Parcial: frases por humor no dashboard e do mascote no LCD já
+      rotacionam sem repetir em sequência; faltam frases por evento e
+      edição pelo dashboard.)
 - [ ] **Memória de ambiente (observação, não IA):** resumo por canal/AP
       visto (RSSI médio, última vez, clientes) persistido em LittleFS/NVS
       com teto de tamanho, para a caveira "lembrar" onde já esteve e o
       survey sugerir canal/tempo de permanência — heurística simples e
       explicável, nada de rede neural no ESP32-S3.
-- [ ] **Estatísticas de vida:** sessões, épocas totais, capturas/handshakes
-      por sessão, recorde de atividade, tempo caçando vs. entediada;
-      gráfico simples no dashboard e exportação JSON.
+- [x] **Estatísticas de vida:** sessões (boots), épocas completadas,
+      almas da sessão vs. lifetime, recorde de atividade e tempo caçando
+      vs. entediada, persistidos em NVS (escrita no máximo 1×/min) e
+      mostrados no card Skull Session, em `/api/status` e exportáveis em
+      `/api/skull-life.json`. (Gráfico simples e handshakes por sessão
+      ficam para uma próxima entrega.)
 - [ ] **Módulos no lugar de plugins:** registro interno de ferramentas
       (nome, rádio, estado, último resultado) alimentando LCD + dashboard
       da mesma tabela — sem carregar código externo em runtime.
