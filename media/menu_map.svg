@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420" viewBox="0 0 960 420" font-family="monospace">
+  <rect width="960" height="420" fill="#0b0507"/>
+  <text x="480" y="42" fill="#ff2420" font-size="26" font-weight="bold" text-anchor="middle">VEXZORD — MAPA DE MENUS</text>
+  <text x="480" y="66" fill="#9a8f92" font-size="13" text-anchor="middle">M5StickS3 · BtnA seleciona · BtnB navega · uso autorizado/lab</text>
+  <g font-size="15">
+    <rect x="380" y="86" width="200" height="44" rx="10" fill="#1a0d10" stroke="#ff2420" stroke-width="2"/>
+    <text x="480" y="114" fill="#ffffff" text-anchor="middle" font-weight="bold">MENU PRINCIPAL</text>
+    <g stroke="#5a2a2e" stroke-width="2">
+      <path d="M480 130 V150 M110 150 H850 M110 150 V176 M295 150 V176 M480 150 V176 M665 150 V176 M850 150 V176" fill="none"/>
+    </g>
+    <g text-anchor="middle">
+      <rect x="20" y="176" width="180" height="40" rx="9" fill="#16090c" stroke="#8b0000"/>
+      <text x="110" y="201" fill="#ffb3b0">Evil Portal</text>
+      <rect x="205" y="176" width="180" height="40" rx="9" fill="#16090c" stroke="#8b0000"/>
+      <text x="295" y="201" fill="#ffb3b0">WiFi Duck</text>
+      <rect x="390" y="176" width="180" height="40" rx="9" fill="#16090c" stroke="#8b0000"/>
+      <text x="480" y="201" fill="#ffb3b0">Recon Suite</text>
+      <rect x="575" y="176" width="180" height="40" rx="9" fill="#16090c" stroke="#8b0000"/>
+      <text x="665" y="201" fill="#ffb3b0">Configuração</text>
+      <rect x="760" y="176" width="180" height="40" rx="9" fill="#16090c" stroke="#8b0000"/>
+      <text x="850" y="201" fill="#ffb3b0">Sair</text>
+    </g>
+    <g fill="#cbb" font-size="12.5">
+      <text x="110" y="244" text-anchor="middle">Start Portal · Evil Twin</text>
+      <text x="110" y="264" text-anchor="middle">Capture WPA · QR loot</text>
+      <text x="110" y="284" text-anchor="middle">Dashboard ao vivo</text>
+      <text x="295" y="244" text-anchor="middle">Start Duck (USB)</text>
+      <text x="295" y="264" text-anchor="middle">BLE Duck · payloads</text>
+      <text x="295" y="284" text-anchor="middle">Device Info</text>
+      <text x="480" y="244" text-anchor="middle">14 ferramentas</text>
+      <text x="480" y="264" text-anchor="middle">Probe · Beacon · Karma</text>
+      <text x="480" y="284" text-anchor="middle">BLE Scan/Spam · Clone</text>
+      <text x="665" y="244" text-anchor="middle">SSID · template · MAC</text>
+      <text x="665" y="264" text-anchor="middle">brilho · volume · sons</text>
+      <text x="665" y="284" text-anchor="middle">OTA · webhook</text>
+      <text x="850" y="244" text-anchor="middle">volta ao launcher</text>
+    </g>
+  </g>
+  <rect x="230" y="322" width="500" height="58" rx="10" fill="#12070a" stroke="#3a1518"/>
+  <text x="480" y="347" fill="#ffffff" font-size="14" text-anchor="middle">Dashboard web: http://172.0.0.1/admin</text>
+  <text x="480" y="368" fill="#9a8f92" font-size="12" text-anchor="middle">Overview · Souls · Duck · Recon</text>
+</svg>

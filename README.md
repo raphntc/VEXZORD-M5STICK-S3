@@ -77,6 +77,14 @@ Este projeto **não é afiliado, endossado ou suportado pelo Facebook/Meta** nem
 <img src="media/architecture.svg" alt="VEXZORD system architecture diagram" width="720">
 </details>
 
+<details>
+<summary><b>Menu Map</b></summary>
+<br>
+<img src="media/menu_map.svg" alt="VEXZORD menu map — Evil Portal, WiFi Duck, Recon Suite, Configuration, Exit, plus the web dashboard" width="720">
+</details>
+
+> 🗺️ Improvement plan (animations/UI, offensive features, code organization, dashboard, README): [docs/PLANO.md](docs/PLANO.md)
+
 ---
 
 ## 📑 Table of Contents
