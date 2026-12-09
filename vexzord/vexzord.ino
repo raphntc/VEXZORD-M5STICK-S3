@@ -1501,7 +1501,24 @@ String dashboardPage() {
   rt("&#128203;", "DNS Logger", dnsLogOn, dnsLogCount>0, mDns.c_str(), "Portal domain capture");
   rt("&#128123;", "Pwnagotchi Det", appState==ST_PWNA_DET, pwnaCount>0, mPwn.c_str(), "Pwnagotchi beacon scan");
 
-  h += "</div></div>"; // rgrid + panel p4
+  h += "</div>"; // rgrid
+
+  // Actionable internal recon: ARP sweep of the connected network with
+  // IP/MAC/vendor table and CSV/JSON export, reusing /api/netscan.
+  h += "<div class=\"card\" style=\"margin-top:12px\"><h2>&#127760; Internal recon</h2>"
+       "<p style=\"color:var(--mut);font-size:12px;margin:0 0 10px\">"
+       "ARP sweep of the connected network (authorized lab networks only). "
+       "Results stay on the device until you export them.</p>"
+       "<div style=\"display:flex;gap:8px;flex-wrap:wrap\">"
+       "<a class=\"btn sm primary\" onclick=\"doReconScan()\" href=\"#\" id=\"rscan\">&#128270; Scan network</a>"
+       "<a class=\"btn sm\" onclick=\"reconExport('csv')\" href=\"#\">Export CSV</a>"
+       "<a class=\"btn sm\" onclick=\"reconExport('json')\" href=\"#\">Export JSON</a>"
+       "</div>"
+       "<div id=\"rlog\" style=\"display:none;max-height:260px;overflow-y:auto;font-size:11px;"
+       "background:#0a0304;border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:10px\"></div>"
+       "</div>";
+
+  h += "</div>"; // panel p4
 
   h += "</div></div>"; // pnl + tabs
 
@@ -1523,6 +1540,28 @@ String dashboardPage() {
        "d.devs.forEach(x=>{t+='<tr><td>'+x.ip+'</td><td>'+x.mac+'</td><td>'+x.vendor+'</td></tr>';});"
        "l.innerHTML=d.count+' devices<br>'+t;b.textContent='Scan network';"
        "}).catch(e=>{l.innerHTML='Error';b.textContent='Scan network';});return false;}";
+  h += "var reconDevs=[];"
+       "function doReconScan(){"
+       "var b=document.getElementById('rscan'),l=document.getElementById('rlog');"
+       "if(!b||!l)return false;b.textContent='Scanning...';"
+       "l.style.display='block';l.innerHTML='Sending ARP probes...';"
+       "fetch('/api/netscan').then(r=>r.json()).then(d=>{"
+       "if(!d.ok){l.innerHTML='Error: '+d.err;b.textContent='Scan network';return;}"
+       "reconDevs=d.devs;"
+       "var t='<table class=ntbl><tr><td><b>IP</b></td><td><b>MAC</b></td><td><b>Vendor</b></td></tr>';"
+       "d.devs.forEach(x=>{t+='<tr><td>'+x.ip+'</td><td>'+x.mac+'</td><td>'+x.vendor+'</td></tr>';});"
+       "l.innerHTML=d.count+' devices<br>'+t;b.textContent='Scan network';"
+       "}).catch(e=>{l.innerHTML='Error';b.textContent='Scan network';});return false;}"
+       "function reconExport(kind){"
+       "if(!reconDevs.length){alert('Run a scan first');return false;}"
+       "var body,mime,name;"
+       "if(kind=='csv'){body='ip,mac,vendor\\n'+reconDevs.map(x=>x.ip+','+x.mac+','+x.vendor).join('\\n');"
+       "mime='text/csv';name='vexzord-recon.csv';}"
+       "else{body=JSON.stringify({count:reconDevs.length,devs:reconDevs},null,2);"
+       "mime='application/json';name='vexzord-recon.json';}"
+       "var a=document.createElement('a');"
+       "a.href=URL.createObjectURL(new Blob([body],{type:mime}));a.download=name;a.click();"
+       "URL.revokeObjectURL(a.href);return false;}";
   h += "function dkP(u,b){return fetch(u,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:b});}";
   h += "function dkE(o){return Object.keys(o).map(k=>encodeURIComponent(k)+'='+encodeURIComponent(o[k])).join('&');}";
   h += "function dkRun(){dkP('/duck/run',dkE({script:document.getElementById('ds').value})).then(dkPoll);}";
@@ -2516,8 +2555,11 @@ void drawMascot() {
   }
 
   M5.Lcd.fillRect(8, 99, 126, 30, C_CARD);          // clear mascot + label + phrase area
+  // Breathing bob: the skull rises/falls 1px on a slow 8-frame cycle so the
+  // dashboard feels alive even when nothing is happening. Purely cosmetic,
+  // stays inside the cleared card area (cy 113..115, skull radius 12).
   int bob = ((mascotFrame >> 2) & 1) ? 1 : -1;
-    drawMascotSkull(26, 114 + bob, open, eyeCol, blink);
+  drawMascotSkull(26, 114 + bob, open, eyeCol, blink);
   M5.Lcd.setTextDatum(TL_DATUM);
   M5.Lcd.setTextSize(1);
   M5.Lcd.setTextColor(C_MUTED, C_CARD);

@@ -46,6 +46,59 @@ dashboard web `/admin` em 4 abas, mascote reativo e animações de boot/menu.
 - [ ] Foto real do dispositivo rodando (quando houver foto do hardware)
 - [ ] Seção "arquitetura do código" apontando para os módulos após a quebra do monolito
 
+### 6. Wi-Fi, recon interno e enumeração (aprofundamento)
+Objetivo: survey Wi-Fi, recon da rede conectada e enumeração de serviços completos
+para o tamanho do aparelho, organizados em módulos e fáceis de operar pelo
+dashboard `/admin` (aba Recon acionável, não só cartões de estado). Já existe:
+scan de APs (SSID/BSSID/canal/RSSI/cripto), ARP sweep com fabricante (OUI),
+port scan TCP de portas comuns, SSDP/UPnP, probe/station sniffer, monitor de
+pacotes, detector de deauth e DNS logger — mas port scan e SSDP ainda pouco
+integrados à interface web.
+
+**6.1 Survey Wi-Fi detalhado**
+- [ ] Por AP: autenticação/cifra, RSSI atual/mín/máx, primeira/última vez visto,
+      histórico curto de RSSI; largura de canal quando o driver expuser
+- [ ] Congestionamento por canal (1–13) com gráfico no dashboard e sugestão do
+      canal menos ocupado; APs com mesmo SSID e BSSIDs diferentes agrupados
+- [ ] Clientes por AP (estações associadas, RSSI, tempo de observação) e SSIDs
+      procurados em probe requests agregados por cliente
+- [ ] Alertas: cliente novo, AP gêmeo (mesmo SSID, BSSID novo), salto de RSSI/canal
+
+**6.2 Recon interno da rede conectada**
+- [x] Aba Recon acionável no dashboard: scan ARP com tabela IP/MAC/fabricante
+      e exportação CSV/JSON do inventário (reusa `/api/netscan`)
+- [ ] Contexto da rede: gateway, DNS, máscara, IP próprio; hosts novos/sumidos
+      entre varreduras (diff com timestamp)
+- [ ] Nomes por reverse DNS/mDNS e SSDP/UPnP consolidados por IP/MAC
+- [ ] Varredura segmentada para redes maiores que /24 (com progresso e cancelamento)
+
+**6.3 Enumeração de serviços**
+- [ ] Port scan configurável no dashboard (rápido/comum/personalizado, timeout,
+      concorrência limitada), por host clicável na tabela de recon
+- [ ] Banner grabbing leve: HTTP (título/Server), SSH, FTP, SMTP, Telnet, MQTT —
+      só leitura do banner, sem exploração
+- [ ] Fingerprint conservador (portas + banners + OUI + SSDP/mDNS), sempre
+      rotulado como inferência, nunca como certeza
+- [ ] Exportação JSON/CSV do inventário + enumerações por sessão de lab
+
+**6.4 Dashboard**
+- [ ] Aba Recon completa: survey Wi-Fi, gráfico de canais, hosts clicáveis,
+      enumeração por host, SSDP/mDNS e resultados consolidados
+- [ ] Estados claros (executando/progresso/erro/último resultado) sem travar a UI;
+      estruturas de resultado compartilhadas entre LCD e web
+
+**6.5 Organização**
+- [ ] Extrair módulos `wifi_survey`, `net_recon`, `service_enum` e
+      `dashboard_recon` do monolito, um por vez, CI verde a cada etapa
+
+**Limites honestos do ESP32-S3**
+- Só 2,4 GHz e um rádio: scan/captura interrompe temporariamente AP/STA e não
+  observa todos os canais ao mesmo tempo (channel hopping tem janelas cegas).
+- MAC randomization dos clientes reduz correlação entre observações.
+- ARP não atravessa roteador/VLAN; /24 é o tamanho prático de uma varredura.
+- TCP connect scan é visível e lento em host filtrado; não é um Nmap completo.
+  UDP é pouco confiável no dispositivo. Memória/flash limitam históricos longos.
+
 ## Regras de execução
 1. Uma entrega pequena e verificável por vez; CI verde antes de considerar pronto.
 2. Sem hardware para testar: mudança de UI delimitada + revisão estática; validar no aparelho depois.
