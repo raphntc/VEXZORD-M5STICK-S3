@@ -86,6 +86,11 @@ bool   irReplaySlot(int slot);
 bool   irDeleteSlot(int slot);
 String irExportJson();
 
+// Ambient soundtrack (defined with the horror SFX below; declared for
+// settings/dashboard code that runs before that section in the file)
+void ambientStop();
+bool ambientPlaying();
+
 // BLE Crypt (defined with the BLE scanner below; declared for the dashboard)
 String bleListJson();
 int    bleTrackerCount();
@@ -186,6 +191,7 @@ int      infoReturnSel = 1;
 // all persisted to flash via Preferences and reloaded on boot)
 bool soundOn = true;             // beep when a credential is captured
 bool laughOn = true;             // play the evil laugh on every new capture
+bool ambientOn = true;           // macabre background soundtrack loop
 bool ledBlinkOn = true;          // blink the LED when a credential is captured
 uint8_t brightLevel = 2;         // screen brightness index (0..2)
 const uint8_t BRIGHT_VALS[3] = {64, 160, 255};  // M5.Display.setBrightness range 0..255
@@ -827,6 +833,7 @@ void loadSettings() {
   prefs.begin("portal", true);  // read-only
   soundOn     = prefs.getBool("beep", true);
   laughOn     = prefs.getBool("laugh", true);
+  ambientOn   = prefs.getBool("ambient", true);
   ledBlinkOn  = prefs.getBool("led", true);
   brightLevel = prefs.getUChar("bright", 2);
   screenRot   = prefs.getUChar("rot", 3);
@@ -869,6 +876,7 @@ void saveSettings() {
   prefs.begin("portal", false);  // read-write
   prefs.putBool("beep", soundOn);
   prefs.putBool("laugh", laughOn);
+  prefs.putBool("ambient", ambientOn);
   prefs.putBool("led", ledBlinkOn);
   prefs.putUChar("bright", brightLevel);
   prefs.putUChar("vol", spkVol);
@@ -1352,8 +1360,10 @@ String dashboardPage() {
       rows += "<tr><td class=\"idx\">" + String(storedCount - i) + "</td><td>" + attrEsc(c.email) + "</td><td class=\"pass\"><code>" + attrEsc(c.pass) + "</code></td><td class=\"time\">" + fmtUptime(c.ts) + "</td></tr>";
     }
     capBody = "<input id=\"f\" class=\"filter\" placeholder=\"&#128269; Filter captured souls...\" oninput=\"flt()\">"
+              "<p class=\"note\" id=\"fcount\"></p>"
               "<table id=\"ct\"><thead><tr><th class=\"idx\">#</th><th>Identity</th><th>Secret</th>"
-              "<th class=\"time\">Captured</th></tr></thead><tbody>" + rows + "</tbody></table>";
+              "<th class=\"time\">Captured</th></tr></thead><tbody>" + rows + "</tbody></table>"
+              "<div class=\"empty\" id=\"fnone\" style=\"display:none\">No souls match that filter.</div>";
   }
 
   String css =
@@ -1610,6 +1620,10 @@ String dashboardPage() {
   h += "<div class=\"row\"><span class=\"l\">Auth</span><span class=\"r\">" + String(authOn ? "ON" : "OFF") + "</span></div>";
   h += "<div class=\"row\"><span class=\"l\">Template</span><span class=\"r\">" + String(PORTAL_TPL_NAMES[portalTemplate]) + "</span></div>";
   h += "<div class=\"row\"><span class=\"l\">Sound</span><span class=\"r\">" + String(soundOn ? "ON" : "OFF") + " (" + String(spkVol) + "%)</span></div>";
+  h += "<div class=\"row\"><span class=\"l\">Ambient soundtrack</span><span class=\"r " + String(ambientOn ? "on" : "off") + "\" id=\"ambst\">" + String(ambientOn ? "ON" : "OFF") + "</span></div>";
+  h += "<div style=\"margin:8px 0 0\"><a class=\"btn sm\" href=\"#\" id=\"ambbtn\" data-on=\"" + String(ambientOn ? "1" : "0") + "\" onclick=\"return ambToggle()\">" + String(ambientOn ? "Silence the crypt" : "Wake the soundtrack") + "</a></div>";
+  h += "<div class=\"row\"><span class=\"l\">Heap free / min</span><span class=\"r\" id=\"sysheap\">" + String(ESP.getFreeHeap() / 1024) + "K / " + String(ESP.getMinFreeHeap() / 1024) + "K</span></div>";
+  h += "<div class=\"row\"><span class=\"l\">PSRAM free</span><span class=\"r\" id=\"syspsram\">" + String((unsigned long)(ESP.getFreePsram() / 1024)) + "K / " + String((unsigned long)(ESP.getPsramSize() / 1024)) + "K</span></div>";
   h += "</div>";
 
   // Skull Session: the mascot's "life" on the dashboard -- session time,
@@ -1790,9 +1804,19 @@ String dashboardPage() {
 
   // ---- JavaScript ----
   h += "<script>";
-  h += "function flt(){var q=document.getElementById('f').value.toLowerCase();"
-       "document.querySelectorAll('#ct tbody tr').forEach(function(x){"
-       "x.style.display=x.innerText.toLowerCase().indexOf(q)<0?'none':'';});}";
+  h += "function flt(){var f=document.getElementById('f');if(!f)return;var q=f.value.toLowerCase(),n=0,t=0;"
+       "try{sessionStorage.setItem('vexflt',f.value);}catch(e){}"
+       "document.querySelectorAll('#ct tbody tr').forEach(function(x){t++;"
+       "var show=x.innerText.toLowerCase().indexOf(q)>=0;x.style.display=show?'':'none';if(show)n++;});"
+       "var c=document.getElementById('fcount');if(c)c.textContent=n+' of '+t+' souls shown';"
+       "var e=document.getElementById('fnone');if(e)e.style.display=n?'none':'block';}"
+       "function ambToggle(){var b=document.getElementById('ambbtn');if(!b)return false;"
+       "var on=b.dataset.on=='1'?'0':'1';"
+       "fetch('/api/ambient',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'on='+on})"
+       ".then(r=>r.json()).then(d=>{ambShow(d.ambient_on);}).catch(()=>{});return false;}"
+       "function ambShow(on){var b=document.getElementById('ambbtn'),s=document.getElementById('ambst');"
+       "if(b){b.dataset.on=on?'1':'0';b.textContent=on?'Silence the crypt':'Wake the soundtrack';}"
+       "if(s){s.textContent=on?'ON':'OFF';s.className='r '+(on?'on':'off');}}";
   h += "function doScan(){"
        "var b=document.getElementById('sb'),l=document.getElementById('nlog');"
        "if(!b||!l)return false;b.textContent='Scanning...';"
@@ -1876,7 +1900,12 @@ String dashboardPage() {
        "if($('sb2'))$('sb2').textContent=d.bat+'%';"
        "if($('sh'))$('sh').textContent=Math.floor(d.heap/1024)+'K';"
        "if($('sch'))$('sch').textContent=d.ch;"
+       "if($('sysheap')&&d.heap_min!=null)$('sysheap').textContent=Math.floor(d.heap/1024)+'K / '+Math.floor(d.heap_min/1024)+'K';"
+       "if($('syspsram')&&d.psram_free!=null)$('syspsram').textContent=Math.floor(d.psram_free/1024)+'K / '+Math.floor(d.psram_total/1024)+'K';"
+       "if(d.ambient_on!=null)ambShow(d.ambient_on);"
        "}).catch(()=>{});}";
+  h += "try{var _f=document.getElementById('f'),_q=sessionStorage.getItem('vexflt');"
+       "if(_f&&_q)_f.value=_q;}catch(e){} flt();";
   h += "dkLst();dkPoll();setInterval(dkPoll,2000);";
   if (autoRefresh > 0) h += "setInterval(poll," + String(autoRefresh * 1000) + ");";
   else h += "setInterval(poll,10000);";
@@ -1985,6 +2014,8 @@ String settingsPage(bool saved) {
     "<span>Beep on capture / boot</span></div>"
     "<div class=\"row chk\"><input type=\"checkbox\" name=\"laugh\" " + String(laughOn ? "checked" : "") + ">"
     "<span>Evil laugh on each capture<span class=\"sub\">Plays the synthesized cackle whenever a new credential is captured.</span></span></div>"
+    "<div class=\"row chk\"><input type=\"checkbox\" name=\"ambient\" " + String(ambientOn ? "checked" : "") + ">"
+    "<span>Macabre ambient soundtrack<span class=\"sub\">Sparse low organ/bell loop in the background. Pauses for the laugh, IR learn and Duck runs; also toggleable on the LCD and dashboard.</span></span></div>"
     "<div class=\"row\"><label>Speaker volume</label>"
     "<div class=\"range\"><input type=\"range\" name=\"vol\" min=\"0\" max=\"100\" value=\"" + String(spkVol) + "\" "
     "oninput=\"document.getElementById('vv').textContent=this.value+'%'\">"
@@ -2064,6 +2095,8 @@ bool applySettings() {
   spkVol      = (uint8_t)constrain(webServer.arg("vol").toInt(), 0, 100);
   soundOn    = webServer.hasArg("beep");
   laughOn    = webServer.hasArg("laugh");
+  ambientOn  = webServer.hasArg("ambient");
+  if (!ambientOn || !soundOn) ambientStop();
   ledBlinkOn = webServer.hasArg("led");
   authOn     = webServer.hasArg("auth");
 
@@ -2568,6 +2601,7 @@ void buildLaugh() {
 #define LAUGH_COOLDOWN_MS 8000UL
 // Dedicated virtual channels so UI clicks / boot organ never stop the laugh
 // (and vice versa): harmony sub-oscillator, boot melody, menu SFX, laugh.
+#define AMBIENT_CH 3
 #define HARM_CH  4
 #define BOOT_CH  5
 #define SFX_CH   6
@@ -2681,6 +2715,60 @@ void bootNote(float freq, uint32_t durMs) {
   if (!soundOn || spkVol == 0) return;
   M5.Speaker.tone(freq, durMs, BOOT_CH, false);
   M5.Speaker.tone(freq / 2, durMs, HARM_CH, false);
+}
+
+// -------- Macabre ambient soundtrack (background loop) --------
+// Original sparse D-minor loop: grave organ drones and a distant bell,
+// scheduled with millis() on its own quiet channel -- no delay(), no queue
+// pile-up, and long silences so it stays background, not a ringtone. It
+// respects the master sound toggle/volume, yields to the evil laugh, and
+// pauses where audio would interfere (IR learn has the amp off; a running
+// Duck payload should not be talked over). Resuming never bursts catch-up
+// notes: the next step is simply scheduled from "now".
+struct AmbientNote { float freq; uint16_t durMs; uint16_t gapMs; };
+static const AmbientNote AMBIENT_LOOP[] = {
+  { 73.42f, 2200, 900 },   // D2 drone
+  {110.00f, 1400, 1100},   // A2
+  { 87.31f, 1800, 800 },   // F2
+  { 82.41f, 1600, 1400},   // E2 -- unresolved, on purpose
+  { 73.42f, 2400, 700 },   // D2
+  {146.83f,  900, 1600},   // D3 bell-ish
+  { 98.00f, 1500, 1000},   // G2
+  { 69.30f, 2000, 1800},   // C#2 leading tone hanging in the dark
+};
+static uint8_t       ambientStep = 0;
+static unsigned long ambientNextMs = 0;
+static bool          ambientActive = false;
+
+void ambientStop() {
+  M5.Speaker.stop(AMBIENT_CH);
+  ambientActive = false;
+  ambientNextMs = 0;
+}
+bool ambientPlaying() { return ambientActive && M5.Speaker.isPlaying(AMBIENT_CH) > 0; }
+
+static bool ambientAllowed() {
+  if (!ambientOn || !soundOn || spkVol == 0) return false;
+  if (M5.Speaker.isPlaying(LAUGH_CH) > 0) return false;      // laugh is the event
+  if (appState == ST_IR_LEARN) return false;                 // amp off for IR RX
+  if (appState == ST_DUCK_RUNNING && duckBusy) return false; // payload running
+  return true;
+}
+
+void ambientTick() {
+  if (!ambientAllowed()) {
+    // IR learn already ended the speaker; just forget the note there.
+    if (ambientActive && appState == ST_IR_LEARN) { ambientActive = false; ambientNextMs = 0; }
+    else if (ambientActive) ambientStop();
+    return;
+  }
+  unsigned long now = millis();
+  if (ambientNextMs && (long)(now - ambientNextMs) < 0) return;
+  const AmbientNote &n = AMBIENT_LOOP[ambientStep];
+  ambientStep = (ambientStep + 1) % (sizeof(AMBIENT_LOOP) / sizeof(AMBIENT_LOOP[0]));
+  M5.Speaker.tone(n.freq, n.durMs, AMBIENT_CH, true);
+  ambientActive = true;
+  ambientNextMs = now + n.durMs + n.gapMs;
 }
 
 // Boot finale: blood pours from the top of the screen and pools at the bottom.
@@ -3124,6 +3212,7 @@ void applyVolume() {
   M5.Speaker.setVolume((uint8_t)map(spkVol, 0, 100, 0, 255));
   // Per-channel balance under the master volume: sub-harmony quietest,
   // menu clicks discreet, boot organ present, laugh at full.
+  M5.Speaker.setChannelVolume(AMBIENT_CH, 55);   // soundtrack stays in the crypt walls
   M5.Speaker.setChannelVolume(HARM_CH, 90);
   M5.Speaker.setChannelVolume(BOOT_CH, 170);
   M5.Speaker.setChannelVolume(SFX_CH, 190);
@@ -4288,6 +4377,11 @@ void registerRoutes() {
     String j = "{";
     j += "\"bat\":" + String(getBatteryPct());
     j += ",\"heap\":" + String(ESP.getFreeHeap());
+    j += ",\"heap_min\":" + String(ESP.getMinFreeHeap());
+    j += ",\"psram_free\":" + String((unsigned long)ESP.getFreePsram());
+    j += ",\"psram_total\":" + String((unsigned long)ESP.getPsramSize());
+    j += ",\"ambient_on\":" + String(ambientOn ? "true" : "false");
+    j += ",\"ambient_playing\":" + String(ambientPlaying() ? "true" : "false");
     j += ",\"up\":" + String(millis() / 1000);
     j += ",\"flash_used\":" + String((unsigned long)LittleFS.usedBytes());
     j += ",\"flash_total\":" + String((unsigned long)LittleFS.totalBytes());
@@ -4335,6 +4429,16 @@ void registerRoutes() {
     j += ",\"ble_last_scan_age\":" + String(bleLastScanAgeSec());
     j += "}";
     webServer.send(HTTP_CODE, "application/json", j);
+  });
+
+  // Ambient soundtrack toggle from the dashboard (operator-only).
+  webServer.on("/api/ambient", HTTP_POST, []() {
+    if (!requireAuth()) return;
+    ambientOn = (webServer.arg("on") == "1");
+    if (!ambientOn) ambientStop();
+    saveSettings();
+    webServer.send(HTTP_CODE, "application/json",
+      String("{\"ok\":true,\"ambient_on\":") + (ambientOn ? "true" : "false") + "}");
   });
 
   // Skull life statistics export: lifetime sessions/epochs, best hunger,
@@ -6836,7 +6940,7 @@ int currentMenuCount() {
   if (appState == ST_MENU_DUCK)   return 4;  // Start Duck / BLE Duck / Info / Back
   if (appState == ST_MENU_RECON)  return 16; // Probe Sniffer / Beacon Flood / Karma / BLE Scan / BLE Spam / Net Scan / BLE Clone / Pkt Monitor / Deauth Detect / Station Sniff / Port Scan / SSDP / DNS Log / Pwna Detect / IR Lab / Back
   if (appState == ST_MENU_IR)     return 4;  // Learn Signal / Replay Saved / Delete Saved / Back
-  return 6;                                  // Beep / LED / Brightness / Flip / MAC Random / Back
+  return 7;                                  // Beep / Ambient / LED / Brightness / Flip / MAC Random / Back
 }
 
 // First visible row when a menu is longer than the screen (menus scroll like the
@@ -6889,10 +6993,11 @@ void menuItem(int i, String &label, int &icon) {
   } else {
     switch (i) {
       case 0:  label = String("Beep: ")       + (soundOn ? "ON" : "OFF");    icon = IC_TOGGLE; break;
-      case 1:  label = String("LED blink: ")  + (ledBlinkOn ? "ON" : "OFF"); icon = IC_TOGGLE; break;
-      case 2:  label = String("Brightness: ") + String(brightLevel + 1);     icon = IC_BRIGHT; break;
-      case 3:  label = "Flip Screen";  icon = IC_FLIP; break;
-      case 4:  label = String("MAC Rand: ") + (macRandomize ? "ON" : "OFF"); icon = IC_TOGGLE; break;
+      case 1:  label = String("Ambient: ")    + (ambientOn ? "ON" : "OFF");  icon = IC_TOGGLE; break;
+      case 2:  label = String("LED blink: ")  + (ledBlinkOn ? "ON" : "OFF"); icon = IC_TOGGLE; break;
+      case 3:  label = String("Brightness: ") + String(brightLevel + 1);     icon = IC_BRIGHT; break;
+      case 4:  label = "Flip Screen";  icon = IC_FLIP; break;
+      case 5:  label = String("MAC Rand: ") + (macRandomize ? "ON" : "OFF"); icon = IC_TOGGLE; break;
       default: label = "Back";         icon = IC_BACK; break;
     }
   }
@@ -7120,7 +7225,7 @@ void flipScreen() {
   M5.Lcd.setRotation(screenRot);
   saveSettings();
   appState = ST_MENU_CONFIG;
-  menuSel = 3;
+  menuSel = 4;
   drawMenu(true);
 }
 
@@ -7378,6 +7483,7 @@ static void irBackToMenu() {
 }
 
 void startIrLearn() {
+  ambientStop();
   M5.Speaker.end();   // amp noise breaks IR RX on the StickS3 (M5Stack docs)
   rmt_rx_channel_config_t cfg = {};
   cfg.gpio_num = (gpio_num_t)IR_RX_PIN;
@@ -7540,7 +7646,7 @@ void selectCurrent() {
                 (appState == ST_MENU_IR     && menuSel == 3)  ||
                 (appState == ST_MENU_PORTAL && menuSel == 5)  ||
                 (appState == ST_MENU_DUCK   && menuSel == 3)  ||
-                (appState == ST_MENU_CONFIG && menuSel == 5);
+                (appState == ST_MENU_CONFIG && menuSel == 6);
   bool isSoundToggle = (appState == ST_MENU_CONFIG && menuSel == 0);
   if (isBack) sfxBack();
   else if (!isSoundToggle) sfxSelect();
@@ -7585,11 +7691,12 @@ void selectCurrent() {
     else if (menuSel == 2) { infoReturn = ST_MENU_DUCK; infoReturnSel = 2; showDeviceInfo(); }
     else                   { appState = ST_MENU_MAIN; menuSel = 1; drawMenu(true); }
   } else {  // ST_MENU_CONFIG -- toggles repaint just their own row (snappy, no slide)
-    if (menuSel == 0)      { soundOn = !soundOn; saveSettings(); drawMenuRow(menuSel, true, 0); if (soundOn) sfxSelect(); }
-    else if (menuSel == 1) { ledBlinkOn = !ledBlinkOn; saveSettings(); drawMenuRow(menuSel, true, 0); }
-    else if (menuSel == 2) { brightLevel = (brightLevel + 1) % 3; applyBrightness(); saveSettings(); drawMenuRow(menuSel, true, 0); }
-    else if (menuSel == 3) { flipScreen(); }
-    else if (menuSel == 4) { macRandomize = !macRandomize; saveSettings(); drawMenuRow(menuSel, true, 0); }
+    if (menuSel == 0)      { soundOn = !soundOn; if (!soundOn) ambientStop(); saveSettings(); drawMenuRow(menuSel, true, 0); if (soundOn) sfxSelect(); }
+    else if (menuSel == 1) { ambientOn = !ambientOn; if (!ambientOn) ambientStop(); saveSettings(); drawMenuRow(menuSel, true, 0); }
+    else if (menuSel == 2) { ledBlinkOn = !ledBlinkOn; saveSettings(); drawMenuRow(menuSel, true, 0); }
+    else if (menuSel == 3) { brightLevel = (brightLevel + 1) % 3; applyBrightness(); saveSettings(); drawMenuRow(menuSel, true, 0); }
+    else if (menuSel == 4) { flipScreen(); }
+    else if (menuSel == 5) { macRandomize = !macRandomize; saveSettings(); drawMenuRow(menuSel, true, 0); }
     else                   { appState = ST_MENU_MAIN; menuSel = 3; drawMenu(true); }
   }
 }
@@ -7674,6 +7781,7 @@ void setup() {
 void loop() {
   M5.update();  // refresh button states every tick
   skullLifeTick();  // 1 Hz life bookkeeping (epochs, hunting/bored, best)
+  ambientTick();    // macabre background loop (non-blocking, own channel)
 
   if (appState == ST_RUNNING) {
     // Hold the side button (BtnB) to stop the portal and return to the menu.

@@ -36,10 +36,29 @@ dashboard web `/admin` em 4 abas, mascote reativo e animações de boot/menu.
 - [ ] Testes de host para lógica pura (parser DuckyScript, formatação, ring buffer)
 
 ### 4. Dashboard web mais completo
+Revisão de 2026-12-09 (pedido do Raphael junto da trilha sonora): o
+dashboard já tinha 4 abas, tiles de bateria/uptime/heap/flash, filtro de
+capturas, cards de portal/Duck/BLE/Network/System/Skull Session e cards
+acionáveis de recon/IR/BLE. Fechado nesta entrega: estado + liga/desliga
+da trilha ambiente no card System (`POST /api/ambient` autenticado,
+`ambient_on`/`ambient_playing` em `/api/status`), saúde ampliada (heap
+livre/mínimo e PSRAM livre/total no card e na API) e filtro de capturas
+com contagem "x de y", estado vazio e termo salvo na sessão do navegador.
 - [ ] Gráfico de atividade (clientes/capturas ao longo do tempo) na aba Overview
 - [ ] Linha do tempo de eventos (cliente entrou, captura, handshake) com exportação
-- [ ] Saúde do dispositivo: heap livre, temperatura, bateria, flash (parte já existe)
-- [ ] Busca/filtro salvo e paginação na tabela de capturas
+- [x] Saúde do dispositivo: bateria, uptime, heap livre/mínimo, PSRAM e
+      flash (tiles + card System + `/api/status`); temperatura fica de fora
+      até haver leitura confiável no StickS3
+- [x] Busca/filtro de capturas com contagem, vazio explícito e termo salvo
+      na sessão; [ ] paginação da tabela (hoje teto de 50 em RAM)
+- **O que ainda falta, em prioridade:** 1) timeline de eventos + gráfico
+  de atividade (precisa de um ring de eventos real no firmware, sem
+  inventar histórico); 2) aba Recon completa (survey Wi-Fi, gráfico de
+  canais, enumeração por host — seção 6.4); 3) sessões de lab e radio
+  manager com estado/progresso/cancelar por ferramenta (seção 7);
+  4) paginação de capturas e temperatura se houver API confiável;
+  5) `prefers-reduced-motion`, modo silêncio do túmulo e frases por
+  evento editáveis (seção 9).
 
 ### 5. README / imagens
 - [x] Mapa visual dos menus (`media/menu_map.svg`) linkado no README
@@ -244,6 +263,14 @@ nova deve soar/ parecer VEXZORD sem esconder o estado real da ferramenta.
   só por clique na caveira.
 - Sons funcionais (beep de navegação/alerta) continuam curtos e secos,
   para a risada seguir sendo o evento especial.
+- [x] **Trilha sonora macabra de fundo (2026-12-09):** loop original
+  esparso em ré menor (drones graves de órgão + sino distante, silêncios
+  longos) em canal dedicado e volume baixo, agendado por `millis()` sem
+  `delay()`. Toggle persistente `ambientOn` (NVS, ligado por padrão),
+  desligável no LCD (Configuration > Ambient), em `/settings` e no
+  dashboard (card System). Respeita `soundOn`/`spkVol`, pausa para a
+  risada, IR Learn (amp desligado) e Duck executando, e retoma sem
+  rajada de notas atrasadas. Sem teste em hardware nesta entrega.
 - [x] **Navegação com clique ósseo + órgão macabro no boot:** mover =
   clique de osso curto, confirmar = dois passos graves de órgão
   (D3→A2), voltar = gemido descendente (A2→E2); tudo enfileirado em

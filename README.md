@@ -146,8 +146,8 @@ The web dashboard at `http://172.0.0.1/admin` is the central control panel for t
 
 | Tab | What it shows |
 | --- | --- |
-| **Overview** | Live status cards — Evil Portal (SSID, channel, souls, AP MAC), WiFi Duck (payload status, BLE mode), BLE Arsenal (spam mode, GATT clone target), Network (STA uplink, devices found), System (flash usage, webhook, auth, template, sound). Quick links to Config, Files, and OTA. |
-| **Souls** | Captured credentials table with real-time filter, export (CSV / JSON / PCAP), and purge. Newest 50 in RAM; full history on flash. |
+| **Overview** | Live status cards — Evil Portal (SSID, channel, souls, AP MAC), WiFi Duck (payload status, BLE mode), BLE Arsenal (spam mode, GATT clone target), Network (STA uplink, devices found), System (flash usage, webhook, auth, template, sound, ambient soundtrack toggle, heap/PSRAM health). Quick links to Config, Files, and OTA. |
+| **Souls** | Captured credentials table with real-time filter (match count, empty state, term kept for the browser session), export (CSV / JSON / PCAP), and purge. Newest 50 in RAM; full history on flash. |
 | **Duck** | DuckyScript editor with Run / Stop, saved payloads manager, built-in payload library (44 payloads), import/export, and auto-exec toggle. |
 | **Recon** | Live status of all 15 recon tools, plus actionable cards: Internal recon (ARP sweep + export), IR Crypt (replay/delete/export) and BLE Crypt (advertiser timeline, kind filter, CSV/JSON export). |
 
@@ -189,6 +189,7 @@ The dashboard auto-refreshes via AJAX, is protected by HTTP Basic Auth (configur
 - **Blood-red palette** on all device screens — blood drips from headers, blood splatter on each capture, skull weeping blood during boot.
 - **Animated menus** — gradient header, raised cards with drop shadows, glowing selected row, slide-in entrance animations.
 - **Bone-click navigation sounds** — moving the highlight clicks like dry bone, confirming drops two grave organ steps, going back groans downward. Queued on dedicated speaker channels with no blocking delay, anti-spam rate limiting, and silence while the laugh plays; toggle and volume respected.
+- **Macabre ambient soundtrack** — an original sparse D-minor loop (grave organ drones and a distant bell, long silences) playing quietly in the background on its own speaker channel, scheduled without blocking the UI. On by default; turn it off in **Configuration → Ambient** on the LCD, in `/settings`, or from the dashboard's System card ("Silence the crypt"). It respects the master sound toggle/volume and pauses for the evil laugh, IR learning and running Duck payloads.
 - **Evil laugh** on every credential capture (synthesized PCM, toggleable).
 - The victim web pages are left untouched (they must look legit).
 
@@ -388,7 +389,7 @@ Everything on a single line is pressed together and released at once. The keyboa
 Portal text/branding are `#define` values near the top of
 [`vexzord.ino`](vexzord/vexzord.ino): `SSID_NAME`, `SUBTITLE`, `POST_TITLE`, `POST_BODY`, `ADMIN_USER_DEF`, `ADMIN_PASS_DEF`, `MAX_CAPTURES`, `LED_PIN`, and the WiFi Duck AP defaults `DUCK_SSID_DEF` / `DUCK_PASS_DEF`.
 
-Runtime settings (beep, speaker volume, brightness, screen flip, portal SSID, login, auto-refresh, WiFi Duck SSID/password/auto-exec, webhook, portal template) are changed live from the on-device menu or the `/settings` page, and persisted to flash (NVS).
+Runtime settings (beep, ambient soundtrack, speaker volume, brightness, screen flip, portal SSID, login, auto-refresh, WiFi Duck SSID/password/auto-exec, webhook, portal template) are changed live from the on-device menu or the `/settings` page, and persisted to flash (NVS).
 
 ---
 
@@ -409,7 +410,8 @@ Runtime settings (beep, speaker volume, brightness, screen flip, portal SSID, lo
 | `/files` | 🛡️ Operator 🔑 | LittleFS file manager — browse, download, delete |
 | `/ota` | 🛡️ Operator 🔑 | OTA firmware update — upload a `.bin` over Wi-Fi |
 | `/clear` | 🛡️ Operator 🔑 | Clears all stored entries |
-| `/api/status` | 🛡️ Operator 🔑 | Live JSON status (captures, uptime, heap, battery, recon module data) |
+| `/api/status` | 🛡️ Operator 🔑 | Live JSON status (captures, uptime, heap/PSRAM, battery, ambient soundtrack, recon module data) |
+| `/api/ambient` (POST) | 🛡️ Operator 🔑 | Toggle the macabre ambient soundtrack (`on=1` / `on=0`), persisted to NVS |
 | `/api/netscan` | 🛡️ Operator 🔑 | Network scan results as JSON |
 | `/api/ir/list` · `/api/ir/replay` · `/api/ir/delete` · `/api/ir/export.json` | 🛡️ Operator 🔑 | IR Lab: list, replay, delete and export saved IR captures |
 | `/api/ble/list` · `/api/ble/export.json` | 🛡️ Operator 🔑 | BLE Crypt: advertiser timeline with heuristic tracker/beacon classification |
