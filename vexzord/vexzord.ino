@@ -1503,6 +1503,22 @@ String dashboardPage() {
 
   h += "</div>"; // rgrid
 
+  // Offensive-wave Ops Center: makes the hardware capability envelope and
+  // the next lab modules visible where the operator already works. This is
+  // intentionally read-only; active tools keep their existing controls.
+  h += "<div class=\"card\" style=\"margin-top:12px\"><h2>&#9876; Ops Center</h2>"
+       "<p style=\"color:var(--mut);font-size:12px;margin:0 0 10px\">"
+       "Authorized lab operations, organized by radio and peripheral. "
+       "Wi-Fi and BLE share one 2.4 GHz radio, so jobs run one at a time.</p>"
+       "<div class=\"row\"><span class=\"l\">Wi-Fi survey</span><span class=\"r\">APs / clients / channels</span></div>"
+       "<div class=\"row\"><span class=\"l\">LAN enum</span><span class=\"r\">Hosts / services / banners</span></div>"
+       "<div class=\"row\"><span class=\"l\">BLE lab</span><span class=\"r\">Advertisers / GATT / clone</span></div>"
+       "<div class=\"row\"><span class=\"l\">IR + USB</span><span class=\"r\">Learn / replay / HID</span></div>"
+       "<div class=\"row\"><span class=\"l\">Sensors</span><span class=\"r\">IMU / audio / CSI</span></div>"
+       "<div class=\"row\"><span class=\"l\">Expansion</span><span class=\"r\">GPS / CC1101 / NFC via Grove</span></div>"
+       "<p class=\"note\">Next: named lab sessions, radio job queue, progress, cancel and export for every tool.</p>"
+       "</div>";
+
   // Actionable internal recon: ARP sweep of the connected network with
   // IP/MAC/vendor table and CSV/JSON export, reusing /api/netscan.
   h += "<div class=\"card\" style=\"margin-top:12px\"><h2>&#127760; Internal recon</h2>"
@@ -2103,13 +2119,41 @@ void boneBlob(int x, int y, int rx, int ry) {
   M5.Lcd.fillEllipse(x - rx / 3, y - ry / 3, rx / 3, ry / 4, C_BONE_HI); // highlight
 }
 
+// -------- Laugh timing (shared by audio + jaw animation) --------
+// The synthesized cackle is 7 "ha" syllables of 160 ms with 60 ms gaps, so
+// the jaw can open on each syllable and close in each gap, in sync.
+#define LAUGH_NSYL    7
+#define LAUGH_SYL_MS  160
+#define LAUGH_GAP_MS  60
+#define LAUGH_TOTAL_MS (LAUGH_NSYL * (LAUGH_SYL_MS + LAUGH_GAP_MS))
+static unsigned long laughStartMs = 0;   // millis() when the laugh last started
+
+// Jaw drop (0..maxDrop px) at `el` ms into the laugh: opens fast at the
+// start of each syllable, eases shut through it, closed during the gap.
+int laughJawDrop(unsigned long el, int maxDrop) {
+  if (el >= (unsigned long)LAUGH_TOTAL_MS) return 0;
+  int pos = (int)(el % (LAUGH_SYL_MS + LAUGH_GAP_MS));
+  if (pos >= LAUGH_SYL_MS) return 0;
+  float k = sinf(PI * pos / (float)LAUGH_SYL_MS);   // 0 -> 1 -> 0 per syllable
+  return (int)(k * maxDrop + 0.5f);
+}
+
+// Slow side-to-side gaze: triangle wave, full sweep every ~6.4 s,
+// returns -amp..+amp px. Pure function of time, so every screen agrees.
+int skullGaze(unsigned long ms, int amp) {
+  int ph = (int)((ms / 100) % 64);                  // 0..63, 100 ms steps
+  int tri = ph < 32 ? ph : 63 - ph;                 // 0..31..0
+  return (tri * 2 * amp) / 31 - amp;
+}
+
 // Smooth, vector-drawn skull built from basic forms (reference method: a
 // dominant cranium "sphere", a separate horseshoe jaw, almond eye sockets set
 // as 3D pits, a heart nasal cavity, and teeth). The jaw is a movable piece, so
 // dropping it a few pixels makes the skull laugh.
 // (cx, cy) is the cranium centre. `open` drops the jaw; `eyeCol` pulses the eyes.
-void drawSkull(int cx, int cy, bool open, uint16_t eyeCol) {
-  int jawDrop = open ? 7 : 0;
+void drawSkullJaw(int cx, int cy, int jawDrop, uint16_t eyeCol, int gaze) {
+  if (jawDrop < 0) jawDrop = 0; if (jawDrop > 7) jawDrop = 7;
+  bool open = jawDrop > 0;
 
   // --- Lower jaw (mandible) -- drawn first so the cranium overlaps its top ---
   int jawTop = cy + 12 + jawDrop;
@@ -2133,8 +2177,9 @@ void drawSkull(int cx, int cy, bool open, uint16_t eyeCol) {
   // glowing eyes + dark pupils
   M5.Lcd.fillEllipse(cx - ex, ey + 2, 7, 8, eyeCol);
   M5.Lcd.fillEllipse(cx + ex, ey + 2, 7, 8, eyeCol);
-  M5.Lcd.fillCircle(cx - ex, ey + 3, 2, C_SOCKET);
-  M5.Lcd.fillCircle(cx + ex, ey + 3, 2, C_SOCKET);
+  // Pupils wander slowly side to side (gaze -3..+3, inside the glow).
+  M5.Lcd.fillCircle(cx - ex + gaze, ey + 3, 2, C_SOCKET);
+  M5.Lcd.fillCircle(cx + ex + gaze, ey + 3, 2, C_SOCKET);
 
   // --- Nasal cavity: heart / inverted triangle ---
   int ny = cy + 9;
@@ -2150,8 +2195,8 @@ void drawSkull(int cx, int cy, bool open, uint16_t eyeCol) {
     M5.Lcd.drawFastVLine(tx, upperY, 8, C_BONE_SH2);           // tooth gaps
 
   if (open) {
-    M5.Lcd.fillRect(mx + 2, upperY + 8, mw - 4, 7 + jawDrop, C_SOCKET);  // open mouth
-    int lowerY = upperY + 15 + jawDrop;
+    M5.Lcd.fillRect(mx + 2, upperY + 8, mw - 4, 4 + jawDrop, C_SOCKET);  // open mouth
+    int lowerY = upperY + 12 + jawDrop;
     M5.Lcd.fillRoundRect(mx + 4, lowerY, mw - 8, 7, 2, C_BONE);          // lower teeth
     for (int tx = mx + 10; tx < mx + mw - 4; tx += 6)
       M5.Lcd.drawFastVLine(tx, lowerY, 7, C_BONE_SH2);
@@ -2162,6 +2207,10 @@ void drawSkull(int cx, int cy, bool open, uint16_t eyeCol) {
     for (int tx = mx + 6; tx < mx + mw - 2; tx += 6)
       M5.Lcd.drawFastVLine(tx, lowerY, 7, C_BONE_SH2);
   }
+}
+
+void drawSkull(int cx, int cy, bool open, uint16_t eyeCol) {
+  drawSkullJaw(cx, cy, open ? 7 : 0, eyeCol, 0);
 }
 
 // -------- Evil laugh (synthesized, played through the S3 speaker) --------
@@ -2176,9 +2225,9 @@ static size_t   laughLen = 0;
 
 void buildLaugh() {
   if (laughBuf) return;                        // build once
-  const int   NSYL   = 7;                      // number of "ha" syllables
-  const float sylDur = 0.16f;                  // voiced part of each (s)
-  const float gapDur = 0.06f;                  // silence between (s)
+  const int   NSYL   = LAUGH_NSYL;             // number of "ha" syllables
+  const float sylDur = LAUGH_SYL_MS / 1000.0f; // voiced part of each (s)
+  const float gapDur = LAUGH_GAP_MS / 1000.0f; // silence between (s)
   const float startF = 300.0f, endF = 165.0f;  // descending pitch -> evil cackle
   size_t cap = (size_t)(LAUGH_SR * NSYL * (sylDur + gapDur)) + 8;
   laughBuf = (int16_t*) ps_malloc(cap * sizeof(int16_t));   // prefer PSRAM
@@ -2216,6 +2265,7 @@ void buildLaugh() {
 // if needed; falls back to a short beep if it couldn't be allocated.
 void playLaugh() {
   buildLaugh();
+  laughStartMs = millis();   // jaw animation syncs to this instant
   if (laughBuf && laughLen) M5.Speaker.playRaw(laughBuf, laughLen, LAUGH_SR, false, 1);
   else M5.Speaker.tone(4000, 60);
 }
@@ -2330,6 +2380,25 @@ void bootScreen() {
   const int textX = (240 - NLEN * charW) / 2;
   const int textY = 30;
 
+  // --- Phase 0: Two eyes open in the dark and look around (~0.9s) ---
+  for (int f = 0; f < 18; f++) {
+    M5.Lcd.fillRect(84, 44, 72, 32, TFT_BLACK);
+    int gaze = skullGaze(f * 50, 3);
+    bool blink0 = (f == 9 || f == 10);            // one slow blink
+    uint16_t ec = blendRGB565(C_EYE, TFT_BLACK, 90 + f * 9 > 255 ? 255 : 90 + f * 9);
+    if (blink0) {
+      M5.Lcd.drawFastHLine(98, 60, 10, ec);
+      M5.Lcd.drawFastHLine(132, 60, 10, ec);
+    } else {
+      M5.Lcd.fillEllipse(103, 60, 7, 8, ec);
+      M5.Lcd.fillEllipse(137, 60, 7, 8, ec);
+      M5.Lcd.fillCircle(103 + gaze, 61, 2, TFT_BLACK);
+      M5.Lcd.fillCircle(137 + gaze, 61, 2, TFT_BLACK);
+    }
+    delay(50);
+  }
+  M5.Lcd.fillRect(84, 44, 72, 32, TFT_BLACK);
+
   // --- Phase 1: Letter-by-letter reveal with glitch + scan line (~2s) ---
   M5.Lcd.setTextDatum(TL_DATUM);
   M5.Lcd.setTextSize(3);
@@ -2402,9 +2471,12 @@ void bootScreen() {
 
   // --- Phase 3: Title opacity pulse + skull emerges with laugh (~2.5s) ---
   bool laughing = false;
+  unsigned long laughT0 = 0;
   if (soundOn) {
     buildLaugh();
     if (laughBuf && laughLen) {
+      laughT0 = millis();
+      laughStartMs = laughT0;
       M5.Speaker.playRaw(laughBuf, laughLen, LAUGH_SR, false, 2);
       laughing = true;
     }
@@ -2414,17 +2486,20 @@ void bootScreen() {
   const int cx = 120, cyBase = 38;
   unsigned long p3Start = millis();
   const unsigned long P3DUR = 2500;
-  bool open = false;
   int pulseDir = -1;
   int alpha = 255;
 
   while (millis() - p3Start < P3DUR) {
     unsigned long el = millis() - p3Start;
     float t = el / (float)P3DUR;
-    open = !open;
+    // Jaw follows the laugh syllables when audio plays; otherwise a slow
+    // idle chatter so the skull still feels alive with sound off.
+    int jaw = laughing ? laughJawDrop(millis() - laughT0, 7)
+                       : (int)(3.5f + 3.5f * sinf(el / 180.0f));
+    bool open = jaw > 2;
 
     // Title fades out with pulsing opacity
-    alpha += pulseDir * 30;
+    alpha += pulseDir * 12;
     if (alpha <= 40) { alpha = 40; pulseDir = 1; }
     if (alpha >= 255) { alpha = 255; pulseDir = -1; }
 
@@ -2445,18 +2520,20 @@ void bootScreen() {
     // Skull rises from below (Y offset decreasing)
     int skullOff = (int)((1.0f - t) * 30);
     if (skullOff < 0) skullOff = 0;
-    int bob = open ? 1 : 0;
-    drawSkull(cx, cyBase + bob + skullOff, open, open ? C_EYE : C_EYEDIM);
+    int bob = jaw > 4 ? 1 : 0;                    // head nods on each "ha"
+    int sway = skullGaze(el, 2);                  // slight side-to-side sway
+    drawSkullJaw(cx + sway, cyBase + bob + skullOff, jaw,
+                 open ? C_EYE : C_EYEDIM, skullGaze(el, 3));
 
     // Eye tears
     int tearLen = (int)(el / 180);
     if (tearLen > 2) {
       int ey = cyBase + bob + skullOff + 2;
-      drawBloodDrip(cx - 18, ey + 6, min(tearLen, 36));
-      drawBloodDrip(cx + 18, ey + 6, min(tearLen, 36));
+      drawBloodDrip(cx + sway - 18, ey + 6, min(tearLen, 36));
+      drawBloodDrip(cx + sway + 18, ey + 6, min(tearLen, 36));
     }
 
-    if (open && t > 0.3f) {
+    if (jaw > 4 && t > 0.15f) {
       M5.Lcd.setTextDatum(MC_DATUM);
       M5.Lcd.setTextSize(2);
       M5.Lcd.setTextColor(C_EYE, TFT_BLACK);
@@ -2473,11 +2550,7 @@ void bootScreen() {
     if (w > bw - 6) w = bw - 6;
     M5.Lcd.fillRoundRect(bx + 3, by + 3, w, bh - 6, 2, C_ACCENT);
 
-    if (soundOn && open && !laughing) {
-      M5.Speaker.tone(1500, 45); delay(45);
-      M5.Speaker.tone(1100, 45);
-    }
-    delay(160);
+    delay(55);   // ~18 fps: jaw/gaze stay smooth and in sync
   }
 
   M5.Lcd.fillRoundRect(bx + 3, by + 3, bw - 6, bh - 6, 2, C_ACCENT);
@@ -2519,8 +2592,9 @@ const char* mascotPickPhrase(Mood m) {
 
 // A compact shaded skull (~24px) for the mascot. `open` drops the jaw, `blink`
 // closes the eyes, `eyeCol` tints the glow. Drawn over the card background.
-void drawMascotSkull(int cx, int cy, bool open, uint16_t eyeCol, bool blink) {
-  int jd = open ? 3 : 0;
+void drawMascotSkullJaw(int cx, int cy, int jd, uint16_t eyeCol, bool blink, int gaze) {
+  if (jd < 0) jd = 0; if (jd > 3) jd = 3;
+  bool open = jd > 0;
   M5.Lcd.fillRoundRect(cx - 8, cy + 4 + jd, 16, 9, 3, C_BONE_SH);   // jaw shadow
   M5.Lcd.fillRoundRect(cx - 8, cy + 3 + jd, 16, 8, 3, C_BONE);      // jaw
   M5.Lcd.fillCircle(cx + 1, cy + 1, 12, C_BONE_SH);                 // cranium shadow
@@ -2532,12 +2606,17 @@ void drawMascotSkull(int cx, int cy, bool open, uint16_t eyeCol, bool blink) {
     M5.Lcd.drawFastHLine(cx - ex - 2, cy - 1, 5, eyeCol);           // closed eyes
     M5.Lcd.drawFastHLine(cx + ex - 2, cy - 1, 5, eyeCol);
   } else {
-    M5.Lcd.fillCircle(cx - ex, cy - 1, 2, eyeCol);                  // glowing eyes
-    M5.Lcd.fillCircle(cx + ex, cy - 1, 2, eyeCol);
+    // Glowing eyes wander slowly (gaze -2..+2, stays inside the sockets).
+    M5.Lcd.fillCircle(cx - ex + gaze, cy - 1, 2, eyeCol);
+    M5.Lcd.fillCircle(cx + ex + gaze, cy - 1, 2, eyeCol);
   }
   M5.Lcd.fillTriangle(cx - 2, cy + 3, cx + 2, cy + 3, cx, cy + 6, C_SOCKET);  // nose
   for (int tx = cx - 6; tx <= cx + 6; tx += 3)                      // teeth gaps
     M5.Lcd.drawFastVLine(tx, cy + 4 + jd, open ? 5 : 4, C_BONE_SH2);
+}
+
+void drawMascotSkull(int cx, int cy, bool open, uint16_t eyeCol, bool blink) {
+  drawMascotSkullJaw(cx, cy, open ? 3 : 0, eyeCol, blink, 0);
 }
 
 // Draw the mascot + mood phrase into the left of the victim card (on C_CARD).
@@ -2546,20 +2625,28 @@ void drawMascot() {
   if ((int)m != mascotShown) { mascotShown = m; mascotPhrase = mascotPickPhrase(m); mascotFrame = 0; }
   mascotFrame++;
 
-  bool blink, open; uint16_t eyeCol; uint16_t pc;
+  bool blink; int jaw = 0; uint16_t eyeCol; uint16_t pc;
+  unsigned long laughEl = millis() - laughStartMs;
+  bool laughing = laughStartMs && laughEl < (unsigned long)LAUGH_TOTAL_MS;
   switch (m) {
     case MOOD_HAPPY:
-    case MOOD_THRILLED: open = (mascotFrame & 1); blink = false;                eyeCol = C_EYE;    pc = C_COUNT;   break;
-    case MOOD_HUNTING:  open = false;             blink = (mascotFrame % 6 == 0); eyeCol = C_EYE;    pc = C_ACCENT2; break;
-    default:            open = false;             blink = (mascotFrame % 3 == 0); eyeCol = C_EYEDIM; pc = C_MUTED;   break;
+    case MOOD_THRILLED:
+      // Jaw chatters in sync with the evil-laugh audio when it is playing.
+      jaw = laughing ? laughJawDrop(laughEl, 3) : ((mascotFrame >> 1) & 1) * 3;
+      blink = false; eyeCol = C_EYE; pc = C_COUNT; break;
+    case MOOD_HUNTING:  blink = (mascotFrame % 24 == 0); eyeCol = C_EYE;    pc = C_ACCENT2; break;
+    default:            blink = (mascotFrame % 18 == 0); eyeCol = C_EYEDIM; pc = C_MUTED;   break;
   }
+  if (laughing && jaw == 0) jaw = laughJawDrop(laughEl, 3);
 
   M5.Lcd.fillRect(8, 99, 126, 30, C_CARD);          // clear mascot + label + phrase area
   // Breathing bob: the skull rises/falls 1px on a slow 8-frame cycle so the
   // dashboard feels alive even when nothing is happening. Purely cosmetic,
   // stays inside the cleared card area (cy 113..115, skull radius 12).
-  int bob = ((mascotFrame >> 2) & 1) ? 1 : -1;
-  drawMascotSkull(26, 114 + bob, open, eyeCol, blink);
+  int bob = ((mascotFrame >> 3) & 1) ? 1 : -1;
+  int sway = skullGaze(millis(), 1);
+  drawMascotSkullJaw(26 + sway, 114 + bob, jaw, eyeCol, blink,
+                     skullGaze(millis(), 2));
   M5.Lcd.setTextDatum(TL_DATUM);
   M5.Lcd.setTextSize(1);
   M5.Lcd.setTextColor(C_MUTED, C_CARD);
@@ -6493,6 +6580,16 @@ void loop() {
       sendDeauthBurst();
     }
 
+    // Mascot animation runs faster than the 1 s dashboard tick so the jaw
+    // can follow the laugh and the gaze glides instead of stepping.
+    static unsigned long lastMascotAnim = 0;
+    unsigned long animEvery = (laughStartMs &&
+        millis() - laughStartMs < (unsigned long)LAUGH_TOTAL_MS) ? 55 : 200;
+    if (!showQR && millis() - lastMascotAnim >= animEvery) {
+      lastMascotAnim = millis();
+      drawMascot();
+    }
+
     if (!showQR && (millis() - lastTick) > TICK_TIMER) {   // QR screen stays put
       lastTick = millis();
       if (capcount != previous) {
@@ -6505,7 +6602,6 @@ void loop() {
         dotOn = !dotOn;     // idle heartbeat: blink the "active" dot
         drawStatusDot(dotOn);
         drawBattery();      // keep the battery reading current
-        drawMascot();       // animate the mascot (blink / mood)
       }
     }
     updateBlink();
