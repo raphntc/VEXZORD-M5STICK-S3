@@ -182,9 +182,11 @@ The dashboard auto-refreshes via AJAX, is protected by HTTP Basic Auth (configur
 - **Remote loot delivery** — every captured credential is POSTed as JSON to a webhook URL (Discord / Telegram / custom) in real time.
 
 ### 🩸 Horror Theme
-- **Cinematic boot sequence** (~6 s) — letter-by-letter glitch text reveal with scan lines, blood drips, opacity pulse, then a rising skull with a synthesized evil cackle.
+- **Cinematic boot sequence** (~6 s) — red eyes open in the dark, letter-by-letter glitch text reveal with scan lines, blood drips, opacity pulse, then a rising skull with a synthesized evil cackle, jaw moving in sync with the laugh.
+- **Macabre boot organ** — an original D-minor melody on the ES8311 speaker, synced to the animation: grave drone under the opening eyes, one organ note per title letter, a descending line while blood drips, then the skull's evil laugh. Same boot duration; respects the sound toggle and volume.
 - **Blood-red palette** on all device screens — blood drips from headers, blood splatter on each capture, skull weeping blood during boot.
-- **Animated menus** — gradient header, raised cards with drop shadows, glowing selected row, slide-in entrance animations, eerie sound effects on navigation.
+- **Animated menus** — gradient header, raised cards with drop shadows, glowing selected row, slide-in entrance animations.
+- **Bone-click navigation sounds** — moving the highlight clicks like dry bone, confirming drops two grave organ steps, going back groans downward. Queued on dedicated speaker channels with no blocking delay, anti-spam rate limiting, and silence while the laugh plays; toggle and volume respected.
 - **Evil laugh** on every credential capture (synthesized PCM, toggleable).
 - The victim web pages are left untouched (they must look legit).
 
