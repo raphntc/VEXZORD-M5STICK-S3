@@ -44,6 +44,10 @@ Este projeto **não é afiliado, endossado ou suportado pelo Facebook/Meta** nem
 
 ## 📸 Screenshots
 
+> Screen images below are **renders/mockups generated from the firmware layout** (`scripts/gen_media.py`), not photos of the device.
+
+<img src="media/layout_anim.gif" alt="VEXZORD menu layout animation — render/mockup, not a photo" width="480">
+
 <table>
 <tr>
 <td align="center"><b>Boot Sequence</b></td>

@@ -13,6 +13,7 @@ dashboard web `/admin` em 4 abas, mascote reativo e animações de boot/menu.
 
 ### 1. Animações / UI no dispositivo
 - [x] Mascote com respiração (bob) e pulso de olhos no dashboard ao vivo
+- [x] Layout LCD moderno macabro: tokens de tema + `uiCard`/`uiHeaderBar` únicos, menu com chip de ícone e footer com progresso, dashboard em cards, barras de sinal no seletor de alvo (redraw parcial mantido)
 - [ ] Transição suave de seleção nos menus (destaque deslizando, sem flicker)
 - [ ] Indicador animado de "trabalhando" nas telas de scan/captura (spinner/barra)
 - [ ] Micro-animações por evento: captura, handshake, cliente novo (já há mood; falta timing fino)

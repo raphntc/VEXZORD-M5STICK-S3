@@ -128,6 +128,17 @@ const unsigned long BLINK_INTERVAL = 150;  // ms between toggles
 #define C_BLOOD    RGB565(150, 10, 12)    // blood body
 #define C_BLOOD_DK RGB565(72, 4, 6)       // blood shadow / dried
 #define C_BLOOD_HI RGB565(224, 48, 46)    // wet highlight / glint
+// Modern macabre UI tokens (LCD layout system): charcoal panels, bone text,
+// ash labels, hairline borders and one blood accent. Screens should use
+// these + uiCard()/uiHeaderBar() instead of inventing local shades.
+#define C_INK      RGB565(9, 7, 9)        // deepest background / header foot
+#define C_PANEL    RGB565(25, 18, 20)     // card surface
+#define C_PANEL2   RGB565(38, 24, 27)     // raised surface / icon chip
+#define C_LINE     RGB565(82, 52, 55)     // hairline card border
+#define C_BONE_DIM RGB565(205, 197, 190)  // primary text on panels
+#define C_ASH      RGB565(145, 130, 130)  // secondary text
+#define C_SEL      RGB565(116, 13, 17)    // selected row surface
+#define C_HDR_MID  RGB565(24, 16, 18)     // header gradient mid (battery clear)
 bool dotOn = false;
 
 // -------- App menu / state machine --------
@@ -2128,6 +2139,8 @@ void updateBlink() {
 }
 
 // -------- LCD UI (240x135, rotation 3) --------
+void uiCard(int x, int y, int w, int h, bool sel);
+void uiHeaderBar(const char* title, bool skull);
 
 // Small "AP active" dot in the top-right of the header bar.
 void drawStatusDot(bool on) {
@@ -2710,7 +2723,7 @@ void drawMascot() {
   }
   if (laughing && jaw == 0) jaw = laughJawDrop(laughEl, 3);
 
-  M5.Lcd.fillRect(8, 99, 126, 30, C_CARD);          // clear mascot + label + phrase area
+  M5.Lcd.fillRect(8, 99, 126, 30, C_PANEL);         // clear mascot + label + phrase area
   // Breathing bob: the skull rises/falls 1px on a slow 8-frame cycle so the
   // dashboard feels alive even when nothing is happening. Purely cosmetic,
   // stays inside the cleared card area (cy 113..115, skull radius 12).
@@ -2720,9 +2733,9 @@ void drawMascot() {
                      skullGaze(millis(), 2));
   M5.Lcd.setTextDatum(TL_DATUM);
   M5.Lcd.setTextSize(1);
-  M5.Lcd.setTextColor(C_MUTED, C_CARD);
+  M5.Lcd.setTextColor(C_ASH, C_PANEL);
   M5.Lcd.drawString("VICTIMS", 46, 104);
-  M5.Lcd.setTextColor(pc, C_CARD);
+  M5.Lcd.setTextColor(pc, C_PANEL);
   M5.Lcd.drawString(mascotPhrase, 46, 117);
 }
 
@@ -2730,12 +2743,7 @@ void drawMascot() {
 void drawMainScreen() {
   M5.Lcd.fillScreen(C_BG);
 
-  // Header bar (blood gradient)
-  fillVGrad(0, 0, 240, 26, C_HDR_TOP, C_HDR_BOT);
-  M5.Lcd.setTextDatum(MC_DATUM);
-  M5.Lcd.setTextSize(2);
-  M5.Lcd.setTextColor(TFT_WHITE);
-  M5.Lcd.drawString("VEXZORD", 112, 13);
+  uiHeaderBar("VEXZORD", true);
   drawStatusDot(true);
 
   // SSID
@@ -2754,22 +2762,23 @@ void drawMainScreen() {
 
   // Access block: the IP + path to reach each thing (join the Wi-Fi first).
   String ip = APIP.toString();
+  uiCard(4, 59, 232, 34, false);              // access panel
   M5.Lcd.setTextDatum(TL_DATUM);
   M5.Lcd.setTextSize(1);
-  M5.Lcd.setTextColor(C_MUTED, C_BG);
-  M5.Lcd.drawString("JOIN WI-FI, THEN OPEN:", 8, 61);
+  M5.Lcd.setTextColor(C_ASH, C_PANEL);
+  M5.Lcd.drawString("JOIN WI-FI, THEN OPEN:", 10, 62);
   // Portal (victim page) = any URL -> "/"
-  M5.Lcd.setTextColor(C_MUTED, C_BG);   M5.Lcd.drawString("Portal", 8, 73);
-  M5.Lcd.setTextColor(C_ACCENT2, C_BG); M5.Lcd.drawString("http://" + ip + "/", 56, 73);
+  M5.Lcd.setTextColor(C_ASH, C_PANEL);     M5.Lcd.drawString("Portal", 10, 73);
+  M5.Lcd.setTextColor(C_ACCENT2, C_PANEL); M5.Lcd.drawString("http://" + ip + "/", 56, 73);
   // Admin dashboard = "/admin"
-  M5.Lcd.setTextColor(C_MUTED, C_BG);   M5.Lcd.drawString("Admin", 8, 83);
-  M5.Lcd.setTextColor(C_ACCENT2, C_BG); M5.Lcd.drawString("http://" + ip + "/admin", 56, 83);
+  M5.Lcd.setTextColor(C_ASH, C_PANEL);     M5.Lcd.drawString("Admin", 10, 83);
+  M5.Lcd.setTextColor(C_ACCENT2, C_PANEL); M5.Lcd.drawString("http://" + ip + "/admin", 56, 83);
 
   // Victim-count card: reactive mascot (left) + the live count (right)
-  M5.Lcd.fillRoundRect(3, 96, 234, 36, 8, C_CARD);
+  uiCard(3, 96, 234, 36, false);
   M5.Lcd.setTextDatum(MR_DATUM);
   M5.Lcd.setTextSize(4);
-  M5.Lcd.setTextColor(C_COUNT, C_CARD);
+  M5.Lcd.setTextColor(C_COUNT, C_PANEL);
   M5.Lcd.drawString(String(capcount), 232, 114);
   drawMascot();       // the little skull + its current mood
 
@@ -4132,13 +4141,8 @@ void scanNetworks() {
 // Render the target-picker list (networks + Rescan + Back).
 void drawScanMenu() {
   fillBgBand(0, 135);
-  fillVGrad(0, 0, 240, 26, C_HDR_TOP, C_HDR_BOT);
-  M5.Lcd.drawFastHLine(0, 26, 240, C_CARD_SH);
-  M5.Lcd.setTextDatum(ML_DATUM);
-  M5.Lcd.setTextSize(2);
-  M5.Lcd.setTextColor(TFT_WHITE);
-  M5.Lcd.drawString("SELECT TARGET", 8, 13);
-  drawBatteryAt(206, 6, TFT_WHITE, C_HDR_TOP);
+  uiHeaderBar("SELECT TARGET", true);
+  drawBatteryAt(206, 6, C_BONE_DIM, C_HDR_MID);
 
   int total = scanCount + 2;                  // + Rescan + Back
   if (scanSel < scanTop)             scanTop = scanSel;
@@ -4158,10 +4162,9 @@ void drawScanMenu() {
     int y  = y0 + r * rowH;
     int yc = y + 8;
     bool sel = (idx == scanSel);
-    uint16_t body = sel ? C_ACCENT : C_CARD;
-    uint16_t fg   = sel ? TFT_WHITE : C_MUTED;
-    M5.Lcd.fillRoundRect(6, y, 228, rowH - 3, 4, body);
-    if (sel) M5.Lcd.drawRoundRect(6, y, 228, rowH - 3, 4, C_ACC_HI);
+    uint16_t body = sel ? C_SEL : C_PANEL;
+    uint16_t fg   = sel ? C_BONE_HI : C_BONE_DIM;
+    uiCard(6, y, 228, rowH - 3, sel);
     M5.Lcd.setTextSize(1);
     if (idx < scanCount) {
       String s = scanSsid[idx];
@@ -4171,8 +4174,12 @@ void drawScanMenu() {
       M5.Lcd.drawString(s, 12, yc);
       String meta = String("ch") + (int)scanCh[idx] + " " + (int)scanRssi[idx] + (scanEnc[idx] ? " #" : " o");
       M5.Lcd.setTextDatum(MR_DATUM);
-      M5.Lcd.setTextColor(sel ? TFT_WHITE : C_MUTED, body);
-      M5.Lcd.drawString(meta, 228, yc);
+      M5.Lcd.setTextColor(sel ? C_BONE_HI : C_ASH, body);
+      M5.Lcd.drawString(meta, 210, yc);
+      int bars = (scanRssi[idx] > -50) ? 4 : (scanRssi[idx] > -60) ? 3 : (scanRssi[idx] > -70) ? 2 : 1;
+      for (int b = 0; b < 4; b++)   // signal bars, blood-filled by strength
+        M5.Lcd.fillRect(214 + b * 4, yc + 4 - (b + 1) * 2, 3, (b + 1) * 2,
+                        b < bars ? C_ACCENT2 : C_LINE);
     } else {
       M5.Lcd.setTextDatum(ML_DATUM);
       M5.Lcd.setTextColor(fg, body);
@@ -6179,6 +6186,30 @@ void fillBgBand(int y, int h) {
   }
 }
 
+// ---- Modern macabre layout primitives ----
+// One card style everywhere: flat charcoal panel, hairline border, a single
+// blood top-edge when selected. Fewer fills than the old shadow+bevel rows,
+// so partial redraws stay cheap on battery.
+void uiCard(int x, int y, int w, int h, bool sel) {
+  M5.Lcd.fillRoundRect(x, y, w, h, 6, sel ? C_SEL : C_PANEL);
+  M5.Lcd.drawRoundRect(x, y, w, h, 6, sel ? C_ACC_HI : C_LINE);
+  if (sel) M5.Lcd.drawFastHLine(x + 8, y + 1, w - 16, C_BLOOD_HI);
+}
+
+// One header everywhere: dark gradient, skull mascot, bone title and a thin
+// blood rule with two short drips. Caller adds battery/status on the right.
+void uiHeaderBar(const char* title, bool skull) {
+  fillVGrad(0, 0, 240, 26, C_PANEL2, C_INK);
+  M5.Lcd.drawFastHLine(0, 26, 240, C_BLOOD);
+  M5.Lcd.fillRect(54, 27, 2, 4, C_BLOOD);  M5.Lcd.fillCircle(55, 32, 2, C_BLOOD);
+  M5.Lcd.fillRect(186, 27, 2, 3, C_BLOOD); M5.Lcd.fillCircle(187, 31, 2, C_BLOOD);
+  if (skull) drawHeaderSkull(14, 12);
+  M5.Lcd.setTextDatum(ML_DATUM);
+  M5.Lcd.setTextSize(2);
+  M5.Lcd.setTextColor(C_BONE_HI);
+  M5.Lcd.drawString(title, skull ? 28 : 8, 13);
+}
+
 // Live status line under the header on the main menu: portal state, captures
 // and connected clients. Redrawn on its own each tick so it stays current.
 void drawStatusStrip() {
@@ -6288,46 +6319,46 @@ void drawMenuRow(int i, bool sel, int xoff) {
   int yc = y + rowInner / 2;
   String label; int icon; menuItem(i, label, icon);
 
-  uint16_t body = sel ? C_ACCENT : C_CARD;
-  uint16_t fg   = sel ? TFT_WHITE : C_MUTED;
+  uint16_t body = sel ? C_SEL : C_PANEL;
+  uint16_t fg   = sel ? C_BONE_HI : C_BONE_DIM;
 
-  M5.Lcd.fillRoundRect(x, y + 2, 224, rowInner, 5, C_CARD_SH);                     // drop shadow
-  M5.Lcd.fillRoundRect(x, y,     224, rowInner, 5, body);                          // card body
-  M5.Lcd.drawFastHLine(x + 6, y + 1,            212, sel ? C_ACC_HI : C_CARD_HI);  // top bevel highlight
-  M5.Lcd.drawFastHLine(x + 6, y + rowInner - 1, 212, sel ? C_ACC_DK : C_CARD_SH);  // bottom edge
-  if (sel) {
-    M5.Lcd.drawRoundRect(x, y, 224, rowInner, 5, C_ACC_HI);                         // glow border
-    M5.Lcd.fillRect(x, y + 3, 3, rowInner - 6, C_ACC_HI);                           // left accent stripe
-    M5.Lcd.fillTriangle(x + 213, yc - 4, x + 213, yc + 4, x + 219, yc, TFT_WHITE);  // caret
-  }
-  drawMenuIcon(icon, x + 17, yc + 1, C_CARD_SH, body);   // icon shadow (depth)
-  drawMenuIcon(icon, x + 16, yc,     fg,        body);   // icon
+  // Clear the slide-in trail only while animating; settled rows repaint in place.
+  if (xoff) fillBgBand(y, rowH);
+  uiCard(x, y, 224, rowInner, sel);
+  if (sel) M5.Lcd.fillTriangle(x + 212, yc - 4, x + 212, yc + 4, x + 218, yc, C_BONE_HI);  // chevron
+  // Icon in a circular chip: bone glyph on raised charcoal (blood when selected).
+  int chipR = rowInner / 2 - 1;
+  M5.Lcd.fillCircle(x + 15, yc, chipR, sel ? C_ACCENT : C_PANEL2);
+  M5.Lcd.drawCircle(x + 15, yc, chipR, sel ? C_BLOOD_HI : C_LINE);
+  drawMenuIcon(icon, x + 15, yc, sel ? C_BONE_HI : C_ASH, sel ? C_ACCENT : C_PANEL2);
   M5.Lcd.setTextDatum(ML_DATUM);
   M5.Lcd.setTextSize(2);
   M5.Lcd.setTextColor(fg, body);
-  M5.Lcd.drawString(label, x + 32, yc);
+  M5.Lcd.drawString(label, x + 30, yc);
 }
 
-// Footer: controls hint + position indicator.
+// Footer: controls hint on the left, position progress + counter on the right.
+// The progress track makes long menus (Recon, 15 rows) legible at a glance.
 void drawMenuFooter(int n) {
+  M5.Lcd.fillRoundRect(4, 126, 232, 9, 4, C_INK);
   M5.Lcd.setTextSize(1);
-  M5.Lcd.setTextColor(C_MUTED);
-  M5.Lcd.setTextDatum(BL_DATUM);
-  // On submenus, advertise the hold-to-go-back shortcut.
+  M5.Lcd.setTextColor(C_ASH);
+  M5.Lcd.setTextDatum(ML_DATUM);
   M5.Lcd.drawString(appState == ST_MENU_MAIN ? "B:move  A:select"
-                                             : "B:move  holdB:back  A:ok", 6, 134);
-  M5.Lcd.setTextDatum(BR_DATUM);
-  M5.Lcd.drawString(String(menuSel + 1) + "/" + String(n), 234, 134);
+                                             : "B:move  holdB:back  A:ok", 10, 130);
+  // progress track (thumb = current position in the full list)
+  const int tx = 168, tw = 38;
+  M5.Lcd.fillRoundRect(tx, 128, tw, 4, 2, C_PANEL2);
+  int fw = (n > 1) ? (tw - 2) * menuSel / (n - 1) : tw - 2;
+  if (fw < 4) fw = 4;
+  M5.Lcd.fillRoundRect(tx + 1, 129, fw, 2, 1, C_ACCENT2);
+  M5.Lcd.setTextDatum(MR_DATUM);
+  M5.Lcd.setTextColor(C_BONE_DIM);
+  M5.Lcd.drawString(String(menuSel + 1) + "/" + String(n), 230, 130);
 }
 
-// Update only the "x/n" position indicator (used after a selection move).
-void updateMenuCounter(int n) {
-  M5.Lcd.fillRect(208, 126, 28, 9, C_BG2);
-  M5.Lcd.setTextSize(1);
-  M5.Lcd.setTextColor(C_MUTED);
-  M5.Lcd.setTextDatum(BR_DATUM);
-  M5.Lcd.drawString(String(menuSel + 1) + "/" + String(n), 234, 134);
-}
+// Update only the footer (used after a selection move; no full repaint).
+void updateMenuCounter(int n) { drawMenuFooter(n); }
 
 // Entrance animation: the rows slide in from the right, staggered, with an
 // ease-out so they settle smoothly into place.
@@ -6362,18 +6393,12 @@ void drawMenu(bool animate) {
   int n = currentMenuCount();
 
   fillBgBand(0, 135);                                    // background gradient
-  fillVGrad(0, 0, 240, 26, C_HDR_TOP, C_HDR_BOT);        // header gradient
-  M5.Lcd.drawFastHLine(0, 26, 240, C_CARD_SH);           // header drop shadow
-  M5.Lcd.setTextDatum(ML_DATUM);
-  M5.Lcd.setTextSize(2);
-  drawHeaderSkull(14, 12);
-  M5.Lcd.setTextColor(TFT_WHITE);
   const char* title = (appState == ST_MENU_MAIN)   ? "MAIN MENU"
                      : (appState == ST_MENU_PORTAL) ? "EVIL PORTAL"
                      : (appState == ST_MENU_DUCK)   ? "WIFI DUCK"
                      : (appState == ST_MENU_RECON)  ? "RECON" : "CONFIG";
-  M5.Lcd.drawString(title, 28, 13);
-  drawBatteryAt(206, 6, TFT_WHITE, C_HDR_TOP);
+  uiHeaderBar(title, true);
+  drawBatteryAt(206, 6, C_BONE_DIM, C_HDR_MID);
 
   menuEnsureVisible();
   if (animate) animateMenuIn(n);
@@ -6402,7 +6427,7 @@ void moveSelection(int oldSel) {
   drawMenuRow(oldSel, false, 0);
   drawMenuRow(menuSel, true, 0);
   int y = y0 + (menuSel - menuTop) * rowH;
-  M5.Lcd.drawRoundRect(8, y, 224, rowInner, 5, TFT_WHITE);   // flash
+  M5.Lcd.drawRoundRect(8, y, 224, rowInner, 6, C_BONE_HI);   // flash
   delay(45);
   drawMenuRow(menuSel, true, 0);                             // settle (covers flash)
   updateMenuCounter(n);
@@ -6413,7 +6438,7 @@ void pulseSelection() {
   int y0, rowH, rowInner; menuGeom(y0, rowH, rowInner);
   int y = y0 + (menuSel - menuTop) * rowH;
   static bool on = false; on = !on;
-  M5.Lcd.drawRoundRect(8, y, 224, rowInner, 5, on ? C_BLOOD_HI : C_ACC_HI);
+  M5.Lcd.drawRoundRect(8, y, 224, rowInner, 6, on ? C_BLOOD_HI : C_ACC_HI);
 }
 
 // Blocking info screen; returns to the Tools menu on any button press.
