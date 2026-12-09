@@ -136,8 +136,9 @@ deve ser organização, dashboard e uso dos periféricos próprios do StickS3.
       exportação para análise offline e QR/resumo na tela
 - [ ] **LAN enum:** inventário com diff, mDNS/SSDP, portas configuráveis,
       banners HTTP/SSH/FTP/SMTP/Telnet/MQTT e fingerprint como inferência
-- [ ] **BLE lab:** timeline de advertisers, detecção heurística de trackers,
-      explorer GATT (serviços/características/permissões) e clone controlado
+- [x] **BLE lab (BLE Crypt):** timeline de advertisers e detecção heurística
+      de trackers entregues (seção 11); explorer GATT e clone controlado
+      seguem na fila
 - [x] **IR lab:** aprender pelo RX, biblioteca nomeada, replay pelo TX e
       exportação de códigos pelo dashboard (importação fica para depois)
 - [ ] **USB/HID lab:** biblioteca de payloads, prévia, confirmação física,
@@ -313,3 +314,41 @@ própria, sem biblioteca nova — direto no driver RMT do ESP-IDF.
       real, polaridade no LED e captura de controles de AC (frames longos)
       precisam de teste no StickS3. Frame é um snapshot: replay repete
       exatamente o que foi aprendido, sem repeat automático ao segurar.
+
+### 11. BLE Lab — BLE Crypt entregue, GATT explorer depois
+Referências externas estudadas só como conceito (implementação própria, sem
+copiar código): **Bruce** (módulos por rádio, BadBLE/HID, WebUI), **ESP32
+Marauder** (filtros, detecção de trackers/skimmers, exportação), **GhostESP**
+(classificação de advertisers, RSSI tracking), **Evil-M5Project** (Wall of
+AirTags/Flipper, GATT explorer, foco M5Stack) e **Flipper Zero** (UX por
+aplicativo; stock é peripheral/broadcaster, não referência de GATT client).
+O que não cabe no StickS3: Bluetooth clássico/BR-EDR/SPP, sniffer promíscuo
+de conexões de terceiros, quebra de pareamento, Sub-GHz/NFC/GPS onboard e
+BLE intenso simultâneo ao AP/dashboard (rádio 2,4 GHz compartilhado).
+
+- [x] **BLE Crypt (timeline + classificação):** cada advertiser guarda
+      primeira/última vez visto, contagem de anúncios, RSSI
+      atual/mín/máx/média, company id, tipo do fabricante, service UUIDs,
+      appearance, TX power e connectable. Classificação heurística:
+      Apple Find My (`0x004C`+`0x12`), iBeacon (`0x004C`+`0x02`), Google
+      Find My (`0xFEAA` frame `0x40/0x41`), Eddystone (`0xFEAA`), Fast Pair
+      (`0xFE2C`), Samsung SmartTag (`0xFD5A`), Tile
+      (`0xFEED/0xFEEC/0xFD84`), Chipolo (`0xFE33`), DULT (`0xFCB2`),
+      Flipper e skimmer suspeito por nome — sempre rotulado como
+      heurística (MAC rotaciona, payload pode ser falsificado).
+- [x] **LCD:** tela BLE CRYPT com tipo sob o nome (vermelho para tracker),
+      contagem de anúncios e total de trackers no cabeçalho.
+- [x] **Dashboard:** card "BLE Crypt" na aba Recon com tabela, filtro por
+      tipo e exportação CSV/JSON; endpoints autenticados `/api/ble/list` e
+      `/api/ble/export.json`, mais `ble_trackers`/`ble_last_scan_age` em
+      `/api/status`. Os dados vêm do último BLE Scan rodado no LCD (o scan
+      continua sendo trabalho do aparelho, pelo rádio compartilhado).
+- [ ] **Explorer GATT somente leitura pelo dashboard:** reaproveitar o dump
+      do Clone (serviços/características/propriedades/valores legíveis);
+      escrita em características só em entrega separada, com confirmação e
+      escopo de lab.
+- Limites honestos: sem hardware nesta entrega — API conferida no guia de
+  migração BLE do arduino-esp32 4.0, JS validado com `node --check` e
+  classificação testada fora do aparelho; compilação fica para o CI e a
+  validação real (assinaturas no ar, TX power/appearance quando presentes)
+  para o StickS3.

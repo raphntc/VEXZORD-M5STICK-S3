@@ -149,7 +149,7 @@ The web dashboard at `http://172.0.0.1/admin` is the central control panel for t
 | **Overview** | Live status cards — Evil Portal (SSID, channel, souls, AP MAC), WiFi Duck (payload status, BLE mode), BLE Arsenal (spam mode, GATT clone target), Network (STA uplink, devices found), System (flash usage, webhook, auth, template, sound). Quick links to Config, Files, and OTA. |
 | **Souls** | Captured credentials table with real-time filter, export (CSV / JSON / PCAP), and purge. Newest 50 in RAM; full history on flash. |
 | **Duck** | DuckyScript editor with Run / Stop, saved payloads manager, built-in payload library (44 payloads), import/export, and auto-exec toggle. |
-| **Recon** | Live status of all 15 recon tools — running state, hit counts, and descriptions at a glance. |
+| **Recon** | Live status of all 15 recon tools, plus actionable cards: Internal recon (ARP sweep + export), IR Crypt (replay/delete/export) and BLE Crypt (advertiser timeline, kind filter, CSV/JSON export). |
 
 The dashboard auto-refreshes via AJAX, is protected by HTTP Basic Auth (configurable), and includes horror-themed CSS with blood drip animations, glitch effects, and a reactive skull mascot that changes mood based on portal activity.
 
@@ -166,7 +166,7 @@ The dashboard auto-refreshes via AJAX, is protected by HTTP Basic Auth (configur
 - **Probe Sniffer** — passively captures probe requests from nearby phones; lists the SSIDs they seek with a hit count.
 - **Karma** — same probe scan, but tap **BtnA** to instantly clone the most-requested SSID into an open captive portal.
 - **Beacon Flood** — sprays junk SSIDs across channels, flooding nearby device lists.
-- **BLE Scanner** — lists nearby BLE devices (name / MAC / RSSI), refreshing in real time.
+- **BLE Scanner / BLE Crypt** — advertiser timeline on the LCD and in the dashboard's Recon tab: first/last seen, advert count, RSSI current/min/max/average, company id, service UUIDs, appearance and TX power, with heuristic kind labels (Apple/Google Find My, Samsung SmartTag, Tile, Chipolo, DULT, iBeacon, Eddystone, Fast Pair, Flipper, skimmer suspect — guesses, never proof). Filter by kind and export CSV/JSON from the **BLE Crypt** card.
 - **BLE Spam** — floods nearby phones with fake BLE advertisement popups: Apple (AirPods/Beats), Samsung (Easy Setup), Google (Fast Pair), Microsoft (Swift Pair), or All at once. Cycle modes with BtnA.
 - **Network Scanner** — ARP-based subnet scan discovering all devices on the connected network with OUI vendor identification (20+ manufacturers). Press **BtnA** on a result to jump to Port Scan.
 - **Evil BLE GATT Clone** — connect to a BLE target, dump all GATT services/characteristics/values, then replay as a perfect clone server.
@@ -412,6 +412,7 @@ Runtime settings (beep, speaker volume, brightness, screen flip, portal SSID, lo
 | `/api/status` | 🛡️ Operator 🔑 | Live JSON status (captures, uptime, heap, battery, recon module data) |
 | `/api/netscan` | 🛡️ Operator 🔑 | Network scan results as JSON |
 | `/api/ir/list` · `/api/ir/replay` · `/api/ir/delete` · `/api/ir/export.json` | 🛡️ Operator 🔑 | IR Lab: list, replay, delete and export saved IR captures |
+| `/api/ble/list` · `/api/ble/export.json` | 🛡️ Operator 🔑 | BLE Crypt: advertiser timeline with heuristic tracker/beacon classification |
 
 ### WiFi Duck mode
 

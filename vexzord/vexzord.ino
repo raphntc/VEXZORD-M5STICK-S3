@@ -86,6 +86,11 @@ bool   irReplaySlot(int slot);
 bool   irDeleteSlot(int slot);
 String irExportJson();
 
+// BLE Crypt (defined with the BLE scanner below; declared for the dashboard)
+String bleListJson();
+int    bleTrackerCount();
+long   bleLastScanAgeSec();
+
 inline void ledInit()  { if (LED_PIN >= 0) { pinMode(LED_PIN, OUTPUT); digitalWrite(LED_PIN, HIGH); } }
 inline void ledWrite(bool on) { if (LED_PIN >= 0) digitalWrite(LED_PIN, on ? LOW : HIGH); } // active-LOW
 
@@ -1757,6 +1762,25 @@ String dashboardPage() {
   }
   h += "<div style=\"margin-top:8px\"><a class=\"btn sm\" href=\"/api/ir/export.json\">Export IR JSON</a></div></div>";
 
+  // BLE Crypt: advertiser timeline with heuristic tracker/beacon labels.
+  // Data comes from the last BLE Scan run on the LCD (shared 2.4 GHz radio,
+  // so scanning stays an on-device job); this card only reads/exports it.
+  h += "<div class=\"card\" style=\"margin-top:12px\"><h2>&#128128; BLE Crypt</h2>"
+       "<p style=\"color:var(--mut);font-size:12px;margin:0 0 10px\">"
+       "Advertisers heard by the last BLE Scan (Recon &gt; BLE Scan on the LCD): "
+       "first/last seen, advert count, RSSI range and a heuristic kind label "
+       "(tracker/beacon signatures are guesses, never proof).</p>"
+       "<div style=\"display:flex;gap:8px;flex-wrap:wrap;align-items:center\">"
+       "<a class=\"btn sm primary\" onclick=\"bleLoad()\" href=\"#\" id=\"bscan\">&#128270; Load advertisers</a>"
+       "<select id=\"bfilt\" onchange=\"bleRender()\" style=\"padding:6px;border-radius:8px\">"
+       "<option value=\"\">All kinds</option></select>"
+       "<a class=\"btn sm\" onclick=\"bleExportCsv()\" href=\"#\">Export CSV</a>"
+       "<a class=\"btn sm\" href=\"/api/ble/export.json\">Export JSON</a>"
+       "</div>"
+       "<div id=\"blog\" style=\"display:none;max-height:300px;overflow-y:auto;font-size:11px;"
+       "background:#0a0304;border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:10px\"></div>"
+       "</div>";
+
   h += "</div>"; // panel p4
 
   h += "</div></div>"; // pnl + tabs
@@ -1805,6 +1829,33 @@ String dashboardPage() {
        "fetch('/api/ir/'+a,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},"
        "body:'slot='+slot}).then(r=>r.json()).then(d=>{alert(d.ok?(a=='replay'?'IR sent':'Deleted'):'IR error');"
        "if(a=='delete')location.reload();}).catch(()=>alert('IR error'));return false;}";
+  h += "var bleDevs=[];"
+       "function bleEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;');}"
+       "function bleLoad(){var b=document.getElementById('bscan'),l=document.getElementById('blog');"
+       "if(!b||!l)return false;b.textContent='Loading...';l.style.display='block';l.innerHTML='Reading the crypt...';"
+       "fetch('/api/ble/list').then(r=>r.json()).then(d=>{bleDevs=d.devs||[];"
+       "var f=document.getElementById('bfilt'),cur=f.value,kinds=[];"
+       "bleDevs.forEach(x=>{if(kinds.indexOf(x.kind)<0)kinds.push(x.kind);});"
+       "f.innerHTML='<option value=\"\">All kinds</option>'+kinds.map(k=>'<option>'+bleEsc(k)+'</option>').join('');"
+       "f.value=cur;bleRender();b.textContent='Load advertisers';"
+       "}).catch(e=>{l.innerHTML='Error';b.textContent='Load advertisers';});return false;}"
+       "function bleRender(){var l=document.getElementById('blog'),f=document.getElementById('bfilt');if(!l)return;"
+       "var rows=bleDevs.filter(x=>!f.value||x.kind==f.value);"
+       "if(!bleDevs.length){l.innerHTML='No advertisers yet. Run Recon &gt; BLE Scan on the LCD first.';return;}"
+       "var t='<table class=ntbl><tr><td><b>Kind</b></td><td><b>Name / Addr</b></td><td><b>RSSI avg</b></td>"
+       "<td><b>Adverts</b></td><td><b>Age</b></td></tr>';"
+       "rows.forEach(x=>{t+='<tr><td>'+(x.tracker?'&#128128; ':'')+bleEsc(x.kind)+'</td><td>'"
+       "+bleEsc(x.name||x.addr)+'<br><span style=\"color:var(--mut)\">'+bleEsc(x.addr)+'</span></td><td>'"
+       "+x.rssi_avg+' dB</td><td>'+x.adv_count+'</td><td>'+x.age_sec+'s</td></tr>';});"
+       "l.innerHTML=rows.length+' of '+bleDevs.length+' advertisers<br>'+t;}"
+       "function bleExportCsv(){if(!bleDevs.length){alert('Load advertisers first');return false;}"
+       "var q=function(v){return '\"'+String(v==null?'':v).replace(/\"/g,'\"\"')+'\"';};"
+       "var head='addr,name,kind,tracker,connectable,rssi,rssi_min,rssi_max,rssi_avg,adv_count,first_seen_ms,last_seen_ms,age_sec,company_id,mfg_type,appearance,tx_power,service_uuids';"
+       "var body=head+'\\n'+bleDevs.map(x=>[x.addr,x.name,x.kind,x.tracker,x.connectable,x.rssi,x.rssi_min,"
+       "x.rssi_max,x.rssi_avg,x.adv_count,x.first_seen_ms,x.last_seen_ms,x.age_sec,x.company_id,x.mfg_type,"
+       "x.appearance,x.tx_power,(x.service_uuids||[]).join(' ')].map(q).join(',')).join('\\n');"
+       "var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:'text/csv'}));"
+       "a.download='vexzord-ble-crypt.csv';a.click();URL.revokeObjectURL(a.href);return false;}";
   h += "function dkP(u,b){return fetch(u,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:b});}";
   h += "function dkE(o){return Object.keys(o).map(k=>encodeURIComponent(k)+'='+encodeURIComponent(o[k])).join('&');}";
   h += "function dkRun(){dkP('/duck/run',dkE({script:document.getElementById('ds').value})).then(dkPoll);}";
@@ -4280,6 +4331,8 @@ void registerRoutes() {
     j += ",\"session_captures\":" + String(skullSessionCaptures());
     j += ",\"pscan_busy\":" + String(pscanBusy ? "true" : "false");
     j += ",\"ir_saved\":" + String(irSavedCount());
+    j += ",\"ble_trackers\":" + String(bleTrackerCount());
+    j += ",\"ble_last_scan_age\":" + String(bleLastScanAgeSec());
     j += "}";
     webServer.send(HTTP_CODE, "application/json", j);
   });
@@ -4363,6 +4416,17 @@ void registerRoutes() {
     if (!requireAuth()) return;
     webServer.sendHeader("Content-Disposition", "attachment; filename=vexzord-ir.json");
     webServer.send(HTTP_CODE, "application/json", irExportJson());
+  });
+
+  // ---- BLE Crypt (operator-only): advertiser timeline + classification ----
+  webServer.on("/api/ble/list", []() {
+    if (!requireAuth()) return;
+    webServer.send(HTTP_CODE, "application/json", bleListJson());
+  });
+  webServer.on("/api/ble/export.json", []() {
+    if (!requireAuth()) return;
+    webServer.sendHeader("Content-Disposition", "attachment; filename=vexzord-ble-crypt.json");
+    webServer.send(HTTP_CODE, "application/json", bleListJson());
   });
 
   // Everything else: the WiFi Duck panel while the Duck is active, otherwise
@@ -4995,49 +5059,244 @@ void stopBeaconFlood() {
   WiFi.mode(WIFI_OFF);
 }
 
-// ======================= BLE scanner =======================
+// ======================= BLE scanner / BLE Crypt =======================
+// Advertiser timeline: every heard device keeps first/last seen, advert
+// count and RSSI current/min/max/average, plus the advertised company id,
+// service UUIDs, appearance and TX power. Kind labels are HEURISTICS from
+// well-known tracker/beacon signatures (company id + type byte, service
+// UUIDs, service-data frame byte, name patterns) -- MACs rotate and payloads
+// can be spoofed, so a label is a lead for lab work, never proof of what a
+// device physically is. Observation only: scanning never connects.
 
 #define BLE_MAX 30
 struct BleDevice {
   String addrStr;
   String name;
+  String kind;            // heuristic label ("Apple Find My", "Unknown", ...)
+  String svcUuids;        // comma-separated advertised service UUIDs
   int rssi;
-  unsigned long seen;
+  int rssiMin;
+  int rssiMax;
+  long rssiSum;
+  uint32_t advCount;
+  unsigned long firstSeen;
+  unsigned long seen;     // last seen (millis)
+  uint16_t companyId;     // 0 = none advertised
+  int mfgType;            // first vendor byte after company id, -1 = none
+  uint16_t appearance;    // 0 = none advertised
+  int txPower;
+  bool hasTxPower;
+  bool connectable;
+  bool tracker;           // heuristic tracker/beacon signature matched
+  int svcDataCount;
 };
 BleDevice bleDevices[BLE_MAX];
 bool       bleScanning = false;
 unsigned long bleLastRedraw = 0;
+unsigned long bleLastAdv = 0;   // millis of the last advert heard (0 = none)
+
+static void bleResetList() {
+  bleCount = 0;
+  bleLastAdv = 0;
+  for (int i = 0; i < BLE_MAX; i++) bleDevices[i] = BleDevice();
+}
+
+int bleTrackerCount() {
+  int n = 0;
+  for (int i = 0; i < bleCount; i++) if (bleDevices[i].tracker) n++;
+  return n;
+}
+
+long bleLastScanAgeSec() {
+  if (!bleLastAdv) return -1;
+  return (long)((millis() - bleLastAdv) / 1000);
+}
+
+// Case-insensitive substring test on an Arduino String.
+static bool bleNameHas(const String &name, const char *needle) {
+  String n = name; n.toLowerCase();
+  return n.indexOf(needle) >= 0;
+}
+
+// Classify one advertiser from its advertised fields. Pure logic over the
+// extracted values so the signatures stay in one auditable place.
+static void bleClassify(BleDevice &d, int svcFrame) {
+  d.kind = "Unknown";
+  d.tracker = false;
+  auto hasSvc = [&](const char *u) {
+    return ("," + d.svcUuids + ",").indexOf(String(",") + u + ",") >= 0 ||
+           d.svcUuids.indexOf(u) >= 0;
+  };
+  // Name-based leads first: they are the most specific thing we heard.
+  if (bleNameHas(d.name, "flipper")) { d.kind = "Flipper"; return; }
+  if (bleNameHas(d.name, "hc-05") || bleNameHas(d.name, "hc-06") ||
+      bleNameHas(d.name, "hm-10") || bleNameHas(d.name, "hmsoft") ||
+      bleNameHas(d.name, "jdy-") || bleNameHas(d.name, "bt04") ||
+      bleNameHas(d.name, "spp")) {
+    d.kind = "Skimmer suspect";
+    return;
+  }
+  if (d.companyId == 0x004C) {                    // Apple
+    if (d.mfgType == 0x12) { d.kind = "Apple Find My"; d.tracker = true; return; }
+    if (d.mfgType == 0x02) { d.kind = "iBeacon"; d.tracker = true; return; }
+    d.kind = "Apple device";
+    return;
+  }
+  if (hasSvc("fcb2")) { d.kind = "DULT tracker"; d.tracker = true; return; }
+  if (hasSvc("fd5a")) { d.kind = "Samsung SmartTag"; d.tracker = true; return; }
+  if (hasSvc("feed") || hasSvc("feec") || hasSvc("fd84")) {
+    d.kind = "Tile"; d.tracker = true; return;
+  }
+  if (hasSvc("fe33")) { d.kind = "Chipolo"; d.tracker = true; return; }
+  if (hasSvc("feaa")) {                           // Eddystone / Google Find My
+    if (svcFrame == 0x40 || svcFrame == 0x41) {
+      d.kind = "Google Find My"; d.tracker = true; return;
+    }
+    d.kind = "Eddystone"; d.tracker = true; return;
+  }
+  if (hasSvc("fe2c")) { d.kind = "Google Fast Pair"; return; }
+  if (d.companyId == 0x0075) { d.kind = "Samsung device"; return; }
+  if (d.companyId == 0x0006) { d.kind = "Microsoft Swift Pair"; return; }
+  if (d.companyId == 0x00E0) { d.kind = "Google device"; return; }
+}
 
 static void bleOnResult(const BLEAdvertisedDevice &dev) {
   String a = dev.getAddress().toString();
+  unsigned long now = millis();
+  bleLastAdv = now;
+
+  // Extract advertised fields once (core 4.x unified BLE API).
+  uint16_t company = dev.getManufacturerCompanyId();
+  size_t mlen = 0;
+  const uint8_t *mfg = dev.getManufacturerData(&mlen);
+  int mfgType = -1;
+  if (mfg && mlen > 0) {
+    // Manufacturer data may or may not still carry the company id prefix;
+    // skip it when present so mfgType is the first vendor byte either way.
+    size_t off = (mlen >= 3 && company &&
+                  (uint16_t)(mfg[0] | (mfg[1] << 8)) == company) ? 2 : 0;
+    if (mlen > off) mfgType = mfg[off];
+  }
+  String svcs;
+  int svcN = dev.getServiceUUIDCount();
+  for (int i = 0; i < svcN; i++) {
+    String u = dev.getServiceUUID(i).toString();
+    u.toLowerCase();
+    // Normalize 128-bit Bluetooth-base UUIDs to their 16-bit form.
+    if (u.length() == 36 && u.endsWith("-0000-1000-8000-00805f9b34fb"))
+      u = u.substring(4, 8);
+    if (svcs.length()) svcs += ",";
+    svcs += u;
+  }
+  // First service-data frame byte (Eddystone/Google Find My discriminator).
+  // Service data may carry its 16-bit UUID prefix; check both positions.
+  int svcFrame = -1;
+  int svcDataN = dev.getServiceDataCount();
+  for (int i = 0; i < svcDataN && svcFrame < 0; i++) {
+    size_t dlen = 0;
+    const uint8_t *sd = dev.getServiceData(i, &dlen);
+    if (!sd || dlen == 0) continue;
+    svcFrame = sd[0];
+    if (dlen >= 3 && (sd[0] == 0xAA || sd[0] == 0xFE)) svcFrame = sd[2];
+  }
+
+  BleDevice *d = nullptr;
+  for (int i = 0; i < bleCount; i++)
+    if (bleDevices[i].addrStr == a) { d = &bleDevices[i]; break; }
+  if (!d) {
+    if (bleCount >= BLE_MAX) return;
+    d = &bleDevices[bleCount++];
+    *d = BleDevice();
+    d->addrStr = a;
+    d->firstSeen = now;
+    d->rssiMin = d->rssiMax = dev.getRSSI();
+    d->kind = "Unknown";
+  }
+  d->rssi = dev.getRSSI();
+  if (d->rssi < d->rssiMin) d->rssiMin = d->rssi;
+  if (d->rssi > d->rssiMax) d->rssiMax = d->rssi;
+  d->rssiSum += d->rssi;
+  d->advCount++;
+  d->seen = now;
+  String n = dev.getName();
+  if (n.length()) d->name = n;
+  if (company) { d->companyId = company; d->mfgType = mfgType; }
+  if (svcs.length()) d->svcUuids = svcs;
+  if (svcDataN > 0) d->svcDataCount = svcDataN;
+  uint16_t app = dev.getAppearance();
+  if (app) d->appearance = app;
+  int tx = dev.getTXPower();
+  if (tx != 0) { d->txPower = tx; d->hasTxPower = true; }
+  d->connectable = dev.isConnectable();
+  // Re-classify with the richest fields heard so far; never downgrade a
+  // tracker hit to Unknown on a later, emptier advert.
+  String prevKind = d->kind;
+  bool prevTracker = d->tracker;
+  bleClassify(*d, svcFrame);
+  if (d->kind == "Unknown" && prevKind != "Unknown") {
+    d->kind = prevKind;
+    d->tracker = prevTracker;
+  }
+}
+
+// BLE Crypt export/list payload, shared by /api/ble/list and the download.
+String bleListJson() {
+  String j = "{\"ok\":true,\"count\":" + String(bleCount);
+  j += ",\"trackers\":" + String(bleTrackerCount());
+  j += ",\"last_scan_age_sec\":" + String(bleLastScanAgeSec());
+  j += ",\"devs\":[";
+  unsigned long now = millis();
   for (int i = 0; i < bleCount; i++) {
-    if (bleDevices[i].addrStr == a) {
-      bleDevices[i].rssi = dev.getRSSI();
-      bleDevices[i].seen = millis();
-      String n = dev.getName();
-      if (n.length()) bleDevices[i].name = n;
-      return;
+    BleDevice &d = bleDevices[i];
+    if (i) j += ",";
+    char comp[8];
+    if (d.companyId) snprintf(comp, sizeof(comp), "0x%04X", d.companyId);
+    else snprintf(comp, sizeof(comp), "null");
+    j += "{\"addr\":" + jsonStr(d.addrStr);
+    j += ",\"name\":" + jsonStr(d.name);
+    j += ",\"kind\":" + jsonStr(d.kind);
+    j += ",\"tracker\":" + String(d.tracker ? "true" : "false");
+    j += ",\"connectable\":" + String(d.connectable ? "true" : "false");
+    j += ",\"rssi\":" + String(d.rssi);
+    j += ",\"rssi_min\":" + String(d.rssiMin);
+    j += ",\"rssi_max\":" + String(d.rssiMax);
+    j += ",\"rssi_avg\":" + String(d.advCount ? (long)(d.rssiSum / (long)d.advCount) : d.rssi);
+    j += ",\"adv_count\":" + String((unsigned long)d.advCount);
+    j += ",\"first_seen_ms\":" + String(d.firstSeen);
+    j += ",\"last_seen_ms\":" + String(d.seen);
+    j += ",\"age_sec\":" + String((unsigned long)((now - d.seen) / 1000));
+    j += ",\"company_id\":" + String(d.companyId ? jsonStr(comp) : String("null"));
+    j += ",\"mfg_type\":" + String(d.mfgType);
+    j += ",\"appearance\":" + String(d.appearance);
+    j += ",\"tx_power\":" + String(d.hasTxPower ? String(d.txPower) : String("null"));
+    j += ",\"service_data_count\":" + String(d.svcDataCount);
+    j += ",\"service_uuids\":[";
+    int from = 0;
+    bool firstU = true;
+    while (from < (int)d.svcUuids.length()) {
+      int comma = d.svcUuids.indexOf(',', from);
+      if (comma < 0) comma = d.svcUuids.length();
+      if (!firstU) j += ",";
+      firstU = false;
+      j += jsonStr(d.svcUuids.substring(from, comma));
+      from = comma + 1;
     }
+    j += "]}";
   }
-  if (bleCount < BLE_MAX) {
-    bleDevices[bleCount].addrStr = a;
-    bleDevices[bleCount].name = dev.getName();
-    bleDevices[bleCount].rssi = dev.getRSSI();
-    bleDevices[bleCount].seen = millis();
-    bleCount++;
-  }
+  j += "]}";
+  return j;
 }
 
 void drawBleScreen() {
   M5.Lcd.fillScreen(C_BG);
   M5.Lcd.setTextColor(C_ACCENT2, C_BG);
   M5.Lcd.setTextSize(1);
-  M5.Lcd.drawString("BLE SCAN", 8, 4);
+  M5.Lcd.drawString("BLE CRYPT", 8, 4);
   M5.Lcd.setTextColor(C_MUTED, C_BG);
-  M5.Lcd.drawString(String(bleCount) + " devices", 160, 4);
+  M5.Lcd.drawString(String(bleCount) + " dev " + String(bleTrackerCount()) + " trk", 150, 4);
 
-  int y = 20;
-  int show = min(bleCount, 6);
+  int y = 18;
+  int show = min(bleCount, 5);
   for (int i = 0; i < show; i++) {
     BleDevice &d = bleDevices[i];
     String label = d.name.length() ? d.name : d.addrStr;
@@ -5046,7 +5305,12 @@ void drawBleScreen() {
     M5.Lcd.drawString(label, 8, y);
     M5.Lcd.setTextColor(C_MUTED, C_BG);
     M5.Lcd.drawString(String(d.rssi) + "dB", 200, y);
-    y += 17;
+    // Heuristic kind + advert count under the name (macabre red for trackers).
+    String sub = d.kind;
+    if (sub.length() > 20) sub = sub.substring(0, 20);
+    M5.Lcd.setTextColor(d.tracker ? C_ACCENT2 : C_MUTED, C_BG);
+    M5.Lcd.drawString(sub + " x" + String((unsigned long)d.advCount), 14, y + 9);
+    y += 20;
   }
 
   M5.Lcd.setTextColor(C_MUTED);
@@ -5056,7 +5320,7 @@ void drawBleScreen() {
 }
 
 void startBleScan() {
-  bleCount = 0;
+  bleResetList();
   bleScanning = true;
   appState = ST_BLE_SCAN;
 
@@ -5500,7 +5764,7 @@ void drawCloneRunScreen() {
 }
 
 void startBleClonePick() {
-  bleCount = 0;
+  bleResetList();
   cloneSel = 0; cloneTop = 0;
   appState = ST_BLE_CLONE_PICK;
   BLE.begin("");
