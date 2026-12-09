@@ -99,6 +99,61 @@ integrados à interface web.
 - TCP connect scan é visível e lento em host filtrado; não é um Nmap completo.
   UDP é pouco confiável no dispositivo. Memória/flash limitam históricos longos.
 
+### 7. Leva ofensiva orientada ao hardware (M5StickS3)
+Pesquisa de referência (conceitos, sem copiar código): Bruce, ESP32 Marauder,
+Evil-M5Project e GhostESP mostram o padrão esperado — módulos por rádio,
+resultados persistentes, exportação e operação web. O diferencial do VEXZORD
+deve ser organização, dashboard e uso dos periféricos próprios do StickS3.
+
+**Capacidades reais a explorar**
+- ESP32-S3 dual-core 240 MHz, 8 MB flash + 8 MB PSRAM: buffers maiores,
+  histórico de survey, PCAP curto em RAM/LittleFS e UI web rica.
+- Wi-Fi 2,4 GHz b/g/n + BLE 5: scan, promíscuo, AP/STA, ESP-NOW e BLE
+  scan/advertising/GATT. Sem 5 GHz, sem Bluetooth clássico e com um único
+  rádio 2,4 GHz compartilhado — Wi-Fi e BLE competem por airtime.
+- USB-C nativo (CDC/JTAG e HID): Duck USB, console/PCAP por USB e payloads
+  com confirmação física.
+- IR TX/RX (RX via RMT): aprender, catalogar e reproduzir códigos em lab.
+- Mic + speaker ES8311: alertas sonoros, detecção simples de nível/ruído e
+  feedback de eventos; gravação só com indicação visível e consentimento.
+- IMU BMI270: wake por movimento, orientação, tamper/movimento do aparelho e
+  gestos simples de navegação.
+- Display 135×240, botões, bateria de 250 mAh e expansão Grove/Hat2: GPS,
+  CC1101, NFC ou outros rádios só como módulos externos detectados — nunca
+  anunciar Sub-GHz/NFC/GPS como onboard.
+
+**Prioridade organizada**
+- [x] **Ops Center no dashboard:** cartão da leva ofensiva na aba Recon,
+      deixando capacidades, limites e próximos módulos visíveis ao operador
+- [ ] **Sessão de lab:** nome, escopo autorizado, alvo, canal, início/fim,
+      notas, eventos e exportação JSON/CSV/PCAP por sessão
+- [ ] **Radio manager:** fila única de jobs Wi-Fi/BLE com estado, progresso,
+      cancelamento e intertravamento para não derrubar AP/dashboard sem aviso
+- [ ] **Wi-Fi survey avançado:** timeline RSSI, congestionamento por canal,
+      AP gêmeo/rogue, clientes/probes agregados e alertas de mudança
+- [ ] **Captura de qualidade:** PMKID/handshake com indicador de completude,
+      exportação para análise offline e QR/resumo na tela
+- [ ] **LAN enum:** inventário com diff, mDNS/SSDP, portas configuráveis,
+      banners HTTP/SSH/FTP/SMTP/Telnet/MQTT e fingerprint como inferência
+- [ ] **BLE lab:** timeline de advertisers, detecção heurística de trackers,
+      explorer GATT (serviços/características/permissões) e clone controlado
+- [ ] **IR lab:** aprender pelo RX, biblioteca nomeada, replay pelo TX e
+      importação/exportação de códigos pelo dashboard
+- [ ] **USB/HID lab:** biblioteca de payloads, prévia, confirmação física,
+      registro de execução e parada imediata
+- [ ] **Sensores:** IMU para wake/tamper, áudio para alertas e CSI para
+      presença/movimento em ambiente controlado
+- [ ] **Expansões:** capability flags para GPS/CC1101/NFC via Grove/Hat2,
+      com UI só aparecendo quando o módulo for detectado
+
+**Dashboard (requisito central)**
+- Toda ferramenta nova nasce com: estado, progresso, último resultado,
+  erro legível, cancelar, exportar e link para a sessão de lab.
+- Aba Recon vira Ops: Wi-Fi, LAN, BLE, IR/USB e Sessões, sem esconder
+  resultados só no LCD.
+- Ações ativas exigem escopo autorizado visível e confirmação; resultados
+  passivos ficam separados de ações que transmitem.
+
 ## Regras de execução
 1. Uma entrega pequena e verificável por vez; CI verde antes de considerar pronto.
 2. Sem hardware para testar: mudança de UI delimitada + revisão estática; validar no aparelho depois.
