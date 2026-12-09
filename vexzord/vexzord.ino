@@ -2516,7 +2516,8 @@ void drawMascot() {
   }
 
   M5.Lcd.fillRect(8, 99, 126, 30, C_CARD);          // clear mascot + label + phrase area
-  drawMascotSkull(26, 114, open, eyeCol, blink);
+  int bob = ((mascotFrame >> 2) & 1) ? 1 : -1;
+    drawMascotSkull(26, 114 + bob, open, eyeCol, blink);
   M5.Lcd.setTextDatum(TL_DATUM);
   M5.Lcd.setTextSize(1);
   M5.Lcd.setTextColor(C_MUTED, C_CARD);
