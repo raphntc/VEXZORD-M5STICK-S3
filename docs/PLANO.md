@@ -237,6 +237,15 @@ nova deve soar/ parecer VEXZORD sem esconder o estado real da ferramenta.
   só por clique na caveira.
 - Sons funcionais (beep de navegação/alerta) continuam curtos e secos,
   para a risada seguir sendo o evento especial.
+- [x] **Navegação com clique ósseo + órgão macabro no boot:** mover =
+  clique de osso curto, confirmar = dois passos graves de órgão
+  (D3→A2), voltar = gemido descendente (A2→E2); tudo enfileirado em
+  canais dedicados sem `delay()` (não atrasa a navegação), com
+  anti-spam de 70 ms, silêncio durante a risada e toggle/volume
+  respeitados. No boot, melodia própria em ré menor sincronizada:
+  drone grave nos olhos, uma nota por letra do título, linha
+  descendente no sangue escorrendo e então a caveira rindo com a
+  mandíbula — sem alongar o boot (o boot atual não tem pulo por tecla).
 
 **Frases**
 - A caveira fala pt-BR curto e sombrio, por humor/evento: faminta

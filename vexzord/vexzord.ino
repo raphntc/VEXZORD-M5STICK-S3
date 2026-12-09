@@ -2363,11 +2363,17 @@ void buildLaugh() {
 // the laugh stays a special event (boot plays it directly, unaffected), and
 // the jaw only animates when the sound actually plays.
 #define LAUGH_COOLDOWN_MS 8000UL
+// Dedicated virtual channels so UI clicks / boot organ never stop the laugh
+// (and vice versa): harmony sub-oscillator, boot melody, menu SFX, laugh.
+#define HARM_CH  4
+#define BOOT_CH  5
+#define SFX_CH   6
+#define LAUGH_CH 7
 void playLaugh() {
   if (laughStartMs && millis() - laughStartMs < LAUGH_COOLDOWN_MS) return;
   buildLaugh();
   laughStartMs = millis();   // jaw animation syncs to this instant
-  if (laughBuf && laughLen) M5.Speaker.playRaw(laughBuf, laughLen, LAUGH_SR, false, 1);
+  if (laughBuf && laughLen) M5.Speaker.playRaw(laughBuf, laughLen, LAUGH_SR, false, 1, LAUGH_CH, false);
   else M5.Speaker.tone(4000, 60);
 }
 
@@ -2430,21 +2436,49 @@ void bloodSplat() {
   delay(120);
 }
 
-// -------- Horror UI sound effects (menu navigation) --------
-// A stepped frequency sweep -> an eerie glissando instead of a flat beep.
-// Gated by soundOn and short enough to keep navigation feeling snappy.
-void sfxSweep(int f0, int f1, int durMs) {
-  if (!soundOn) return;
-  const int steps = 6;
-  int per = durMs / steps; if (per < 4) per = 4;
-  for (int i = 0; i <= steps; i++) {
-    M5.Speaker.tone(f0 + (f1 - f0) * i / steps, per + 6);
-    delay(per);
-  }
+// -------- Horror UI sound effects (menu navigation + boot organ) --------
+// Bone-click navigation, queued on dedicated channels with NO delay(): the
+// highlight moves instantly and the sound just follows. Gated by soundOn,
+// scaled by the master volume (applyVolume), rate-limited so holding /
+// mashing a button cannot pile up a queue, and silenced while the evil
+// laugh is playing so the signature sound is never talked over.
+static unsigned long sfxLastMoveMs = 0;
+static bool sfxAudible() {
+  return soundOn && spkVol > 0 && M5.Speaker.isPlaying(LAUGH_CH) == 0;
 }
-void sfxMove()   { sfxSweep(250, 165, 32);  }  // low tick as the highlight moves
-void sfxSelect() { sfxSweep(300, 120, 110); }  // ominous drop on select / confirm
-void sfxBack()   { sfxSweep(150, 240, 100); }  // rising groan when backing out
+// Move: dry bone click -- a short high tick snapped into a low thock.
+void sfxMove() {
+  if (!sfxAudible()) return;
+  unsigned long now = millis();
+  if (now - sfxLastMoveMs < 70) return;          // anti-spam while scrolling
+  sfxLastMoveMs = now;
+  M5.Speaker.tone(1250, 10, SFX_CH, true);
+  M5.Speaker.tone(196, 26, SFX_CH, false);
+}
+// Confirm: two grave organ steps down (D3 -> A2) over a sub-octave drone.
+void sfxSelect() {
+  if (!sfxAudible()) return;
+  sfxLastMoveMs = millis();
+  M5.Speaker.tone(146.83f, 75, SFX_CH, true);
+  M5.Speaker.tone(110.00f, 140, SFX_CH, false);
+  M5.Speaker.tone(73.42f, 215, HARM_CH, true);
+}
+// Back: descending groan (A2 -> E2), lower and slower than confirm.
+void sfxBack() {
+  if (!sfxAudible()) return;
+  sfxLastMoveMs = millis();
+  M5.Speaker.tone(110.00f, 70, SFX_CH, true);
+  M5.Speaker.tone(82.41f, 130, SFX_CH, false);
+  M5.Speaker.tone(55.00f, 200, HARM_CH, true);
+}
+// One boot-organ note: melody + quiet sub-octave, queued (never blocks the
+// animation). The boot sequence calls these in sync with eyes/title/drips,
+// then hands over to the laugh -- total boot time is unchanged.
+void bootNote(float freq, uint32_t durMs) {
+  if (!soundOn || spkVol == 0) return;
+  M5.Speaker.tone(freq, durMs, BOOT_CH, false);
+  M5.Speaker.tone(freq / 2, durMs, HARM_CH, false);
+}
 
 // Boot finale: blood pours from the top of the screen and pools at the bottom.
 // Draw-only (append), so it layers over the final skull frame without flicker.
@@ -2485,7 +2519,12 @@ void bootScreen() {
   const int textY = 30;
 
   // --- Phase 0: Two eyes open in the dark and look around (~0.9s) ---
+  // Macabre organ intro (own melody, D minor): grave drone under the eyes,
+  // one note per title letter, a descending line under the blood drips --
+  // then the skull laughs. Queued notes, so boot duration does not grow.
+  bootNote(73.42f, 430);                         // D2 drone as the eyes open
   for (int f = 0; f < 18; f++) {
+    if (f == 9) bootNote(110.00f, 430);          // A2 on the slow blink
     M5.Lcd.fillRect(84, 44, 72, 32, TFT_BLACK);
     int gaze = skullGaze(f * 50, 3);
     bool blink0 = (f == 9 || f == 10);            // one slow blink
@@ -2516,12 +2555,14 @@ void bootScreen() {
       uint16_t gc = blendRGB565(C_EYE, C_BG, 80 + random(100));
       M5.Lcd.setTextColor(gc, TFT_BLACK);
       M5.Lcd.drawChar(fake, gx, gy);
-      if (soundOn) M5.Speaker.tone(800 + random(1200), 15);
       delay(35);
       M5.Lcd.fillRect(textX + i * charW - 4, textY - 3, charW + 8, 30, TFT_BLACK);
     }
 
-    // Real letter burns in
+    // Real letter burns in, with its organ note (D F A G F E C# -- D minor)
+    static const float LETTER_NOTES[7] = {146.83f, 174.61f, 220.00f, 196.00f,
+                                          174.61f, 164.81f, 138.59f};
+    bootNote(LETTER_NOTES[i], 175);
     M5.Lcd.setTextColor(C_EYE, TFT_BLACK);
     char ch[2] = { NAME[i], 0 };
     M5.Lcd.drawString(ch, textX + i * charW, textY);
@@ -2560,7 +2601,11 @@ void bootScreen() {
     dripTarget[i] = 30 + random(40);
   }
   unsigned long dStart = millis();
+  static const float DRIP_NOTES[4] = {174.61f, 164.81f, 146.83f, 138.59f};  // F E D C#
+  int dripNote = 0;
   while (millis() - dStart < 1500) {
+    if (dripNote < 4 && millis() - dStart >= (unsigned long)dripNote * 340)
+      bootNote(DRIP_NOTES[dripNote++], 330);     // descending line, ends before the laugh
     float t = (millis() - dStart) / 1500.0f;
     for (int i = 0; i < NLEN; i++) {
       float st = i * 0.08f;
@@ -2581,7 +2626,7 @@ void bootScreen() {
     if (laughBuf && laughLen) {
       laughT0 = millis();
       laughStartMs = laughT0;
-      M5.Speaker.playRaw(laughBuf, laughLen, LAUGH_SR, false, 2);
+      M5.Speaker.playRaw(laughBuf, laughLen, LAUGH_SR, false, 2, LAUGH_CH, false);
       laughing = true;
     }
   }
@@ -2864,6 +2909,12 @@ void applyBrightness() {
 // Apply the stored speaker volume (0..100%) to the M5Unified speaker (0..255).
 void applyVolume() {
   M5.Speaker.setVolume((uint8_t)map(spkVol, 0, 100, 0, 255));
+  // Per-channel balance under the master volume: sub-harmony quietest,
+  // menu clicks discreet, boot organ present, laugh at full.
+  M5.Speaker.setChannelVolume(HARM_CH, 90);
+  M5.Speaker.setChannelVolume(BOOT_CH, 170);
+  M5.Speaker.setChannelVolume(SFX_CH, 190);
+  M5.Speaker.setChannelVolume(LAUGH_CH, 255);
 }
 
 // ======================= WiFi Duck (BadUSB) =======================
@@ -6110,16 +6161,18 @@ void startTwin(int idx) {
 void handleScanButtons() {
   static bool backArmed = false;
   if (M5.BtnB.pressedFor(600)) {   // hold = back to the Evil Portal menu
-    if (!backArmed) { backArmed = true; WiFi.mode(WIFI_OFF); appState = ST_MENU_PORTAL; menuSel = (scanPurpose == SCAN_SNIFF) ? 2 : 1; drawMenu(true); }
+    if (!backArmed) { backArmed = true; sfxBack(); WiFi.mode(WIFI_OFF); appState = ST_MENU_PORTAL; menuSel = (scanPurpose == SCAN_SNIFF) ? 2 : 1; drawMenu(true); }
     return;
   }
   int total = scanCount + 2;
   if (M5.BtnB.wasReleased()) {
     if (backArmed) { backArmed = false; return; }
     scanSel = (scanSel + 1) % total;
+    sfxMove();
     drawScanMenu();
   }
   if (M5.BtnA.wasPressed()) {
+    if (scanSel == total - 1) sfxBack(); else sfxSelect();
     if (scanSel < scanCount)       { if (scanPurpose == SCAN_SNIFF) startSniff(scanSel); else startTwin(scanSel); }
     else if (scanSel == scanCount) { runScan(); }                 // Rescan
     else { WiFi.mode(WIFI_OFF); appState = ST_MENU_PORTAL; menuSel = (scanPurpose == SCAN_SNIFF) ? 2 : 1; drawMenu(true); }
@@ -6574,7 +6627,15 @@ void flipScreen() {
 
 // Act on the highlighted item in the current menu.
 void selectCurrent() {
-  sfxSelect();
+  // "Back" rows groan descending; the sound toggle only confirms when it
+  // ends up ON (turning sound off stays silent, as it should).
+  bool isBack = (appState == ST_MENU_RECON  && menuSel == 14) ||
+                (appState == ST_MENU_PORTAL && menuSel == 5)  ||
+                (appState == ST_MENU_DUCK   && menuSel == 3)  ||
+                (appState == ST_MENU_CONFIG && menuSel == 5);
+  bool isSoundToggle = (appState == ST_MENU_CONFIG && menuSel == 0);
+  if (isBack) sfxBack();
+  else if (!isSoundToggle) sfxSelect();
   if (appState == ST_MENU_MAIN) {
     if (menuSel == 0)      { appState = ST_MENU_PORTAL; menuSel = 0; drawMenu(true); }
     else if (menuSel == 1) { appState = ST_MENU_DUCK;   menuSel = 0; drawMenu(true); }
@@ -6610,7 +6671,7 @@ void selectCurrent() {
     else if (menuSel == 2) { infoReturn = ST_MENU_DUCK; infoReturnSel = 2; showDeviceInfo(); }
     else                   { appState = ST_MENU_MAIN; menuSel = 1; drawMenu(true); }
   } else {  // ST_MENU_CONFIG -- toggles repaint just their own row (snappy, no slide)
-    if (menuSel == 0)      { soundOn = !soundOn; saveSettings(); drawMenuRow(menuSel, true, 0); }
+    if (menuSel == 0)      { soundOn = !soundOn; saveSettings(); drawMenuRow(menuSel, true, 0); if (soundOn) sfxSelect(); }
     else if (menuSel == 1) { ledBlinkOn = !ledBlinkOn; saveSettings(); drawMenuRow(menuSel, true, 0); }
     else if (menuSel == 2) { brightLevel = (brightLevel + 1) % 3; applyBrightness(); saveSettings(); drawMenuRow(menuSel, true, 0); }
     else if (menuSel == 3) { flipScreen(); }
