@@ -206,74 +206,113 @@ def skull_gaze(ms, amp):  # skullGaze()
 def draw_skull_jaw(lcd, cx, cy, jaw_drop, eye_col, gaze):  # drawSkullJaw()
     jaw_drop = max(0, min(7, jaw_drop))
     is_open = jaw_drop > 0
-    jaw_top = cy + 12 + jaw_drop
-    lcd.fill_round_rect(cx - 23, jaw_top + 2, 46, 30, 12, C_BONE_SH2)
-    lcd.fill_round_rect(cx - 24, jaw_top + 1, 46, 30, 12, C_BONE_SH)
-    lcd.fill_round_rect(cx - 24, jaw_top, 46, 28, 12, C_BONE)
-    bone_blob(lcd, cx, cy, 41, 35)
-    ex, ey = 18, cy - 1
-    lcd.fill_ellipse(cx - ex, ey + 2, 14, 15, C_BONE_SH)
-    lcd.fill_ellipse(cx + ex, ey + 2, 14, 15, C_BONE_SH)
-    lcd.fill_ellipse(cx - ex, ey, 12, 13, C_SOCKET)
-    lcd.fill_ellipse(cx + ex, ey, 12, 13, C_SOCKET)
-    lcd.fill_triangle(cx - 4, cy - 15, cx - 4, cy - 2, cx - 11, cy - 12, C_BONE)
-    lcd.fill_triangle(cx + 4, cy - 15, cx + 4, cy - 2, cx + 11, cy - 12, C_BONE)
-    lcd.fill_ellipse(cx - ex, ey + 2, 7, 8, eye_col)
-    lcd.fill_ellipse(cx + ex, ey + 2, 7, 8, eye_col)
-    lcd.fill_circle(cx - ex + gaze, ey + 3, 2, C_SOCKET)
-    lcd.fill_circle(cx + ex + gaze, ey + 3, 2, C_SOCKET)
-    ny = cy + 9
-    lcd.fill_triangle(cx - 6, ny, cx + 6, ny, cx, ny + 13, C_SOCKET)
-    lcd.fill_circle(cx - 3, ny + 1, 3, C_SOCKET)
-    lcd.fill_circle(cx + 3, ny + 1, 3, C_SOCKET)
-    mw, mx = 40, cx - 20
-    upper_y = cy + 23
-    lcd.fill_round_rect(mx, upper_y, mw, 8, 2, C_BONE)
-    for tx in range(mx + 6, mx + mw, 6):
-        lcd.vline(tx, upper_y, 8, C_BONE_SH2)
-    if is_open:
-        lcd.fill_rect(mx + 2, upper_y + 8, mw - 4, 4 + jaw_drop, C_SOCKET)
-        lower_y = upper_y + 12 + jaw_drop
-        lcd.fill_round_rect(mx + 4, lower_y, mw - 8, 7, 2, C_BONE)
-        for tx in range(mx + 10, mx + mw - 4, 6):
-            lcd.vline(tx, lower_y, 7, C_BONE_SH2)
-    else:
-        lower_y = upper_y + 8
-        lcd.fill_round_rect(mx + 2, lower_y, mw - 4, 7, 2, C_BONE)
-        lcd.hline(mx + 2, upper_y + 8, mw - 4, C_BONE_SH2)
-        for tx in range(mx + 6, mx + mw - 2, 6):
-            lcd.vline(tx, lower_y, 7, C_BONE_SH2)
+    jt = cy + 12 + jaw_drop
+    lcd.fill_circle(cx - 23, jt + 5, 7, C_BONE_SH2)
+    lcd.fill_circle(cx + 23, jt + 5, 7, C_BONE_SH2)
+    lcd.fill_round_rect(cx - 22, jt + 4, 44, 26, 10, C_BONE_SH2)
+    lcd.fill_round_rect(cx - 23, jt + 3, 44, 26, 10, C_BONE_SH)
+    lcd.fill_round_rect(cx - 23, jt + 2, 44, 25, 10, C_BONE)
+    lcd.fill_ellipse(cx, jt + 23, 15, 6, C_BONE)
+    lcd.fill_ellipse(cx + 8, jt + 20, 10, 5, C_BONE_SH)
+    lcd.fill_ellipse(cx, jt + 22, 13, 5, C_BONE)
+    lcd.fill_ellipse(cx + 2, cy + 1, 40, 35, C_BONE_SH2)
+    lcd.fill_ellipse(cx + 2, cy, 39, 34, C_BONE_SH)
+    lcd.fill_ellipse(cx, cy - 2, 39, 34, C_BONE)
+    lcd.fill_ellipse(cx + 36, cy - 2, 4, 18, C_BONE_SH)
+    lcd.fill_ellipse(cx - 37, cy - 4, 3, 14, C_BONE_DIM)
+    lcd.fill_ellipse(cx, cy + 15, 29, 20, C_BONE)
+    lcd.fill_ellipse(cx - 28, cy + 12, 11, 8, C_BONE)
+    lcd.fill_ellipse(cx + 28, cy + 12, 11, 8, C_BONE)
+    lcd.fill_ellipse(cx - 27, cy + 20, 7, 4, C_BONE_SH)
+    lcd.fill_ellipse(cx + 27, cy + 20, 7, 4, C_BONE_SH)
+    lcd.fill_ellipse(cx - 15, cy - 21, 10, 5, C_BONE_HI)
+    lcd.fill_ellipse(cx - 12, cy - 18, 10, 5, C_BONE)
+    lcd.fill_round_rect(cx - 29, cy - 15, 58, 9, 4, C_BONE_DIM)
+    lcd.fill_round_rect(cx - 29, cy - 16, 58, 8, 4, C_BONE)
+    ex, ey = 17, cy
+    for sgn in (-1, 1):
+        lcd.fill_ellipse(cx + sgn * ex, ey + 2, 13, 14, C_BONE_SH)
+        lcd.fill_ellipse(cx + sgn * ex, ey, 12, 13, C_SOCKET)
+        lcd.fill_triangle(cx + sgn * 29, cy - 14, cx + sgn * 5, cy - 7,
+                          cx + sgn * 5, cy - 16, C_BONE)
+        lcd.fill_triangle(cx + sgn * 29, cy - 14, cx + sgn * 29, cy - 6,
+                          cx + sgn * 24, cy - 12, C_BONE)
+        lcd.fill_ellipse(cx + sgn * ex + gaze, ey + 3, 5, 6, eye_col)
+        lcd.fill_circle(cx + sgn * ex + gaze, ey + 3, 2, C_SOCKET)
+        lcd.pixel(cx + sgn * ex + gaze - 2, ey, C_BONE_HI)
+    lcd.fill_triangle(cx - 7, cy + 10, cx + 7, cy + 10, cx, cy + 23, C_SOCKET)
+    lcd.fill_circle(cx - 4, cy + 11, 4, C_SOCKET)
+    lcd.fill_circle(cx + 4, cy + 11, 4, C_SOCKET)
+    for i in range(9): lcd.pixel(cx + 15 + i, cy - 29 + i // 2, C_BONE_SH2)
+    for i in range(6): lcd.pixel(cx + 20 + i // 2, cy - 25 + i, C_BONE_SH2)
+    for i in range(6): lcd.pixel(cx - 30 + i, cy + 6 + i // 2, C_BONE_SH2)
+    for i in range(5): lcd.pixel(cx + 8 - i // 2, cy - 33 + i, C_BONE_SH2)
+    uy = cy + 24
+    lcd.fill_round_rect(cx - 20, uy - 1, 40, 15 + jaw_drop, 3, C_SOCKET)
+    for i, h in enumerate([7, 10, 9, 8, 9, 10, 7]):
+        tx = cx - 19 + i * 6
+        lcd.fill_round_rect(tx, uy, 5, h, 1, C_BONE)
+        if i in (1, 5):
+            lcd.fill_triangle(tx, uy + h - 1, tx + 4, uy + h - 1, tx + 2, uy + h + 3, C_BONE)
+    ly = uy + 12 + jaw_drop if is_open else uy + 9
+    for i in range(6):
+        lcd.fill_round_rect(cx - 16 + i * 6, ly, 5, 6, 1, C_BONE_DIM)
+    if not is_open:
+        lcd.hline(cx - 19, uy + 9, 38, C_BONE_SH2)
+
 
 def draw_mascot_skull_jaw(lcd, cx, cy, jd, eye_col, blink, gaze):  # drawMascotSkullJaw()
     jd = max(0, min(3, jd))
     is_open = jd > 0
-    lcd.fill_round_rect(cx - 8, cy + 4 + jd, 16, 9, 3, C_BONE_SH)
-    lcd.fill_round_rect(cx - 8, cy + 3 + jd, 16, 8, 3, C_BONE)
-    lcd.fill_circle(cx + 1, cy + 1, 12, C_BONE_SH)
-    lcd.fill_circle(cx, cy, 12, C_BONE)
+    lcd.fill_round_rect(cx - 7, cy + 4 + jd, 14, 8, 3, C_BONE_SH)
+    lcd.fill_round_rect(cx - 7, cy + 3 + jd, 14, 8, 3, C_BONE)
+    lcd.fill_ellipse(cx, cy + 9 + jd, 5, 2, C_BONE)
+    lcd.fill_ellipse(cx + 1, cy, 12, 12, C_BONE_SH)
+    lcd.fill_ellipse(cx, cy - 1, 12, 12, C_BONE)
+    lcd.fill_ellipse(cx + 10, cy - 1, 2, 7, C_BONE_SH)
+    lcd.fill_ellipse(cx, cy + 4, 9, 7, C_BONE)
+    lcd.fill_ellipse(cx - 8, cy + 6, 3, 2, C_BONE_SH)
+    lcd.fill_ellipse(cx + 8, cy + 6, 3, 2, C_BONE_SH)
+    lcd.fill_ellipse(cx - 5, cy - 7, 4, 2, C_BONE_HI)
+    lcd.fill_ellipse(cx - 4, cy - 6, 4, 2, C_BONE)
     ex = 5
-    lcd.fill_circle(cx - ex, cy - 1, 4, C_SOCKET)
-    lcd.fill_circle(cx + ex, cy - 1, 4, C_SOCKET)
-    if blink:
-        lcd.hline(cx - ex - 2, cy - 1, 5, eye_col)
-        lcd.hline(cx + ex - 2, cy - 1, 5, eye_col)
-    else:
-        lcd.fill_circle(cx - ex + gaze, cy - 1, 2, eye_col)
-        lcd.fill_circle(cx + ex + gaze, cy - 1, 2, eye_col)
+    for sgn in (-1, 1):
+        lcd.fill_ellipse(cx + sgn * ex, cy, 3, 4, C_SOCKET)
+        lcd.fill_triangle(cx + sgn * 9, cy - 5, cx + sgn, cy - 2,
+                          cx + sgn, cy - 6, C_BONE)
+        if blink:
+            lcd.hline(cx + sgn * ex - 2, cy, 5, eye_col)
+        else:
+            lcd.fill_circle(cx + sgn * ex + gaze, cy + 1, 2, eye_col)
+            lcd.pixel(cx + sgn * ex + gaze, cy + 1, C_SOCKET)
     lcd.fill_triangle(cx - 2, cy + 3, cx + 2, cy + 3, cx, cy + 6, C_SOCKET)
-    for tx in range(cx - 6, cx + 7, 3):
-        lcd.vline(tx, cy + 4 + jd, 5 if is_open else 4, C_BONE_SH2)
+    lcd.pixel(cx + 5, cy - 10, C_BONE_SH2)
+    lcd.pixel(cx + 6, cy - 9, C_BONE_SH2)
+    lcd.pixel(cx + 7, cy - 9, C_BONE_SH2)
+    lcd.fill_round_rect(cx - 6, cy + 7, 12, 3 + jd, 1, C_SOCKET)
+    for i in range(4):
+        lcd.fill_rect(cx - 6 + i * 3, cy + 7, 2, 2, C_BONE)
+    lcd.fill_triangle(cx - 3, cy + 8, cx - 1, cy + 8, cx - 2, cy + 10, C_BONE)
+    lcd.fill_triangle(cx + 1, cy + 8, cx + 3, cy + 8, cx + 2, cy + 10, C_BONE)
+    if is_open:
+        for i in range(4):
+            lcd.fill_rect(cx - 5 + i * 3, cy + 9 + jd, 2, 2, C_BONE_DIM)
+
 
 def draw_header_skull(lcd, cx, cy):  # drawHeaderSkull()
-    lcd.fill_circle(cx, cy - 1, 6, C_BONE)
+    lcd.fill_ellipse(cx, cy - 1, 6, 6, C_BONE)
+    lcd.fill_ellipse(cx + 5, cy - 1, 1, 4, C_BONE_SH)
     lcd.fill_round_rect(cx - 4, cy + 3, 8, 4, 1, C_BONE)
     lcd.fill_circle(cx - 2, cy - 1, 2, C_SOCKET)
     lcd.fill_circle(cx + 2, cy - 1, 2, C_SOCKET)
-    lcd.fill_circle(cx - 2, cy - 1, 1, C_EYE)
-    lcd.fill_circle(cx + 2, cy - 1, 1, C_EYE)
+    lcd.pixel(cx - 2, cy - 1, C_EYE)
+    lcd.pixel(cx + 2, cy - 1, C_EYE)
+    lcd.pixel(cx, cy + 2, C_SOCKET)
+    lcd.pixel(cx + 3, cy - 6, C_BONE_SH2)
     lcd.vline(cx - 2, cy + 3, 4, C_HDR_BOT)
     lcd.vline(cx, cy + 3, 4, C_HDR_BOT)
     lcd.vline(cx + 2, cy + 3, 4, C_HDR_BOT)
+
 
 def draw_blood_drip(lcd, x, top, length):  # drawBloodDrip()
     if length < 1: return
@@ -446,8 +485,8 @@ def draw_boot_final(lcd):
     lcd.fill_screen(BLACK)
     fill_vgrad(lcd, 0, 115, 240, 20, C_BLOOD_DK, C_BLOOD)
     draw_skull_jaw(lcd, 120, 38, 7, C_EYE, 0)
-    draw_blood_drip(lcd, 102, 50, 36)
-    draw_blood_drip(lcd, 138, 50, 36)
+    draw_blood_drip(lcd, 103, 51, 36)
+    draw_blood_drip(lcd, 137, 51, 36)
     lcd.text("HA HA HA!", 120, 101, 2, C_EYE, "MC", bg=BLACK)
     lcd.text("VEXZORD  -  loading", 120, 114, 1, C_MUTED, "MC", bg=BLACK)
     lcd.draw_round_rect(40, 124, 160, 7, 3, C_MUTED)
@@ -536,8 +575,8 @@ def gif_frames():
         tear = el // 180
         if tear > 2:
             ey = cy_base + bob + skull_off + 2
-            draw_blood_drip(lcd, cx + sway - 18, ey + 6, min(tear, 36))
-            draw_blood_drip(lcd, cx + sway + 18, ey + 6, min(tear, 36))
+            draw_blood_drip(lcd, cx + sway - 17, ey + 11, min(tear, 36))
+            draw_blood_drip(lcd, cx + sway + 17, ey + 11, min(tear, 36))
         if jaw > 4 and t > 0.15:
             lcd.text("HA HA HA!", 120, 101, 2, C_EYE, "MC", bg=BLACK)
         lcd.text("VEXZORD  -  loading", 120, 114, 1, C_MUTED, "MC", bg=BLACK)

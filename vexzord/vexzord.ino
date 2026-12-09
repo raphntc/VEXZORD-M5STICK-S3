@@ -2232,58 +2232,77 @@ void drawSkullJaw(int cx, int cy, int jawDrop, uint16_t eyeCol, int gaze) {
   if (jawDrop < 0) jawDrop = 0; if (jawDrop > 7) jawDrop = 7;
   bool open = jawDrop > 0;
 
-  // --- Lower jaw (mandible) -- drawn first so the cranium overlaps its top ---
+  // --- Mandible: hinge knobs + U-shaped jaw + chin, drawn first so the
+  // cranium overlaps its top; dropping it makes the skull laugh ---
   int jawTop = cy + 12 + jawDrop;
-  M5.Lcd.fillRoundRect(cx - 23, jawTop + 2, 46, 30, 12, C_BONE_SH2);
-  M5.Lcd.fillRoundRect(cx - 24, jawTop + 1, 46, 30, 12, C_BONE_SH);
-  M5.Lcd.fillRoundRect(cx - 24, jawTop,     46, 28, 12, C_BONE);
+  M5.Lcd.fillCircle(cx - 23, jawTop + 5, 7, C_BONE_SH2);   // jaw hinges
+  M5.Lcd.fillCircle(cx + 23, jawTop + 5, 7, C_BONE_SH2);
+  M5.Lcd.fillRoundRect(cx - 22, jawTop + 4, 44, 26, 10, C_BONE_SH2);
+  M5.Lcd.fillRoundRect(cx - 23, jawTop + 3, 44, 26, 10, C_BONE_SH);
+  M5.Lcd.fillRoundRect(cx - 23, jawTop + 2, 44, 25, 10, C_BONE);
+  M5.Lcd.fillEllipse(cx, jawTop + 23, 15, 6, C_BONE);     // chin
+  M5.Lcd.fillEllipse(cx + 8, jawTop + 20, 10, 5, C_BONE_SH);
+  M5.Lcd.fillEllipse(cx, jawTop + 22, 13, 5, C_BONE);
 
-  // --- Cranium (dominant shaded sphere) + cheekbones ---
-  boneBlob(cx, cy, 41, 35);
+  // --- Cranium: tall shaded dome, temple shadows, tapered face ---
+  M5.Lcd.fillEllipse(cx + 2, cy + 1, 40, 35, C_BONE_SH2);  // outline/rim
+  M5.Lcd.fillEllipse(cx + 2, cy,     39, 34, C_BONE_SH);   // shadow body
+  M5.Lcd.fillEllipse(cx,     cy - 2, 39, 34, C_BONE);      // main dome
+  M5.Lcd.fillEllipse(cx + 36, cy - 2, 4, 18, C_BONE_SH);   // temple shadow
+  M5.Lcd.fillEllipse(cx - 37, cy - 4, 3, 14, C_BONE_DIM);  // temple shade
+  M5.Lcd.fillEllipse(cx, cy + 15, 29, 20, C_BONE);         // maxilla taper
+  M5.Lcd.fillEllipse(cx - 28, cy + 12, 11, 8, C_BONE);     // cheekbones
+  M5.Lcd.fillEllipse(cx + 28, cy + 12, 11, 8, C_BONE);
+  M5.Lcd.fillEllipse(cx - 27, cy + 20, 7, 4, C_BONE_SH);   // cheek hollows
+  M5.Lcd.fillEllipse(cx + 27, cy + 20, 7, 4, C_BONE_SH);
+  M5.Lcd.fillEllipse(cx - 15, cy - 21, 10, 5, C_BONE_HI);  // forehead glint
+  M5.Lcd.fillEllipse(cx - 12, cy - 18, 10, 5, C_BONE);
 
-  // --- Eye sockets: almond-shaped 3D pits, slightly below centre ---
-  int ex = 18, ey = cy - 1;
-  // soft shadow seat under each socket for depth
-  M5.Lcd.fillEllipse(cx - ex, ey + 2, 14, 15, C_BONE_SH);
-  M5.Lcd.fillEllipse(cx + ex, ey + 2, 14, 15, C_BONE_SH);
-  M5.Lcd.fillEllipse(cx - ex, ey, 12, 13, C_SOCKET);
-  M5.Lcd.fillEllipse(cx + ex, ey, 12, 13, C_SOCKET);
-  // angled inner-top brow -> gives the skull a bit of attitude
-  M5.Lcd.fillTriangle(cx - 4, cy - 15, cx - 4, cy - 2, cx - 11, cy - 12, C_BONE);
-  M5.Lcd.fillTriangle(cx + 4, cy - 15, cx + 4, cy - 2, cx + 11, cy - 12, C_BONE);
-  // glowing eyes + dark pupils
-  M5.Lcd.fillEllipse(cx - ex, ey + 2, 7, 8, eyeCol);
-  M5.Lcd.fillEllipse(cx + ex, ey + 2, 7, 8, eyeCol);
-  // Pupils wander slowly side to side (gaze -3..+3, inside the glow).
-  M5.Lcd.fillCircle(cx - ex + gaze, ey + 3, 2, C_SOCKET);
-  M5.Lcd.fillCircle(cx + ex + gaze, ey + 3, 2, C_SOCKET);
-
-  // --- Nasal cavity: heart / inverted triangle ---
-  int ny = cy + 9;
-  M5.Lcd.fillTriangle(cx - 6, ny, cx + 6, ny, cx, ny + 13, C_SOCKET);
-  M5.Lcd.fillCircle(cx - 3, ny + 1, 3, C_SOCKET);
-  M5.Lcd.fillCircle(cx + 3, ny + 1, 3, C_SOCKET);
-
-  // --- Teeth / mouth (over the cranium-jaw junction) ---
-  const int mw = 40, mx = cx - mw / 2;
-  int upperY = cy + 23;
-  M5.Lcd.fillRoundRect(mx, upperY, mw, 8, 2, C_BONE);          // upper teeth strip
-  for (int tx = mx + 6; tx < mx + mw; tx += 6)
-    M5.Lcd.drawFastVLine(tx, upperY, 8, C_BONE_SH2);           // tooth gaps
-
-  if (open) {
-    M5.Lcd.fillRect(mx + 2, upperY + 8, mw - 4, 4 + jawDrop, C_SOCKET);  // open mouth
-    int lowerY = upperY + 12 + jawDrop;
-    M5.Lcd.fillRoundRect(mx + 4, lowerY, mw - 8, 7, 2, C_BONE);          // lower teeth
-    for (int tx = mx + 10; tx < mx + mw - 4; tx += 6)
-      M5.Lcd.drawFastVLine(tx, lowerY, 7, C_BONE_SH2);
-  } else {
-    int lowerY = upperY + 8;
-    M5.Lcd.fillRoundRect(mx + 2, lowerY, mw - 4, 7, 2, C_BONE);          // lower teeth
-    M5.Lcd.drawFastHLine(mx + 2, upperY + 8, mw - 4, C_BONE_SH2);        // bite line
-    for (int tx = mx + 6; tx < mx + mw - 2; tx += 6)
-      M5.Lcd.drawFastVLine(tx, lowerY, 7, C_BONE_SH2);
+  // --- Brow ridge over deep, angular sockets (angry slant to centre) ---
+  M5.Lcd.fillRoundRect(cx - 29, cy - 15, 58, 9, 4, C_BONE_DIM);
+  M5.Lcd.fillRoundRect(cx - 29, cy - 16, 58, 8, 4, C_BONE);
+  const int ex = 17, ey = cy;
+  for (int s = -1; s <= 1; s += 2) {
+    M5.Lcd.fillEllipse(cx + s * ex, ey + 2, 13, 14, C_BONE_SH);  // socket seat
+    M5.Lcd.fillEllipse(cx + s * ex, ey,     12, 13, C_SOCKET);   // pit
+    M5.Lcd.fillTriangle(cx + s * 29, cy - 14, cx + s * 5, cy - 7,
+                        cx + s * 5, cy - 16, C_BONE);            // brow cut
+    M5.Lcd.fillTriangle(cx + s * 29, cy - 14, cx + s * 29, cy - 6,
+                        cx + s * 24, cy - 12, C_BONE);
+    // Sunken glow: small burning eye deep in the pit, pupil wandering
+    // slowly side to side (gaze -3..+3, stays inside the socket).
+    M5.Lcd.fillEllipse(cx + s * ex + gaze, ey + 3, 5, 6, eyeCol);
+    M5.Lcd.fillCircle(cx + s * ex + gaze, ey + 3, 2, C_SOCKET);
+    M5.Lcd.drawPixel(cx + s * ex + gaze - 2, ey, C_BONE_HI);     // glint
   }
+
+  // --- Nasal cavity: tall inverted heart ---
+  M5.Lcd.fillTriangle(cx - 7, cy + 10, cx + 7, cy + 10, cx, cy + 23, C_SOCKET);
+  M5.Lcd.fillCircle(cx - 4, cy + 11, 4, C_SOCKET);
+  M5.Lcd.fillCircle(cx + 4, cy + 11, 4, C_SOCKET);
+
+  // --- Cracks in the bone (stepped pixels, macabre wear) ---
+  for (int i = 0; i < 9; i++) M5.Lcd.drawPixel(cx + 15 + i, cy - 29 + i / 2, C_BONE_SH2);
+  for (int i = 0; i < 6; i++) M5.Lcd.drawPixel(cx + 20 + i / 2, cy - 25 + i, C_BONE_SH2);
+  for (int i = 0; i < 6; i++) M5.Lcd.drawPixel(cx - 30 + i, cy + 6 + i / 2, C_BONE_SH2);
+  for (int i = 0; i < 5; i++) M5.Lcd.drawPixel(cx + 8 - i / 2, cy - 33 + i, C_BONE_SH2);
+
+  // --- Mouth: dark cavity, individual teeth, two fangs ---
+  const int upperY = cy + 24;
+  M5.Lcd.fillRoundRect(cx - 20, upperY - 1, 40, 15 + jawDrop, 3, C_SOCKET);
+  const int toothH[7] = {7, 10, 9, 8, 9, 10, 7};
+  for (int i = 0; i < 7; i++) {
+    int tx = cx - 19 + i * 6;
+    M5.Lcd.fillRoundRect(tx, upperY, 5, toothH[i], 1, C_BONE);
+    if (i == 1 || i == 5)  // fangs
+      M5.Lcd.fillTriangle(tx, upperY + toothH[i] - 1, tx + 4,
+                          upperY + toothH[i] - 1, tx + 2,
+                          upperY + toothH[i] + 3, C_BONE);
+  }
+  int lowerY = open ? upperY + 12 + jawDrop : upperY + 9;
+  for (int i = 0; i < 6; i++)
+    M5.Lcd.fillRoundRect(cx - 16 + i * 6, lowerY, 5, 6, 1, C_BONE_DIM);
+  if (!open) M5.Lcd.drawFastHLine(cx - 19, upperY + 9, 38, C_BONE_SH2);  // bite line
 }
 
 void drawSkull(int cx, int cy, bool open, uint16_t eyeCol) {
@@ -2386,13 +2405,16 @@ void animateBloodFrame() {
 
 // A small white skull with glowing red eyes for the menu header.
 void drawHeaderSkull(int cx, int cy) {
-  M5.Lcd.fillCircle(cx, cy - 1, 6, C_BONE);               // cranium
-  M5.Lcd.fillRoundRect(cx - 4, cy + 3, 8, 4, 1, C_BONE);  // jaw
-  M5.Lcd.fillCircle(cx - 2, cy - 1, 2, C_SOCKET);         // eye sockets
+  M5.Lcd.fillEllipse(cx, cy - 1, 6, 6, C_BONE);            // cranium
+  M5.Lcd.fillEllipse(cx + 5, cy - 1, 1, 4, C_BONE_SH);     // temple shadow
+  M5.Lcd.fillRoundRect(cx - 4, cy + 3, 8, 4, 1, C_BONE);   // jaw
+  M5.Lcd.fillCircle(cx - 2, cy - 1, 2, C_SOCKET);          // eye sockets
   M5.Lcd.fillCircle(cx + 2, cy - 1, 2, C_SOCKET);
-  M5.Lcd.fillCircle(cx - 2, cy - 1, 1, C_EYE);            // glowing eyes
-  M5.Lcd.fillCircle(cx + 2, cy - 1, 1, C_EYE);
-  M5.Lcd.drawFastVLine(cx - 2, cy + 3, 4, C_HDR_BOT);     // teeth gaps
+  M5.Lcd.drawPixel(cx - 2, cy - 1, C_EYE);                 // burning pupils
+  M5.Lcd.drawPixel(cx + 2, cy - 1, C_EYE);
+  M5.Lcd.drawPixel(cx, cy + 2, C_SOCKET);                  // nose
+  M5.Lcd.drawPixel(cx + 3, cy - 6, C_BONE_SH2);            // crack
+  M5.Lcd.drawFastVLine(cx - 2, cy + 3, 4, C_HDR_BOT);      // teeth gaps
   M5.Lcd.drawFastVLine(cx,     cy + 3, 4, C_HDR_BOT);
   M5.Lcd.drawFastVLine(cx + 2, cy + 3, 4, C_HDR_BOT);
 }
@@ -2611,8 +2633,8 @@ void bootScreen() {
     int tearLen = (int)(el / 180);
     if (tearLen > 2) {
       int ey = cyBase + bob + skullOff + 2;
-      drawBloodDrip(cx + sway - 18, ey + 6, min(tearLen, 36));
-      drawBloodDrip(cx + sway + 18, ey + 6, min(tearLen, 36));
+      drawBloodDrip(cx + sway - 17, ey + 11, min(tearLen, 36));
+      drawBloodDrip(cx + sway + 17, ey + 11, min(tearLen, 36));
     }
 
     if (jaw > 4 && t > 0.15f) {
@@ -2679,24 +2701,42 @@ const char* mascotPickPhrase(Mood m) {
 void drawMascotSkullJaw(int cx, int cy, int jd, uint16_t eyeCol, bool blink, int gaze) {
   if (jd < 0) jd = 0; if (jd > 3) jd = 3;
   bool open = jd > 0;
-  M5.Lcd.fillRoundRect(cx - 8, cy + 4 + jd, 16, 9, 3, C_BONE_SH);   // jaw shadow
-  M5.Lcd.fillRoundRect(cx - 8, cy + 3 + jd, 16, 8, 3, C_BONE);      // jaw
-  M5.Lcd.fillCircle(cx + 1, cy + 1, 12, C_BONE_SH);                 // cranium shadow
-  M5.Lcd.fillCircle(cx, cy, 12, C_BONE);                            // cranium
-  int ex = 5;
-  M5.Lcd.fillCircle(cx - ex, cy - 1, 4, C_SOCKET);                  // eye sockets
-  M5.Lcd.fillCircle(cx + ex, cy - 1, 4, C_SOCKET);
-  if (blink) {
-    M5.Lcd.drawFastHLine(cx - ex - 2, cy - 1, 5, eyeCol);           // closed eyes
-    M5.Lcd.drawFastHLine(cx + ex - 2, cy - 1, 5, eyeCol);
-  } else {
-    // Glowing eyes wander slowly (gaze -2..+2, stays inside the sockets).
-    M5.Lcd.fillCircle(cx - ex + gaze, cy - 1, 2, eyeCol);
-    M5.Lcd.fillCircle(cx + ex + gaze, cy - 1, 2, eyeCol);
+  M5.Lcd.fillRoundRect(cx - 7, cy + 4 + jd, 14, 8, 3, C_BONE_SH);  // jaw shadow
+  M5.Lcd.fillRoundRect(cx - 7, cy + 3 + jd, 14, 8, 3, C_BONE);     // jaw
+  M5.Lcd.fillEllipse(cx, cy + 9 + jd, 5, 2, C_BONE);              // chin
+  M5.Lcd.fillEllipse(cx + 1, cy,     12, 12, C_BONE_SH);           // cranium shadow
+  M5.Lcd.fillEllipse(cx,     cy - 1, 12, 12, C_BONE);              // cranium
+  M5.Lcd.fillEllipse(cx + 10, cy - 1, 2, 7, C_BONE_SH);            // temple shadow
+  M5.Lcd.fillEllipse(cx, cy + 4, 9, 7, C_BONE);                    // tapered face
+  M5.Lcd.fillEllipse(cx - 8, cy + 6, 3, 2, C_BONE_SH);             // cheek hollows
+  M5.Lcd.fillEllipse(cx + 8, cy + 6, 3, 2, C_BONE_SH);
+  M5.Lcd.fillEllipse(cx - 5, cy - 7, 4, 2, C_BONE_HI);             // forehead glint
+  M5.Lcd.fillEllipse(cx - 4, cy - 6, 4, 2, C_BONE);
+  const int ex = 5;
+  for (int s = -1; s <= 1; s += 2) {
+    M5.Lcd.fillEllipse(cx + s * ex, cy, 3, 4, C_SOCKET);           // socket pit
+    M5.Lcd.fillTriangle(cx + s * 9, cy - 5, cx + s, cy - 2,
+                        cx + s, cy - 6, C_BONE);                   // angry brow cut
+    if (blink) {
+      M5.Lcd.drawFastHLine(cx + s * ex - 2, cy, 5, eyeCol);        // closed eye
+    } else {
+      // Burning eye wandering slowly (gaze -2..+2, inside the socket).
+      M5.Lcd.fillCircle(cx + s * ex + gaze, cy + 1, 2, eyeCol);
+      M5.Lcd.drawPixel(cx + s * ex + gaze, cy + 1, C_SOCKET);      // pupil
+    }
   }
   M5.Lcd.fillTriangle(cx - 2, cy + 3, cx + 2, cy + 3, cx, cy + 6, C_SOCKET);  // nose
-  for (int tx = cx - 6; tx <= cx + 6; tx += 3)                      // teeth gaps
-    M5.Lcd.drawFastVLine(tx, cy + 4 + jd, open ? 5 : 4, C_BONE_SH2);
+  M5.Lcd.drawPixel(cx + 5, cy - 10, C_BONE_SH2);                   // crack
+  M5.Lcd.drawPixel(cx + 6, cy - 9, C_BONE_SH2);
+  M5.Lcd.drawPixel(cx + 7, cy - 9, C_BONE_SH2);
+  M5.Lcd.fillRoundRect(cx - 6, cy + 7, 12, 3 + jd, 1, C_SOCKET);   // mouth cavity
+  for (int i = 0; i < 4; i++)
+    M5.Lcd.fillRect(cx - 6 + i * 3, cy + 7, 2, 2, C_BONE);         // upper teeth
+  M5.Lcd.fillTriangle(cx - 3, cy + 8, cx - 1, cy + 8, cx - 2, cy + 10, C_BONE);  // fangs
+  M5.Lcd.fillTriangle(cx + 1, cy + 8, cx + 3, cy + 8, cx + 2, cy + 10, C_BONE);
+  if (open)
+    for (int i = 0; i < 4; i++)
+      M5.Lcd.fillRect(cx - 5 + i * 3, cy + 9 + jd, 2, 2, C_BONE_DIM);  // lower teeth
 }
 
 void drawMascotSkull(int cx, int cy, bool open, uint16_t eyeCol, bool blink) {
