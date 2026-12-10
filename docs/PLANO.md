@@ -65,8 +65,10 @@ com contagem "x de y", estado vazio e termo salvo na sessão do navegador.
   host e hosts clicáveis — seção 6.4); 2) sessões
   de lab e radio manager com estado/progresso/cancelar por ferramenta
   (seção 7, agora apoiadas no ring de eventos); 3) temperatura se houver
-  API confiável; 4) `prefers-reduced-motion`,
-  modo silêncio do túmulo e frases por evento editáveis (seção 9).
+  API confiável; 4) modo silêncio do túmulo e frases por evento editáveis
+  (seção 9) — `prefers-reduced-motion` web entregue em 2026-12-10 nos dois
+  blocos CSS do dashboard (animações/transições desligadas quando o sistema
+  pede movimento reduzido; a página de settings já tinha a regra).
   (Paginação de capturas entregue em 2026-12-10.)
   (Timeline de eventos + gráfico de atividade entregues em 2026-12-09.)
 
@@ -323,8 +325,11 @@ nova deve soar/ parecer VEXZORD sem esconder o estado real da ferramenta.
   no Skull Session e cooldown anti-spam na risada de captura.
 - [ ] Frases por evento (cliente novo, handshake, bateria baixa) sem
   repetição, editáveis pelo dashboard.
-- [ ] `prefers-reduced-motion` no web e modo "silêncio do túmulo"
-  (sem animação/som) para uso discreto em lab.
+- [x] `prefers-reduced-motion` no web (2026-12-10): regra
+  `@media (prefers-reduced-motion:reduce)` nos dois blocos CSS do
+  dashboard (`/admin` e página legada) desligando animações e transições;
+  a página de settings já tinha regra própria. Falta só o modo
+  "silêncio do túmulo" (sem animação/som) para uso discreto em lab.
 
 ## Regras de execução
 1. Uma entrega pequena e verificável por vez; CI verde antes de considerar pronto.
