@@ -91,8 +91,10 @@ integrados à interface web.
 **6.2 Recon interno da rede conectada**
 - [x] Aba Recon acionável no dashboard: scan ARP com tabela IP/MAC/fabricante
       e exportação CSV/JSON do inventário (reusa `/api/netscan`)
-- [ ] Contexto da rede: gateway, DNS, máscara, IP próprio; hosts novos/sumidos
-      entre varreduras (diff com timestamp)
+- [x] Contexto da rede no `/api/netscan`: SSID do uplink, IP próprio, gateway,
+      máscara e DNS (`ctx`), mostrados acima da tabela no card Internal recon
+      e incluídos na exportação JSON — entrega de 2026-12-09
+- [ ] Hosts novos/sumidos entre varreduras (diff com timestamp)
 - [ ] Nomes por reverse DNS/mDNS e SSDP/UPnP consolidados por IP/MAC
 - [ ] Varredura segmentada para redes maiores que /24 (com progresso e cancelamento)
 

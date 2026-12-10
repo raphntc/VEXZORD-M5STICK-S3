@@ -1893,26 +1893,28 @@ String dashboardPage() {
        "if(!d.ok){l.innerHTML='Error: '+d.err;b.textContent='Scan network';return;}"
        "var t='<table class=ntbl><tr><td><b>IP</b></td><td><b>MAC</b></td><td><b>Vendor</b></td></tr>';"
        "d.devs.forEach(x=>{t+='<tr><td>'+x.ip+'</td><td>'+x.mac+'</td><td>'+x.vendor+'</td></tr>';});"
-       "l.innerHTML=d.count+' devices<br>'+t;b.textContent='Scan network';"
+       "l.innerHTML=netCtxLine(d)+d.count+' devices<br>'+t;b.textContent='Scan network';"
        "}).catch(e=>{l.innerHTML='Error';b.textContent='Scan network';});return false;}";
-  h += "var reconDevs=[];"
+  h += "var reconDevs=[],reconCtx=null;"
+       "function netCtxLine(d){if(!d.ctx)return '';var c=d.ctx;"
+       "return 'Network: <b>'+String(c.ssid).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</b> &middot; You: '+c.ip+' &middot; GW: '+c.gw+' &middot; Mask: '+c.mask+' &middot; DNS: '+c.dns+'<br>';}"
        "function doReconScan(){"
        "var b=document.getElementById('rscan'),l=document.getElementById('rlog');"
        "if(!b||!l)return false;b.textContent='Scanning...';"
        "l.style.display='block';l.innerHTML='Sending ARP probes...';"
        "fetch('/api/netscan').then(r=>r.json()).then(d=>{"
        "if(!d.ok){l.innerHTML='Error: '+d.err;b.textContent='Scan network';return;}"
-       "reconDevs=d.devs;"
+       "reconDevs=d.devs;reconCtx=d.ctx||null;"
        "var t='<table class=ntbl><tr><td><b>IP</b></td><td><b>MAC</b></td><td><b>Vendor</b></td></tr>';"
        "d.devs.forEach(x=>{t+='<tr><td>'+x.ip+'</td><td>'+x.mac+'</td><td>'+x.vendor+'</td></tr>';});"
-       "l.innerHTML=d.count+' devices<br>'+t;b.textContent='Scan network';"
+       "l.innerHTML=netCtxLine(d)+d.count+' devices<br>'+t;b.textContent='Scan network';"
        "}).catch(e=>{l.innerHTML='Error';b.textContent='Scan network';});return false;}"
        "function reconExport(kind){"
        "if(!reconDevs.length){alert('Run a scan first');return false;}"
        "var body,mime,name;"
        "if(kind=='csv'){body='ip,mac,vendor\\n'+reconDevs.map(x=>x.ip+','+x.mac+','+x.vendor).join('\\n');"
        "mime='text/csv';name='vexzord-recon.csv';}"
-       "else{body=JSON.stringify({count:reconDevs.length,devs:reconDevs},null,2);"
+       "else{body=JSON.stringify({count:reconDevs.length,ctx:reconCtx,devs:reconDevs},null,2);"
        "mime='application/json';name='vexzord-recon.json';}"
        "var a=document.createElement('a');"
        "a.href=URL.createObjectURL(new Blob([body],{type:mime}));a.download=name;a.click();"
@@ -4593,7 +4595,15 @@ void registerRoutes() {
       return;
     }
     netScanRun();
-    String j = "{\"ok\":true,\"count\":" + String(netDevCount) + ",\"devs\":[";
+    String j = "{\"ok\":true,\"count\":" + String(netDevCount);
+    // Network context of the STA uplink (own IP, gateway, mask, DNS,
+    // SSID): labels the inventory with the network it was taken from.
+    j += ",\"ctx\":{\"ip\":\"" + WiFi.localIP().toString() +
+         "\",\"gw\":\"" + WiFi.gatewayIP().toString() +
+         "\",\"mask\":\"" + WiFi.subnetMask().toString() +
+         "\",\"dns\":\"" + WiFi.dnsIP().toString() +
+         "\",\"ssid\":" + jsonStr(WiFi.SSID()) + "}";
+    j += ",\"devs\":[";
     for (int i = 0; i < netDevCount; i++) {
       if (i) j += ",";
       uint8_t *b = (uint8_t *)&netDevs[i].ip;
