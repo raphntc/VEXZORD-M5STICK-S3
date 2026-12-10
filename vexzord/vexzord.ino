@@ -421,6 +421,7 @@ uint8_t  scanBssid[MAX_SCAN][6];
 uint8_t  scanCh[MAX_SCAN];
 int8_t   scanRssi[MAX_SCAN];
 bool     scanEnc[MAX_SCAN];            // encrypted? (shown as a lock marker)
+uint32_t surveyAtMs = 0;               // millis() of the last full Wi-Fi scan (0 = never)
 
 // ---- WPA handshake / PMKID capture (promiscuous sniffer) ----
 // Reuses the Evil Twin scanner to pick a target, locks onto its channel, and
@@ -1799,6 +1800,23 @@ String dashboardPage() {
        "<p class=\"note\">Next: named lab sessions, radio job queue, progress, cancel and export for every tool.</p>"
        "</div>";
 
+  // Wi-Fi survey: per-channel congestion (1-13) + quietest channel from the
+  // last on-device scan (LCD target picker). Read-only here: the shared
+  // 2.4 GHz radio stays with the AP/dashboard while the web UI is up.
+  h += "<div class=\"card\" style=\"margin-top:12px\"><h2>&#128225; Wi-Fi Survey</h2>"
+       "<p style=\"color:var(--mut);font-size:12px;margin:0 0 10px\">"
+       "Channel congestion from the last on-device Wi-Fi scan (run one on the "
+       "LCD target picker first). Scores are a heuristic overlap estimate, "
+       "not a spectrum measurement; the bone bar is the quietest channel.</p>"
+       "<div style=\"display:flex;gap:8px;flex-wrap:wrap\">"
+       "<a class=\"btn sm primary\" onclick=\"survLoad()\" href=\"#\" id=\"wscan\">&#128225; Load survey</a>"
+       "</div>"
+       "<div id=\"wlog\" style=\"display:none;margin-top:10px\">"
+       "<div id=\"wbest\" style=\"font-size:12px;margin-bottom:8px\"></div>"
+       "<div id=\"wch\" style=\"display:flex;gap:3px;align-items:flex-end;height:64px\"></div>"
+       "<div id=\"waps\" style=\"max-height:220px;overflow-y:auto;font-size:11px;margin-top:10px\"></div>"
+       "</div></div>";
+
   // Actionable internal recon: ARP sweep of the connected network with
   // IP/MAC/vendor table and CSV/JSON export, reusing /api/netscan.
   h += "<div class=\"card\" style=\"margin-top:12px\"><h2>&#127760; Internal recon</h2>"
@@ -1921,6 +1939,21 @@ String dashboardPage() {
        "var a=document.createElement('a');"
        "a.href=URL.createObjectURL(new Blob([body],{type:mime}));a.download=name;a.click();"
        "URL.revokeObjectURL(a.href);return false;}";
+  h += "function survLoad(){"
+       "var b=document.getElementById('wscan'),l=document.getElementById('wlog');"
+       "if(!b||!l)return false;b.textContent='Loading...';l.style.display='block';"
+       "fetch('/api/survey').then(r=>r.json()).then(d=>{b.textContent='Load survey';"
+       "if(!d.ok){document.getElementById('wbest').textContent='Error: '+(d.err||'unknown');return;}"
+       "var age=d.age_s<0?'no full scan yet this boot':d.age_s+'s ago';"
+       "document.getElementById('wbest').innerHTML='<b>'+d.count+' APs</b> &middot; last scan '+age+' &middot; quietest channel: <b style=\"color:#e8dcc0\">ch '+d.best+'</b>';"
+       "document.getElementById('wch').innerHTML=(d.channels||[]).map(function(c){"
+       "var hgt=Math.max(3,Math.round(56*c.score/100));"
+       "var col=c.ch==d.best?'#e8dcc0':(c.score>66?'#c01818':c.score>33?'#7a1212':'#4a2326');"
+       "return '<div title=\"ch '+c.ch+': '+c.aps+' APs, congestion '+c.score+'\" style=\"flex:1;height:'+hgt+'px;background:'+col+';border-radius:2px 2px 0 0\"></div>';}).join('');"
+       "var t='<table class=ntbl><tr><td><b>SSID</b></td><td><b>BSSID</b></td><td><b>Ch</b></td><td><b>RSSI</b></td><td><b>Enc</b></td></tr>';"
+       "(d.aps||[]).forEach(function(x){t+='<tr><td>'+evtEsc(x.ssid)+'</td><td>'+x.bssid+'</td><td>'+x.ch+'</td><td>'+x.rssi+'</td><td>'+(x.enc?'yes':'open')+'</td></tr>';});"
+       "document.getElementById('waps').innerHTML=t+'</table>';"
+       "}).catch(()=>{b.textContent='Load survey';});return false;}";
   h += "function irAct(a,slot){if(a=='delete'&&!confirm('Delete IR slot '+(slot+1)+'?'))return false;"
        "fetch('/api/ir/'+a,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},"
        "body:'slot='+slot}).then(r=>r.json()).then(d=>{alert(d.ok?(a=='replay'?'IR sent':'Deleted'):'IR error');"
@@ -4619,6 +4652,68 @@ void registerRoutes() {
     webServer.send(HTTP_CODE, "application/json", j);
   });
 
+  // Wi-Fi survey: per-channel congestion (1-13) from the last on-device scan
+  // (scanNetworks). Heuristic, labelled as such: each AP contributes linear
+  // power 10^(rssi/10); a channel's score sums APs up to 4 channels away,
+  // weighted by 2.4 GHz overlap (1 - |d|/5), normalized 0..100 against the
+  // busiest channel. `best` is the quietest channel (ties prefer 1/6/11).
+  webServer.on("/api/survey", []() {
+    if (!requireAuth()) return;
+    double pw[MAX_SCAN];
+    int valid = 0;
+    for (int i = 0; i < scanCount; i++) {
+      pw[i] = 0;
+      if (scanCh[i] < 1 || scanCh[i] > 13) continue;   // partial fills (sta sniff)
+      pw[i] = pow(10.0, scanRssi[i] / 10.0);
+      valid++;
+    }
+    double score[14] = {0};
+    int cnt[14] = {0};
+    for (int c = 1; c <= 13; c++) {
+      for (int i = 0; i < scanCount; i++) {
+        if (pw[i] <= 0) continue;
+        int d = abs((int)scanCh[i] - c);
+        if (d <= 4) score[c] += pw[i] * (1.0 - d / 5.0);
+        if ((int)scanCh[i] == c) cnt[c]++;
+      }
+    }
+    double mx = 0;
+    for (int c = 1; c <= 13; c++) if (score[c] > mx) mx = score[c];
+    const int pref[13] = {1, 6, 11, 2, 7, 12, 3, 8, 13, 4, 9, 5, 10};
+    int best = 1; double bs = -1;
+    for (int k = 0; k < 13; k++) {
+      int c = pref[k];
+      if (bs < 0 || score[c] < bs) { bs = score[c]; best = c; }
+    }
+    long ageS = (surveyAtMs == 0) ? -1 : (long)((millis() - surveyAtMs) / 1000);
+    String j = "{\"ok\":true,\"count\":" + String(valid) +
+               ",\"age_s\":" + String(ageS) +
+               ",\"best\":" + String(best) + ",\"channels\":[";
+    for (int c = 1; c <= 13; c++) {
+      if (c > 1) j += ",";
+      int n = (mx > 0) ? (int)lround(100.0 * score[c] / mx) : 0;
+      j += "{\"ch\":" + String(c) + ",\"aps\":" + String(cnt[c]) +
+           ",\"score\":" + String(n) + "}";
+    }
+    j += "],\"aps\":[";
+    bool first = true;
+    for (int i = 0; i < scanCount; i++) {
+      if (pw[i] <= 0) continue;
+      if (!first) j += ",";
+      first = false;
+      char mac[18]; snprintf(mac, sizeof(mac), "%02X:%02X:%02X:%02X:%02X:%02X",
+        scanBssid[i][0], scanBssid[i][1], scanBssid[i][2],
+        scanBssid[i][3], scanBssid[i][4], scanBssid[i][5]);
+      j += "{\"ssid\":" + jsonStr(scanSsid[i]) +
+           ",\"bssid\":\"" + String(mac) + "\"" +
+           ",\"ch\":" + String((int)scanCh[i]) +
+           ",\"rssi\":" + String((int)scanRssi[i]) +
+           ",\"enc\":" + String(scanEnc[i] ? "true" : "false") + "}";
+    }
+    j += "]}";
+    webServer.send(HTTP_CODE, "application/json", j);
+  });
+
   // ---- IR Lab (operator-only): list / replay / delete / export captures ----
   webServer.on("/api/ir/list", []() {
     if (!requireAuth()) return;
@@ -4749,6 +4844,7 @@ void scanNetworks() {
     scanEnc[scanCount]  = (WiFi.encryptionType(i) != WIFI_AUTH_OPEN);
     scanCount++;
   }
+  surveyAtMs = millis();               // dashboard survey freshness (/api/survey)
   WiFi.scanDelete();
 }
 

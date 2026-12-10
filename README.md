@@ -149,7 +149,7 @@ The web dashboard at `http://172.0.0.1/admin` is the central control panel for t
 | **Overview** | Live status cards — Evil Portal (SSID, channel, souls, AP MAC), WiFi Duck (payload status, BLE mode), BLE Arsenal (spam mode, GATT clone target), Network (STA uplink, devices found), System (flash usage, webhook, auth, template, sound, ambient soundtrack toggle, heap/PSRAM health) and an **Event Timeline** card (this boot's observed moments — boot, client joins, captures, handshakes, IR learn/replay — with a 15-minute activity graph and JSON/CSV export). Quick links to Config, Files, and OTA. |
 | **Souls** | Captured credentials table with real-time filter (match count, empty state, term kept for the browser session), export (CSV / JSON / PCAP), and purge. Newest 50 in RAM; full history on flash. |
 | **Duck** | DuckyScript editor with Run / Stop, saved payloads manager, built-in payload library (44 payloads), import/export, and auto-exec toggle. |
-| **Recon** | Live status of all 15 recon tools, plus actionable cards: Internal recon (ARP sweep + export, headed by the connected network's context — SSID, own IP, gateway, mask, DNS), IR Crypt (replay/delete/export) and BLE Crypt (advertiser timeline, kind filter, CSV/JSON export). |
+| **Recon** | Live status of all 15 recon tools, plus actionable cards: Wi-Fi Survey (per-channel 1–13 congestion chart from the last on-device scan, quietest channel highlighted, AP table), Internal recon (ARP sweep + export, headed by the connected network's context — SSID, own IP, gateway, mask, DNS), IR Crypt (replay/delete/export) and BLE Crypt (advertiser timeline, kind filter, CSV/JSON export). |
 
 The dashboard auto-refreshes via AJAX, is protected by HTTP Basic Auth (configurable), and includes horror-themed CSS with blood drip animations, glitch effects, and a reactive skull mascot that changes mood based on portal activity.
 
@@ -413,6 +413,7 @@ Runtime settings (beep, ambient soundtrack, speaker volume, brightness, screen f
 | `/api/status` | 🛡️ Operator 🔑 | Live JSON status (captures, uptime, heap/PSRAM, battery, ambient soundtrack, event count, recon module data) |
 | `/api/ambient` (POST) | 🛡️ Operator 🔑 | Toggle the macabre ambient soundtrack (`on=1` / `on=0`), persisted to NVS |
 | `/api/netscan` | 🛡️ Operator 🔑 | Network scan results as JSON, with the STA uplink context (SSID, own IP, gateway, mask, DNS) in `ctx` |
+| `/api/survey` | 🛡️ Operator 🔑 | Wi-Fi survey from the last on-device scan: per-channel (1–13) AP counts + congestion score (2.4 GHz overlap heuristic, 0–100), quietest channel (`best`), scan age (`age_s`) and the AP list (SSID/BSSID/channel/RSSI/encrypted) |
 | `/api/ir/list` · `/api/ir/replay` · `/api/ir/delete` · `/api/ir/export.json` | 🛡️ Operator 🔑 | IR Lab: list, replay, delete and export saved IR captures |
 | `/api/ble/list` · `/api/ble/export.json` | 🛡️ Operator 🔑 | BLE Crypt: advertiser timeline with heuristic tracker/beacon classification |
 | `/api/events.json` | 🛡️ Operator 🔑 | Event timeline: this boot's observed moments (uptime-stamped) + 15-minute activity buckets |

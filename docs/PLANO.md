@@ -57,7 +57,8 @@ com contagem "x de y", estado vazio e termo salvo na sessão do navegador.
 - [x] Busca/filtro de capturas com contagem, vazio explícito e termo salvo
       na sessão; [ ] paginação da tabela (hoje teto de 50 em RAM)
 - **O que ainda falta, em prioridade:** 1) aba Recon completa (survey
-  Wi-Fi, gráfico de canais, enumeração por host — seção 6.4); 2) sessões
+  Wi-Fi e gráfico de canais entregues em 2026-12-10; faltam enumeração por
+  host e hosts clicáveis — seção 6.4); 2) sessões
   de lab e radio manager com estado/progresso/cancelar por ferramenta
   (seção 7, agora apoiadas no ring de eventos); 3) paginação de capturas
   e temperatura se houver API confiável; 4) `prefers-reduced-motion`,
@@ -82,8 +83,14 @@ integrados à interface web.
 **6.1 Survey Wi-Fi detalhado**
 - [ ] Por AP: autenticação/cifra, RSSI atual/mín/máx, primeira/última vez visto,
       histórico curto de RSSI; largura de canal quando o driver expuser
-- [ ] Congestionamento por canal (1–13) com gráfico no dashboard e sugestão do
-      canal menos ocupado; APs com mesmo SSID e BSSIDs diferentes agrupados
+- [x] Congestionamento por canal (1–13) com gráfico no dashboard e sugestão do
+      canal menos ocupado — entrega de 2026-12-10: card "Wi-Fi Survey" na aba
+      Recon + `GET /api/survey` (autenticado) sobre o último scan do LCD;
+      score heurístico de sobreposição 2,4 GHz (potência linear por AP,
+      vizinhos até ±4 canais com peso `1-|d|/5`, normalizado 0–100), canal
+      mais silencioso destacado em osso, `best`/`age_s` na API e tabela de APs
+      (SSID/BSSID/canal/RSSI/enc). Falta: APs com mesmo SSID agrupados;
+      [ ] agrupamento mesmo-SSID/BSSID diferente segue na fila
 - [ ] Clientes por AP (estações associadas, RSSI, tempo de observação) e SSIDs
       procurados em probe requests agregados por cliente
 - [ ] Alertas: cliente novo, AP gêmeo (mesmo SSID, BSSID novo), salto de RSSI/canal
@@ -108,7 +115,8 @@ integrados à interface web.
 - [ ] Exportação JSON/CSV do inventário + enumerações por sessão de lab
 
 **6.4 Dashboard**
-- [ ] Aba Recon completa: survey Wi-Fi, gráfico de canais, hosts clicáveis,
+- [ ] Aba Recon completa: survey Wi-Fi e gráfico de canais entregues
+      (2026-12-10, card Wi-Fi Survey + `/api/survey`); faltam hosts clicáveis,
       enumeração por host, SSDP/mDNS e resultados consolidados
 - [ ] Estados claros (executando/progresso/erro/último resultado) sem travar a UI;
       estruturas de resultado compartilhadas entre LCD e web
