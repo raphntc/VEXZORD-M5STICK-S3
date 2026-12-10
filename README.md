@@ -48,7 +48,8 @@ Este projeto **não é afiliado, endossado ou suportado pelo Facebook/Meta** nem
 
 <img src="media/layout_anim.gif" alt="VEXZORD boot sequence and main menu, rendered from the firmware drawing code" width="480">
 
-▶️ **[Watch with sound (MP4)](media/layout_anim.mp4)** — boot organ, evil laugh, ambient soundtrack and menu bone-clicks, synthesized from the firmware's own notes.
+▶️ **Watch with sound** — boot organ, evil laugh, ambient soundtrack and menu bone-clicks, synthesized from the firmware's own notes.
+https://github.com/user-attachments/assets/b7b46092-199e-4546-b019-b2c719363725
 
 <table>
 <tr>
