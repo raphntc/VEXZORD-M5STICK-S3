@@ -1232,8 +1232,7 @@ String creds() {
     ".btn.primary:hover{background:linear-gradient(135deg,#6e0a0a,#b11212);box-shadow:0 0 18px rgba(150,10,12,.6)}"
     ".btn.danger{border-color:var(--blood);color:#ff6b6b;background:rgba(150,10,12,.08)}"
     ".btn.danger:hover{background:var(--blood);color:#fff;box-shadow:0 0 18px rgba(255,36,32,.5)}"
-    "    ".btn.sm{padding:5px 10px;font-size:10px}"
-    ".btn:disabled{opacity:.35;cursor:default}""
+    ".btn.sm{padding:5px 10px;font-size:10px}"
 
     "table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);"
     "border-radius:6px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.4)}"
