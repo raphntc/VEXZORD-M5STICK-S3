@@ -44,21 +44,25 @@ da trilha ambiente no card System (`POST /api/ambient` autenticado,
 `ambient_on`/`ambient_playing` em `/api/status`), saúde ampliada (heap
 livre/mínimo e PSRAM livre/total no card e na API) e filtro de capturas
 com contagem "x de y", estado vazio e termo salvo na sessão do navegador.
-- [ ] Gráfico de atividade (clientes/capturas ao longo do tempo) na aba Overview
-- [ ] Linha do tempo de eventos (cliente entrou, captura, handshake) com exportação
+- [x] Gráfico de atividade na aba Overview: buckets por minuto dos últimos
+      15 min a partir do ring de eventos (barras no card Event Timeline)
+- [x] Linha do tempo de eventos (boot, cliente entrou, captura, handshake,
+      IR learn/replay, ambiente, purge) com exportação JSON/CSV
+      (`/api/events.json`, `/api/events.csv`) — entrega de 2026-12-09:
+      ring de sessão em RAM (64 eventos, timestamps de uptime, sem relógio
+      de parede inventado); é a base para as sessões de lab da seção 7
 - [x] Saúde do dispositivo: bateria, uptime, heap livre/mínimo, PSRAM e
       flash (tiles + card System + `/api/status`); temperatura fica de fora
       até haver leitura confiável no StickS3
 - [x] Busca/filtro de capturas com contagem, vazio explícito e termo salvo
       na sessão; [ ] paginação da tabela (hoje teto de 50 em RAM)
-- **O que ainda falta, em prioridade:** 1) timeline de eventos + gráfico
-  de atividade (precisa de um ring de eventos real no firmware, sem
-  inventar histórico); 2) aba Recon completa (survey Wi-Fi, gráfico de
-  canais, enumeração por host — seção 6.4); 3) sessões de lab e radio
-  manager com estado/progresso/cancelar por ferramenta (seção 7);
-  4) paginação de capturas e temperatura se houver API confiável;
-  5) `prefers-reduced-motion`, modo silêncio do túmulo e frases por
-  evento editáveis (seção 9).
+- **O que ainda falta, em prioridade:** 1) aba Recon completa (survey
+  Wi-Fi, gráfico de canais, enumeração por host — seção 6.4); 2) sessões
+  de lab e radio manager com estado/progresso/cancelar por ferramenta
+  (seção 7, agora apoiadas no ring de eventos); 3) paginação de capturas
+  e temperatura se houver API confiável; 4) `prefers-reduced-motion`,
+  modo silêncio do túmulo e frases por evento editáveis (seção 9).
+  (Timeline de eventos + gráfico de atividade entregues em 2026-12-09.)
 
 ### 5. README / imagens
 - [x] Mapa visual dos menus (`media/menu_map.svg`) linkado no README

