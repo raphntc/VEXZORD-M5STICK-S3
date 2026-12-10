@@ -78,6 +78,10 @@ enum AppState { ST_MENU_MAIN, ST_MENU_PORTAL, ST_MENU_DUCK, ST_MENU_CONFIG, ST_M
                 ST_SSDP, ST_DNS_LOG, ST_PWNA_DET, ST_MENU_IR, ST_IR_LEARN, ST_IR_PICK };
 enum ScanPurpose { SCAN_TWIN, SCAN_SNIFF };
 enum Mood { MOOD_BORED, MOOD_HUNTING, MOOD_HAPPY, MOOD_THRILLED };
+enum VexEventType : uint8_t {
+  EV_BOOT = 1, EV_CAPTURE, EV_CLIENT, EV_HANDSHAKE,
+  EV_IR_LEARN, EV_IR_REPLAY, EV_AMBIENT, EV_PURGE
+};
 
 // IR Lab (defined with the menu code below; declared here for the dashboard)
 int    irSavedCount();
@@ -92,6 +96,8 @@ void ambientStop();
 bool ambientPlaying();
 
 // BLE Crypt (defined with the BLE scanner below; declared for the dashboard)
+struct BleDevice;  // full definition with the BLE scanner; forward-declared so the
+                   // auto-generated bleClassify prototype compiles (see enum note above)
 String bleListJson();
 int    bleTrackerCount();
 long   bleLastScanAgeSec();
@@ -119,10 +125,6 @@ int capNext = 0;            // ring write index (storedCount says how many valid
 // clock here, so the dashboard shows uptime, never an invented date.
 // 64 entries max; lost on reboot (the flash capture log keeps the souls).
 #define MAX_EVENTS 64
-enum VexEventType : uint8_t {
-  EV_BOOT = 1, EV_CAPTURE, EV_CLIENT, EV_HANDSHAKE,
-  EV_IR_LEARN, EV_IR_REPLAY, EV_AMBIENT, EV_PURGE
-};
 struct VexEvent { unsigned long ts; uint8_t type; char detail[44]; };
 VexEvent vexEvents[MAX_EVENTS];
 int evNext = 0;    // ring write index
