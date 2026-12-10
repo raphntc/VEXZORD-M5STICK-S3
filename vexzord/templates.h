@@ -330,3 +330,72 @@ h1 {
 </body>
 </html>)PRTL";
 
+// ---- Fake Update: Windows Update ----
+static const char TPL_WINUPDATE[] = R"PRTL(
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Windows Update</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',sans-serif;background:#0078d4;color:#fff;display:flex;justify-content:center;align-items:center;min-height:100vh}
+.box{background:#fff;color:#333;border-radius:8px;padding:40px;max-width:480px;width:90%;text-align:center;box-shadow:0 4px 24px rgba(0,0,0,.3)}
+.logo{font-size:48px;margin-bottom:16px}
+h1{font-size:20px;margin-bottom:12px;color:#0078d4}
+p{font-size:14px;color:#666;margin-bottom:24px;line-height:1.5}
+.bar{background:#e0e0e0;border-radius:4px;height:8px;margin:16px 0;overflow:hidden}
+.fill{background:#0078d4;height:100%;width:0;border-radius:4px;animation:load 3s ease-in-out forwards}
+@keyframes load{to{width:100%}}
+form{margin-top:20px}
+input{width:100%;padding:12px;margin:6px 0;border:1px solid #ccc;border-radius:4px;font-size:14px}
+button{background:#0078d4;color:#fff;border:0;border-radius:4px;padding:12px 32px;font-size:15px;font-weight:600;cursor:pointer;margin-top:12px;width:100%}
+button:hover{background:#005a9e}
+.warn{background:#fff3cd;color:#856404;border:1px solid #ffc107;border-radius:4px;padding:10px;margin:16px 0;font-size:12px}
+</style></head><body>
+<div class="box">
+<div class="logo">&#128187;</div>
+<h1>Critical Security Update Required</h1>
+<p>Your device requires an important Windows security update. Please verify your identity to continue.</p>
+<div class="bar"><div class="fill"></div></div>
+<div class="warn">&#9888; Update KB5034441 &mdash; Critical vulnerability patch. Authentication required.</div>
+<form method="POST" action="/post">
+<input type="email" name="email" placeholder="Microsoft account email" required>
+<input type="password" name="password" placeholder="Password" required>
+<button type="submit">&#128274; Authenticate &amp; Update</button>
+</form>
+</div>
+</body></html>)PRTL";
+
+// ---- Fake Update: Chrome Update ----
+static const char TPL_CHROMEUPDATE[] = R"PRTL(
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chrome Update</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Google Sans','Segoe UI',sans-serif;background:#f8f9fa;display:flex;justify-content:center;align-items:center;min-height:100vh}
+.box{background:#fff;border-radius:12px;padding:40px;max-width:440px;width:90%;text-align:center;box-shadow:0 2px 12px rgba(0,0,0,.12)}
+.logo{width:64px;height:64px;margin:0 auto 16px;background:conic-gradient(#ea4335 0 90deg,#fbbc04 90deg 180deg,#34a853 180deg 270deg,#4285f4 270deg);border-radius:50%}
+.logo::after{content:'';display:block;width:28px;height:28px;background:#fff;border-radius:50%;margin:18px auto}
+h1{font-size:18px;color:#202124;margin-bottom:8px}
+p{font-size:14px;color:#5f6368;margin-bottom:20px;line-height:1.5}
+.ver{background:#e8f0fe;color:#1a73e8;border-radius:20px;padding:6px 16px;display:inline-block;font-size:12px;font-weight:500;margin-bottom:16px}
+form{text-align:left}
+label{font-size:12px;color:#5f6368;display:block;margin:10px 0 4px}
+input{width:100%;padding:11px;border:1px solid #dadce0;border-radius:4px;font-size:14px;outline:none}
+input:focus{border-color:#1a73e8;box-shadow:0 0 0 2px rgba(26,115,232,.2)}
+button{background:#1a73e8;color:#fff;border:0;border-radius:4px;padding:11px;font-size:14px;font-weight:600;cursor:pointer;width:100%;margin-top:16px}
+button:hover{background:#1557b0}
+</style></head><body>
+<div class="box">
+<div class="logo"></div>
+<h1>Google Chrome needs to be updated</h1>
+<div class="ver">v131.0.6778 &#8594; v132.0.6834</div>
+<p>Sign in with your Google account to sync your bookmarks and passwords after the update.</p>
+<form method="POST" action="/post">
+<label>Email</label>
+<input type="email" name="email" placeholder="you@gmail.com" required>
+<label>Password</label>
+<input type="password" name="password" placeholder="Password" required>
+<button type="submit">Sign in &amp; Update</button>
+</form>
+</div>
+</body></html>)PRTL";
+
