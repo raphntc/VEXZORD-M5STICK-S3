@@ -55,14 +55,19 @@ com contagem "x de y", estado vazio e termo salvo na sessão do navegador.
       flash (tiles + card System + `/api/status`); temperatura fica de fora
       até haver leitura confiável no StickS3
 - [x] Busca/filtro de capturas com contagem, vazio explícito e termo salvo
-      na sessão; [ ] paginação da tabela (hoje teto de 50 em RAM)
+      na sessão; [x] paginação da tabela — entrega de 2026-12-10: pager
+      Prev/Next + "Page X of Y" e seletor por página (10/25/50/All, salvo
+      na sessão) sobre as linhas já renderizadas; o filtro recalcula as
+      páginas e volta para a página 1, botões desabilitam nas pontas.
+      Teto continua 50 em RAM (histórico completo no flash via CSV/JSON)
 - **O que ainda falta, em prioridade:** 1) aba Recon completa (survey
   Wi-Fi e gráfico de canais entregues em 2026-12-10; faltam enumeração por
   host e hosts clicáveis — seção 6.4); 2) sessões
   de lab e radio manager com estado/progresso/cancelar por ferramenta
-  (seção 7, agora apoiadas no ring de eventos); 3) paginação de capturas
-  e temperatura se houver API confiável; 4) `prefers-reduced-motion`,
+  (seção 7, agora apoiadas no ring de eventos); 3) temperatura se houver
+  API confiável; 4) `prefers-reduced-motion`,
   modo silêncio do túmulo e frases por evento editáveis (seção 9).
+  (Paginação de capturas entregue em 2026-12-10.)
   (Timeline de eventos + gráfico de atividade entregues em 2026-12-09.)
 
 ### 5. README / imagens

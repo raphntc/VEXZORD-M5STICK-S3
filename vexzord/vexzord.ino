@@ -1159,7 +1159,8 @@ String creds() {
     ".btn.primary:hover{background:linear-gradient(135deg,#6e0a0a,#b11212);box-shadow:0 0 18px rgba(150,10,12,.6)}"
     ".btn.danger{border-color:var(--blood);color:#ff6b6b;background:rgba(150,10,12,.08)}"
     ".btn.danger:hover{background:var(--blood);color:#fff;box-shadow:0 0 18px rgba(255,36,32,.5)}"
-    ".btn.sm{padding:5px 10px;font-size:10px}"
+    "    ".btn.sm{padding:5px 10px;font-size:10px}"
+    ".btn:disabled{opacity:.35;cursor:default}""
 
     "table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);"
     "border-radius:6px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.4)}"
@@ -1413,7 +1414,14 @@ String dashboardPage() {
               "<p class=\"note\" id=\"fcount\"></p>"
               "<table id=\"ct\"><thead><tr><th class=\"idx\">#</th><th>Identity</th><th>Secret</th>"
               "<th class=\"time\">Captured</th></tr></thead><tbody>" + rows + "</tbody></table>"
-              "<div class=\"empty\" id=\"fnone\" style=\"display:none\">No souls match that filter.</div>";
+              "<div class=\"empty\" id=\"fnone\" style=\"display:none\">No souls match that filter.</div>"
+              "<div id=\"pager\" style=\"display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap\">"
+              "<button class=\"btn sm\" id=\"pprev\" onclick=\"capGo(-1)\">&#171; Prev</button>"
+              "<span id=\"plabel\" class=\"note\"></span>"
+              "<button class=\"btn sm\" id=\"pnext\" onclick=\"capGo(1)\">Next &#187;</button>"
+              "<label class=\"note\">Per page <select id=\"psize\" onchange=\"capSizeSet(this.value)\" style=\"padding:4px;border-radius:6px\">"
+              "<option value=\"10\">10</option><option value=\"25\">25</option><option value=\"50\">50</option><option value=\"9999\">All</option>"
+              "</select></label></div>";
   }
 
   String css =
@@ -1509,6 +1517,7 @@ String dashboardPage() {
     ".btn.sm{padding:5px 10px;font-size:10px}"
     ".btn.stop{border-color:var(--danger);color:#ff9a9d}"
     ".btn.stop:hover{background:var(--danger);color:#fff}"
+    ".btn:disabled{opacity:.35;cursor:default}"
     "table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);"
     "border-radius:6px;overflow:hidden}"
     "thead th{background:#0a0304;color:#ff8a8a;text-align:left;font-size:10px;text-transform:uppercase;"
@@ -1879,12 +1888,28 @@ String dashboardPage() {
 
   // ---- JavaScript ----
   h += "<script>";
-  h += "function flt(){var f=document.getElementById('f');if(!f)return;var q=f.value.toLowerCase(),n=0,t=0;"
-       "try{sessionStorage.setItem('vexflt',f.value);}catch(e){}"
+  h += "var capPage=1,capSize=10;"
+       "function capApply(){var f=document.getElementById('f');if(!f)return;"
+       "var q=f.value.toLowerCase(),rows=[],t=0;"
        "document.querySelectorAll('#ct tbody tr').forEach(function(x){t++;"
-       "var show=x.innerText.toLowerCase().indexOf(q)>=0;x.style.display=show?'':'none';if(show)n++;});"
-       "var c=document.getElementById('fcount');if(c)c.textContent=n+' of '+t+' souls shown';"
-       "var e=document.getElementById('fnone');if(e)e.style.display=n?'none':'block';}"
+       "if(x.innerText.toLowerCase().indexOf(q)>=0)rows.push(x);});"
+       "var pages=Math.max(1,Math.ceil(rows.length/capSize));"
+       "if(capPage>pages)capPage=pages;if(capPage<1)capPage=1;"
+       "document.querySelectorAll('#ct tbody tr').forEach(function(x){x.style.display='none';});"
+       "rows.slice((capPage-1)*capSize,capPage*capSize).forEach(function(x){x.style.display='';});"
+       "var c=document.getElementById('fcount');if(c)c.textContent=rows.length+' of '+t+' souls shown';"
+       "var e=document.getElementById('fnone');if(e)e.style.display=rows.length?'none':'block';"
+       "var lb=document.getElementById('plabel');if(lb)lb.textContent='Page '+capPage+' of '+pages;"
+       "var pv=document.getElementById('pprev'),nx=document.getElementById('pnext');"
+       "if(pv)pv.disabled=capPage<=1;if(nx)nx.disabled=capPage>=pages;"
+       "var pg=document.getElementById('pager');if(pg)pg.style.display=t?'flex':'none';}"
+       "function flt(){var f=document.getElementById('f');if(!f)return;"
+       "try{sessionStorage.setItem('vexflt',f.value);}catch(e){}"
+       "capPage=1;capApply();}"
+       "function capGo(d){capPage+=d;capApply();}"
+       "function capSizeSet(v){capSize=+v||10;capPage=1;"
+       "try{sessionStorage.setItem('vexsize',String(capSize));}catch(e){}"
+       "capApply();}"
        "function ambToggle(){var b=document.getElementById('ambbtn');if(!b)return false;"
        "var on=b.dataset.on=='1'?'0':'1';"
        "fetch('/api/ambient',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'on='+on})"
@@ -2010,7 +2035,10 @@ String dashboardPage() {
        "if(d.ambient_on!=null)ambShow(d.ambient_on);"
        "}).catch(()=>{});}";
   h += "try{var _f=document.getElementById('f'),_q=sessionStorage.getItem('vexflt');"
-       "if(_f&&_q)_f.value=_q;}catch(e){} flt();";
+       "if(_f&&_q)_f.value=_q;}catch(e){}"
+       "try{var _s=+sessionStorage.getItem('vexsize');"
+       "if(_s&&[10,25,50,9999].indexOf(_s)>=0)capSize=_s;}catch(e){}"
+       "var _ps=document.getElementById('psize');if(_ps)_ps.value=String(capSize);flt();";
   h += "dkLst();dkPoll();setInterval(dkPoll,2000);";
   h += "evtPoll();setInterval(evtPoll,5000);";
   if (autoRefresh > 0) h += "setInterval(poll," + String(autoRefresh * 1000) + ");";

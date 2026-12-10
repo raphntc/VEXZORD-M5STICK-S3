@@ -147,7 +147,7 @@ The web dashboard at `http://172.0.0.1/admin` is the central control panel for t
 | Tab | What it shows |
 | --- | --- |
 | **Overview** | Live status cards — Evil Portal (SSID, channel, souls, AP MAC), WiFi Duck (payload status, BLE mode), BLE Arsenal (spam mode, GATT clone target), Network (STA uplink, devices found), System (flash usage, webhook, auth, template, sound, ambient soundtrack toggle, heap/PSRAM health) and an **Event Timeline** card (this boot's observed moments — boot, client joins, captures, handshakes, IR learn/replay — with a 15-minute activity graph and JSON/CSV export). Quick links to Config, Files, and OTA. |
-| **Souls** | Captured credentials table with real-time filter (match count, empty state, term kept for the browser session), export (CSV / JSON / PCAP), and purge. Newest 50 in RAM; full history on flash. |
+| **Souls** | Captured credentials table with real-time filter (match count, empty state, term kept for the browser session) and pagination (10/25/50/all per page, page kept in sync with the filter, size saved for the session), export (CSV / JSON / PCAP), and purge. Newest 50 in RAM; full history on flash. |
 | **Duck** | DuckyScript editor with Run / Stop, saved payloads manager, built-in payload library (44 payloads), import/export, and auto-exec toggle. |
 | **Recon** | Live status of all 15 recon tools, plus actionable cards: Wi-Fi Survey (per-channel 1–13 congestion chart from the last on-device scan, quietest channel highlighted, AP table), Internal recon (ARP sweep + export, headed by the connected network's context — SSID, own IP, gateway, mask, DNS), IR Crypt (replay/delete/export) and BLE Crypt (advertiser timeline, kind filter, CSV/JSON export). |
 
