@@ -71,11 +71,11 @@ https://github.com/user-attachments/assets/b7b46092-199e-4546-b019-b2c719363725
 </tr>
 <tr>
 <td align="center"><b>Live Dashboard</b></td>
-<td align="center"><b>Recon Suite (14 tools)</b></td>
+<td align="center"><b>Recon Suite (24 tools)</b></td>
 </tr>
 <tr>
 <td><img src="media/dashboard.svg" alt="Evil Portal dashboard — SSID, victim count, skull mascot" width="360"></td>
-<td><img src="media/recon.svg" alt="Recon submenu — Probe Sniffer, Beacon Flood, Karma, BLE Scan, BLE Spam + 9 more" width="360"></td>
+<td><img src="media/recon.svg" alt="Recon submenu — Probe Sniffer, Beacon Flood, Karma, BLE Scan, BLE Spam + 19 more" width="360"></td>
 </tr>
 </table>
 
@@ -103,7 +103,7 @@ https://github.com/user-attachments/assets/b7b46092-199e-4546-b019-b2c719363725
   - [Evil Portal](#-evil-portal)
   - [Operator Dashboard](#️-operator-dashboard-admin)
   - [WiFi Duck](#-wifi-duck-badusb)
-  - [Recon Suite (15 tools)](#️-recon-suite-15-tools)
+  - [Recon Suite (24 tools)](#️-recon-suite-24-tools)
   - [Webhook Exfil](#-webhook-exfil-sta-uplink)
   - [Horror Theme](#-horror-theme)
   - [OTA & Misc](#️-ota-updates--misc)
@@ -121,7 +121,7 @@ https://github.com/user-attachments/assets/b7b46092-199e-4546-b019-b2c719363725
 
 ## <a id="about"></a>📖 About
 
-**VEXZORD** is a multi-tool offensive-security firmware for the **M5StickS3** (ESP32-S3). Everything — captive-portal phishing, USB/BLE keystroke injection, BLE advertisement flooding, GATT device cloning, WPA handshake capture, and a 14-tool recon suite — runs on a single pocket-sized device with a horror-themed UI.
+**VEXZORD** is a multi-tool offensive-security firmware for the **M5StickS3** (ESP32-S3). Everything — captive-portal phishing, USB/BLE keystroke injection, BLE advertisement flooding, GATT device cloning, WPA handshake capture, and a 24-tool recon suite — runs on a single pocket-sized device with a horror-themed UI.
 
 Built on the **M5Unified** driver stack with **LittleFS** persistence (captures, payloads, and settings survive reboots). The MAC randomizer in the config menu rotates your AP address on every portal start.
 
@@ -134,13 +134,18 @@ Built on the **M5Unified** driver stack with **LittleFS** persistence (captures,
 
 ### 🎣 Evil Portal
 - **Captive-portal honeypot** — open Wi-Fi AP with DNS spoofing; any URL redirects to the fake login page.
-- **Selectable templates** — Facebook, Google, Microsoft, Starlink, Amazon, Instagram (Instagram's "Log in with Facebook" reuses the Facebook page). Choose from `/settings`.
+- **Selectable templates** — Facebook, Google, Microsoft, Starlink, Amazon, Instagram (Instagram's "Log in with Facebook" reuses the Facebook page), plus fake-update pages (Windows Update, Chrome Update). Choose from `/settings`.
 - **Evil Twin (auto-clone)** — scan 2.4 GHz APs on the device, pick a target, clone its SSID/channel on an open AP, and deauth the real AP so clients roam to the clone. The victim sees a "router security update" page asking for the Wi-Fi password.
 - **WPA handshake / PMKID capture** — lock onto a target's channel, deauth its clients, sniff EAPOL key frames + a beacon to a `.pcap` on flash. Download at `/capture.pcap` and crack offline with `hcxpcapngtool` + `hashcat -m 22000`.
 - **Captures persisted to flash** — every submission is appended to LittleFS (8 MB flash); the RAM ring buffer (newest 50) feeds the live LCD/dashboard; CSV/JSON exports stream the full history. Auto-rotation keeps the log bounded.
 - **On-screen QR loot retrieval** — tap **BtnA** on the live dashboard to show a QR code for `/admin` or `/export.csv`. Join the AP, scan, pull loot to a phone.
 - **Reactive mascot** — the boot skull lives on the dashboard: bored with no one connected, hunting when devices join, cackling on each capture, eyes flare when a WPA handshake lands.
 - **Skull Life** — the mascot remembers its life across reboots (NVS, written at most once a minute): life sessions, completed 5-minute vigil epochs, best hunger (activity) ever, hunting vs. bored time and souls this session vs. lifetime. Shown in the **Skull Session** card on `/admin`, exposed in `/api/status` and exportable as JSON at `/api/skull-life.json`. Its pt-BR phrases rotate per mood without repeating in sequence, on the LCD and on the web.
+- **Post-Connection options** (toggles in `/settings`, persisted to NVS, status card in the dashboard's Recon tab):
+  - **Smart Portal** — picks the template automatically from the requested Host (Google/Gmail/YouTube, Microsoft/Outlook, Starlink, Amazon, Instagram, Facebook/Meta, update/download → Windows Update), falling back to the selected default.
+  - **JS Form Inject** — appends a form-capture script to portal pages (including the Evil Twin page), so any form submit is also POSTed to `/post`.
+  - **Evil Redirect** — 302-redirects victim HTTP requests to a custom URL (operator paths `/post`, `/admin`, `/settings`, `/api/*` excluded; not active during Evil Twin).
+  - **HTTP Logger** — ring buffer of the last 60 client requests (method, host, URI, user-agent, age), viewable in the dashboard and at `/api/httplog`.
 
 ### 🖥️ Operator Dashboard (`/admin`)
 
@@ -153,7 +158,7 @@ The web dashboard at `http://172.0.0.1/admin` is the central control panel for t
 | **Overview** | Live status cards — Evil Portal (SSID, channel, souls, AP MAC), WiFi Duck (payload status, BLE mode), BLE Arsenal (spam mode, GATT clone target), Network (STA uplink, devices found), System (flash usage, webhook, auth, template, sound, ambient soundtrack toggle, heap/PSRAM health) and an **Event Timeline** card (this boot's observed moments — boot, client joins, captures, handshakes, IR learn/replay — with a 15-minute activity graph and JSON/CSV export). Quick links to Config, Files, and OTA. |
 | **Souls** | Captured credentials table with real-time filter (match count, empty state, term kept for the browser session) and pagination (10/25/50/all per page, page kept in sync with the filter, size saved for the session), export (CSV / JSON / PCAP), and purge. Newest 50 in RAM; full history on flash. |
 | **Duck** | DuckyScript editor with Run / Stop, saved payloads manager, built-in payload library (44 payloads), import/export, and auto-exec toggle. |
-| **Recon** | Live status of all 15 recon tools, plus actionable cards: Wi-Fi Survey (per-channel 1–13 congestion chart from the last on-device scan, quietest channel highlighted, AP table), Internal recon (ARP sweep + export, headed by the connected network's context — SSID, own IP, gateway, mask, DNS), IR Crypt (replay/delete/export) and BLE Crypt (advertiser timeline, kind filter, CSV/JSON export). |
+| **Recon** | Live status grid of all 24 recon tools (Ops Center), plus actionable cards: Post-Connection (Smart Portal / JS Form Inject / Evil Redirect state + HTTP log viewer), Wi-Fi Survey (per-channel 1–13 congestion chart from the last on-device scan, quietest channel highlighted, AP table), Internal recon (ARP sweep + export, headed by the connected network's context — SSID, own IP, gateway, mask, DNS), IR Crypt (replay/delete/export) and BLE Crypt (advertiser timeline, kind filter, CSV/JSON export). |
 
 The dashboard auto-refreshes via AJAX, is protected by HTTP Basic Auth (configurable), and includes horror-themed CSS with blood drip animations, glitch effects, and a reactive skull mascot that changes mood based on portal activity.
 
@@ -166,7 +171,7 @@ The dashboard auto-refreshes via AJAX, is protected by HTTP Basic Auth (configur
 - **On-device arming** — **BtnB** cycles the armed payload (shown on LCD), **BtnA** fires it, **hold BtnB** to exit.
 - **Auto-exec on start** — the saved default payload fires the instant the Duck starts (plug-and-go drop).
 
-### 🛰️ Recon Suite (15 tools)
+### 🛰️ Recon Suite (24 tools)
 - **Probe Sniffer** — passively captures probe requests from nearby phones; lists the SSIDs they seek with a hit count.
 - **Karma** — same probe scan, but tap **BtnA** to instantly clone the most-requested SSID into an open captive portal.
 - **Beacon Flood** — sprays junk SSIDs across channels, flooding nearby device lists.
@@ -182,6 +187,15 @@ The dashboard auto-refreshes via AJAX, is protected by HTTP Basic Auth (configur
 - **DNS Logger** — when the portal is running, logs all domain names that connected clients attempt to visit (captured from HTTP Host headers). Shows browsing intent in real time — what sites victims were trying to reach.
 - **IR Lab** — learn a remote control's infrared signal with the onboard RX (GPIO42, RMT), save up to 8 raw captures to flash (NEC frames are auto-named), and replay them through the IR LED (GPIO46, 38 kHz). Speaker amp is muted while learning, per M5Stack guidance; keep the remote 30 cm+ away. Replay/delete/export also from the dashboard's Recon tab (IR Crypt card).
 - **Pwnagotchi Detector** — passively scans for Pwnagotchi devices by identifying their characteristic beacon frames (ESSIDs containing "pwn"/"agotchi" or vendor-specific IEs with the "pwnd" identity tag). Alerts with an audible tone when one is detected, with RSSI for proximity.
+- **Auth Flood** — floods a selected AP with open-system authentication frames from random MACs (raw 802.11 injection); sent counter on the LCD and in `/api/status`.
+- **Deauth Storm** — channel-hopping deauthentication sweep across nearby APs, with a sent counter.
+- **CSA Attack** — beacons carrying a Channel Switch Announcement element aimed at a selected AP, pushing CSA-honoring clients toward another channel.
+- **SSID Fuzzer** — beacons with deliberately malformed SSIDs (oversized, embedded nulls, format-string, high bytes, empty, control chars — 10 patterns) to test client/AP edge-case handling.
+- **ESPNOW Flood** — broadcast ESP-NOW vendor action frames.
+- **BLE Flood** — BLE advertisement saturation with rapidly rotating random addresses/names.
+- **Sour Apple** — Apple Nearby notification storm with 4 sub-modes (ProximityPair, AirPods, AppleTV, NewDevice; cycle with BtnA).
+- **BLE Detect** — tracker/skimmer hunter: flags suspicious advertisers (trackers, skimmers, Flipper) with an alert counter, complementing the BLE Crypt timeline.
+- **BLE Fuzzer** — malformed BLE advertisements (8 patterns: over-long name, invalid flags, all-zeros/ones, null/huge company id, format string, control chars) for stack-robustness testing.
 
 ### 📡 Webhook Exfil (STA Uplink)
 - **Simultaneous AP+STA** — the portal AP stays up for victims while the ESP32 connects to an upstream Wi-Fi as a station.
@@ -239,9 +253,19 @@ MAIN MENU
 │   ├── DNS Logger           (log victim browsing domains)
 │   ├── Pwna Detect          (find Pwnagotchis nearby)
 │   ├── IR Lab               (learn / replay / delete IR signals)
+│   ├── Auth Flood           (open-auth frame flood)
+│   ├── Deauth Storm         (multi-target deauth sweep)
+│   ├── CSA Attack           (channel-switch beacons)
+│   ├── SSID Fuzzer          (malformed SSID beacons)
+│   ├── ESPNOW Flood         (ESP-NOW broadcast flood)
+│   ├── BLE Flood            (advertisement saturation)
+│   ├── Sour Apple           (Apple Nearby storm, 4 modes)
+│   ├── BLE Detect           (tracker/skimmer hunter)
+│   ├── BLE Fuzzer           (malformed BLE adverts)
 │   └── Back
 ├── Configuration
 │   ├── Beep: ON/OFF
+│   ├── Ambient: ON/OFF      (macabre soundtrack)
 │   ├── LED blink: ON/OFF
 │   ├── Brightness: 1/2/3
 │   ├── Flip Screen
@@ -393,7 +417,7 @@ Everything on a single line is pressed together and released at once. The keyboa
 Portal text/branding are `#define` values near the top of
 [`vexzord.ino`](vexzord/vexzord.ino): `SSID_NAME`, `SUBTITLE`, `POST_TITLE`, `POST_BODY`, `ADMIN_USER_DEF`, `ADMIN_PASS_DEF`, `MAX_CAPTURES`, `LED_PIN`, and the WiFi Duck AP defaults `DUCK_SSID_DEF` / `DUCK_PASS_DEF`.
 
-Runtime settings (beep, ambient soundtrack, speaker volume, brightness, screen flip, portal SSID, login, auto-refresh, WiFi Duck SSID/password/auto-exec, webhook, portal template) are changed live from the on-device menu or the `/settings` page, and persisted to flash (NVS).
+Runtime settings (beep, ambient soundtrack, speaker volume, brightness, screen flip, portal SSID, login, auto-refresh, WiFi Duck SSID/password/auto-exec, webhook, portal template, and the Post-Connection toggles + Evil Redirect target URL) are changed live from the on-device menu or the `/settings` page, and persisted to flash (NVS).
 
 ---
 
@@ -414,7 +438,7 @@ Runtime settings (beep, ambient soundtrack, speaker volume, brightness, screen f
 | `/files` | 🛡️ Operator 🔑 | LittleFS file manager — browse, download, delete |
 | `/ota` | 🛡️ Operator 🔑 | OTA firmware update — upload a `.bin` over Wi-Fi |
 | `/clear` | 🛡️ Operator 🔑 | Clears all stored entries |
-| `/api/status` | 🛡️ Operator 🔑 | Live JSON status (captures, uptime, heap/PSRAM, battery, ambient soundtrack, event count, recon module data) |
+| `/api/status` | 🛡️ Operator 🔑 | Live JSON status (captures, uptime, heap/PSRAM, battery, ambient soundtrack, event count, recon module data incl. the 9 newest tools, Post-Connection toggles and HTTP log count) |
 | `/api/ambient` (POST) | 🛡️ Operator 🔑 | Toggle the macabre ambient soundtrack (`on=1` / `on=0`), persisted to NVS |
 | `/api/netscan` | 🛡️ Operator 🔑 | Network scan results as JSON, with the STA uplink context (SSID, own IP, gateway, mask, DNS) in `ctx` |
 | `/api/survey` | 🛡️ Operator 🔑 | Wi-Fi survey from the last on-device scan: per-channel (1–13) AP counts + congestion score (2.4 GHz overlap heuristic, 0–100), quietest channel (`best`), scan age (`age_s`) and the AP list (SSID/BSSID/channel/RSSI/encrypted) |
@@ -422,6 +446,8 @@ Runtime settings (beep, ambient soundtrack, speaker volume, brightness, screen f
 | `/api/ble/list` · `/api/ble/export.json` | 🛡️ Operator 🔑 | BLE Crypt: advertiser timeline with heuristic tracker/beacon classification |
 | `/api/events.json` | 🛡️ Operator 🔑 | Event timeline: this boot's observed moments (uptime-stamped) + 15-minute activity buckets |
 | `/api/events.csv` | 🛡️ Operator 🔑 | Same timeline as a downloadable CSV |
+| `/api/skull-life.json` | 🛡️ Operator 🔑 | Skull Life lifetime stats as JSON |
+| `/api/httplog` | 🛡️ Operator 🔑 | HTTP Logger: last 60 client requests (method, host, URI, user-agent, age) |
 
 ### WiFi Duck mode
 
