@@ -1263,7 +1263,8 @@ String creds() {
     ".footer{text-align:center;padding:8px 0 16px;color:#3a1c1e;font-size:9px;letter-spacing:3px;text-transform:uppercase}"
 
     "::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:var(--bg)}"
-    "::-webkit-scrollbar-thumb{background:#3a1c1e;border-radius:3px}::-webkit-scrollbar-thumb:hover{background:var(--blood)}";
+    "::-webkit-scrollbar-thumb{background:#3a1c1e;border-radius:3px}::-webkit-scrollbar-thumb:hover{background:var(--blood)}"
+    "@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}";
 
   int clients = WiFi.softAPgetStationNum();
   int bat = getBatteryPct();
@@ -1634,7 +1635,8 @@ String dashboardPage() {
     "animation:bloodFill 2s ease-out}"
     ".footer{text-align:center;padding:8px 0 16px;color:#3a1c1e;font-size:9px;letter-spacing:3px;text-transform:uppercase}"
     "::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:var(--bg)}"
-    "::-webkit-scrollbar-thumb{background:#3a1c1e;border-radius:3px}::-webkit-scrollbar-thumb:hover{background:var(--blood)}";
+    "::-webkit-scrollbar-thumb{background:#3a1c1e;border-radius:3px}::-webkit-scrollbar-thumb:hover{background:var(--blood)}"
+    "@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}";
 
   String h;
   h.reserve(20480);
@@ -7685,8 +7687,8 @@ void stopSsidFuzz() {
 
 static uint8_t espnowPayload[200];
 
-static void espnowSendCb(const uint8_t *mac, esp_now_send_status_t status) {
-  (void)mac; (void)status;
+static void espnowSendCb(const wifi_tx_info_t *tx_info, esp_now_send_status_t status) {
+  (void)tx_info; (void)status;
 }
 
 void drawEspnowScreen() {
@@ -9618,7 +9620,7 @@ void loop() {
       } else if (pidx == 1) {
         // InvalidFlags
         uint8_t raw[3] = {0x02, 0x01, 0xFF};
-        ad.addData(raw, 3);
+        ad.addRaw(raw, 3);
       } else {
         // Manufacturer data with the fuzz pattern
         uint16_t company = (pidx % 2 == 0) ? 0x0000 : 0xFFFF;
